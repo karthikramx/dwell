@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyderabad 3D map</title>
+<meta name="claude:search" content="An interactive 3D map of HITEC City, Gachibowli, Madhapur and the Financial District in Hyderabad, with every building extruded by its height. Tilt, rotate and click a building to see its height, floors and footprint area. A lightweight open-data city model built with MapLibre and Overture Maps building footprints.">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#eaf2fb);--mute:light-dark(#4b5d73,#9fb2c8);--sky:#4fb3e8;--acc:#ff7a1a;--line:light-dark(#dbe6f0,#22364f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{background:var(--sky);color:#10223a;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+h1{font:600 clamp(22px,3.4vw,34px)/1.05 Outfit,Inter,sans-serif;margin:0}
+header p{margin:2px 0 0;font-size:14px;color:#10223a}
+.stats{display:flex;gap:20px;flex-wrap:wrap}
+.stat b{display:block;font:600 22px/1.1 Outfit,Inter,sans-serif}
+.stat span{font-size:13px}
+main{position:relative;flex:1}
+#map{position:absolute;inset:0;background:#eef2f4}
+.panel{position:absolute;left:12px;top:12px;z-index:2;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px;width:min(260px,calc(100% - 70px));box-shadow:0 4px 18px rgb(0 0 0/.18);font-size:14px}
+.panel h2{font:600 15px/1.2 Outfit,Inter,sans-serif;margin:0 0 8px}
+.go{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+button{font:500 14px Inter,sans-serif;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--sky)}button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button[aria-pressed=true]{background:#10223a;color:#fff;border-color:#10223a}
+.ramp{height:10px;border-radius:5px;background:linear-gradient(90deg,#f3efe6,#bfe0f2 20%,#4fb3e8 45%,#2a5c9a 70%,#ff7a1a)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:3px}
+.note{font-size:12px;color:var(--mute);margin:10px 0 0}
+#load{position:absolute;inset:auto 0 0 0;z-index:3;padding:10px 16px;background:var(--bg);font-size:14px}
+#load[hidden]{display:none}
+.maplibregl-popup-content{font:14px/1.45 Inter,sans-serif;color:#10223a;padding:12px 14px;border-radius:10px;min-width:220px}
+.pop h3{font:600 16px/1.2 Outfit,Inter,sans-serif;margin:0 0 6px}
+.pop dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}
+.pop dt{color:#4b5d73}.pop dd{margin:0;font-weight:500}
+.pop .id{font-size:12px;color:#4b5d73;overflow-wrap:anywhere;margin-top:6px}
+.pop .tag{display:inline-block;background:#ff7a1a;color:#fff;font-size:12px;border-radius:4px;padding:0 6px;margin-left:4px}
+@media(max-width:600px){.panel{top:auto;bottom:34px;width:calc(100% - 24px)}.stats{gap:14px}.stat b{font-size:18px}header p{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Hyderabad's tech belt, in 3D</h1>
+    <p>HITEC City, Madhapur, Kondapur, Gachibowli and the Financial District</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sTall">–</b><span>tallest mapped in view</span></div>
+    <div class="stat"><b id="sCount">–</b><span>buildings in view</span></div>
+    <div class="stat"><b id="sKnown">–</b><span>have a mapped height or floor count</span></div>
+  </div>
+</header>
+<main>
+  <div id="map" role="region" aria-label="3D map of western Hyderabad"></div>
+  <div class="panel">
+    <h2>Fly to</h2>
+    <div class="go" id="go"></div>
+    <h2>Building height</h2>
+    <div class="ramp"></div>
+    <div class="ticks"><span>0 m</span><span>30</span><span>60</span><span>100</span><span>150+ m</span></div>
+    <div class="go" style="margin:12px 0 0"><button id="b3d" aria-pressed="true">3D</button><button id="bSpin" aria-pressed="false">Orbit</button></div>
+    <p class="note">Click a building for its details. Drag with right mouse or two fingers to tilt and rotate. Buildings with no mapped height are drawn at floors × 3.2 m, or 6 m.</p>
+  </div>
+  <div id="load">Loading map data…</div>
+</main>
+
+<script src="lib/pmtiles.js"></script>
+<script type="module">
+import * as maplibregl from './lib/maplibre-gl.js';
+{
+const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
+const loadEl = document.getElementById('load');
+maplibregl.setWorkerUrl(base + 'lib/maplibre-gl-worker.js');
+const files = ['buildings', 'base', 'transportation'];
+const got = {};
+
+// The artifact host serves text files only, so each .pmtiles archive ships base64-encoded
+// as data/<name>.txt and is decoded once in memory. On a normal host, use pmtiles.FetchSource
+// with the .pmtiles file directly (HTTP range requests, nothing loaded up front).
+class OwnFileSource {
+  constructor(name) { this.name = name; this.url = base + 'data/' + name + '.txt'; this.whole = null; }
+  getKey() { return this.url; }
+  async getBytes(offset, length) {
+    if (!this.whole) this.whole = loadB64(this.url, this.name);
+    const buf = await this.whole;
+    return { data: buf.slice(offset, offset + length) };
+  }
+}
+async function loadB64(url, name) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Could not load ' + name);
+  const reader = r.body.getReader(); const parts = []; let n = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); n += value.length; if (name) { got[name] = n; progress(); } }
+  const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  const txt = new TextDecoder().decode(all).trim();
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(txt).buffer;
+  const bin = atob(txt); const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+// Glyphs (label font) ship the same way.
+maplibregl.addProtocol('glyph', async (params) => {
+  const range = params.url.split('/').pop();
+  try { return { data: await loadB64(base + 'fonts/' + range + '.txt') }; }
+  catch (e) { return { data: new ArrayBuffer(0) }; }
+});
+let shown = false;
+function progress() {
+  if (shown) return;
+  const mb = Object.values(got).reduce((a, b) => a + b, 0) / 1048576;
+  loadEl.textContent = `Loading map data… ${mb.toFixed(1)} of 16 MB`;
+}
+
+const protocol = new pmtiles.Protocol();
+maplibregl.addProtocol('pmtiles', protocol.tile);
+for (const f of files) protocol.add(new pmtiles.PMTiles(new OwnFileSource(f)));
+const src = f => 'pmtiles://' + base + 'data/' + f + '.txt';
+
+const H = ['case',
+  ['has', 'height'], ['to-number', ['get', 'height']],
+  ['has', 'num_floors'], ['*', ['to-number', ['get', 'num_floors']], 3.2],
+  6];
+const roadW = (w) => ['interpolate', ['exponential', 1.6], ['zoom'], 12, w * 0.4, 16, w * 3, 18, w * 8];
+const road = (id, classes, color, w) => ({
+  id, type: 'line', source: 'tr', 'source-layer': 'segment',
+  filter: ['all', ['==', ['get', 'subtype'], 'road'], ['in', ['get', 'class'], ['literal', classes]]],
+  layout: { 'line-cap': 'round', 'line-join': 'round' },
+  paint: { 'line-color': color, 'line-width': roadW(w) }
+});
+
+const style = {
+  version: 8,
+  glyphs: 'glyph://{fontstack}/{range}',
+  sources: {
+    b: { type: 'vector', url: src('buildings'), promoteId: { building: 'id', building_part: 'id' },
+         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, © <a href="https://docs.overturemaps.org/attribution">Overture Maps Foundation</a>' },
+    base: { type: 'vector', url: src('base') },
+    tr: { type: 'vector', url: src('transportation') }
+  },
+  layers: [
+    { id: 'bg', type: 'background', paint: { 'background-color': '#eef1ec' } },
+    { id: 'landcover', type: 'fill', source: 'base', 'source-layer': 'land_cover',
+      paint: { 'fill-color': ['match', ['get', 'subtype'], ['forest', 'shrub', 'grass', 'crop', 'wetland'], '#dfe9d2', 'barren', '#ece6da', '#eef1ec'], 'fill-opacity': 0.8 } },
+    { id: 'landuse', type: 'fill', source: 'base', 'source-layer': 'land_use',
+      paint: { 'fill-color': ['match', ['get', 'subtype'],
+        ['park', 'recreation', 'golf', 'protected', 'horticulture', 'agriculture'], '#cfe3c0',
+        ['education'], '#f1e9d3', ['medical'], '#f6dede', ['residential'], '#eceae4',
+        ['developed', 'commercial', 'industrial'], '#e6e5e9', '#eceae4'], 'fill-opacity': 0.9 } },
+    { id: 'water', type: 'fill', source: 'base', 'source-layer': 'water', filter: ['==', ['geometry-type'], 'Polygon'],
+      paint: { 'fill-color': '#a8d4ee' } },
+    { id: 'waterline', type: 'line', source: 'base', 'source-layer': 'water', filter: ['==', ['geometry-type'], 'LineString'],
+      paint: { 'line-color': '#a8d4ee', 'line-width': 1.5 } },
+    road('r-minor', ['residential', 'living_street', 'unclassified', 'service', 'track'], '#ffffff', 0.8),
+    road('r-tert', ['tertiary', 'secondary'], '#ffffff', 1.4),
+    road('r-main', ['primary', 'trunk'], '#fde6b6', 1.9),
+    road('r-mwy', ['motorway'], '#f9c37a', 2.4),
+    { id: 'rail', type: 'line', source: 'tr', 'source-layer': 'segment', filter: ['==', ['get', 'subtype'], 'rail'],
+      paint: { 'line-color': '#a3a9b5', 'line-width': 1.2, 'line-dasharray': [3, 2] } },
+    { id: 'footprint', type: 'fill', source: 'b', 'source-layer': 'building', minzoom: 13,
+      paint: { 'fill-color': '#d9d6cf' } },
+    { id: 'road-label', type: 'symbol', source: 'tr', 'source-layer': 'segment', minzoom: 14,
+      filter: ['all', ['has', '@name'], ['in', ['get', 'class'], ['literal', ['primary', 'trunk', 'motorway', 'secondary', 'tertiary']]]],
+      layout: { 'symbol-placement': 'line', 'text-field': ['get', '@name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12 },
+      paint: { 'text-color': '#4b5d73', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } },
+    ...['building', 'building_part'].map(layer => ({
+      id: '3d-' + layer, type: 'fill-extrusion', source: 'b', 'source-layer': layer, minzoom: 14,
+      filter: layer === 'building' ? ['all', ['!=', ['get', 'has_parts'], true], ['!=', ['get', 'is_underground'], true]] : ['!=', ['get', 'is_underground'], true],
+      paint: {
+        'fill-extrusion-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#ff7a1a',
+          ['interpolate', ['linear'], H, 0, '#f3efe6', 12, '#d6e9f3', 30, '#8cc9ec', 60, '#4fb3e8', 100, '#2a5c9a', 150, '#10223a']],
+        'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.6, H],
+        'fill-extrusion-base': ['coalesce', ['to-number', ['get', 'min_height']], 0],
+        'fill-extrusion-opacity': 0.88
+      }
+    }))
+  ]
+};
+
+const map = new maplibregl.Map({
+  container: 'map', style, center: [78.3772, 17.4435], zoom: 15.5, pitch: 60, bearing: -20,
+  maxBounds: [[78.30, 17.37], [78.44, 17.50]], minZoom: 12, maxPitch: 75, attributionControl: false,
+  canvasContextAttributes: { antialias: true }
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+window.__map = map;
+
+// Attribute store keyed by building id (stub). Real estate data joins here without re-tiling.
+import('./buildingData.js').then(m => { buildingData = m.default; }).catch(() => {});
+let buildingData = {};
+
+const places = [
+  ['HITEC City', [78.3772, 17.4435], 15.5, -20],
+  ['Financial District', [78.3415, 17.4155], 15.3, 30],
+  ['Gachibowli', [78.3489, 17.4401], 15.2, -40],
+  ['Madhapur lake', [78.3905, 17.4300], 15.4, 60],
+  ['Kondapur', [78.3640, 17.4630], 15.2, 0]
+];
+const go = document.getElementById('go');
+go.innerHTML = places.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join('');
+go.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = places[+b.dataset.i]; stopSpin();
+  map.flyTo({ center: p[1], zoom: p[2], bearing: p[3], pitch: is3d ? 60 : 0, duration: 2200, essential: true });
+});
+
+let is3d = true;
+const b3d = document.getElementById('b3d');
+b3d.addEventListener('click', () => {
+  is3d = !is3d; b3d.setAttribute('aria-pressed', is3d);
+  map.easeTo({ pitch: is3d ? 60 : 0, duration: 800 });
+  for (const l of ['3d-building', '3d-building_part']) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
+});
+let spin = null;
+const bSpin = document.getElementById('bSpin');
+function stopSpin() { if (spin) { cancelAnimationFrame(spin); spin = null; bSpin.setAttribute('aria-pressed', false); } }
+bSpin.addEventListener('click', () => {
+  if (spin) return stopSpin();
+  bSpin.setAttribute('aria-pressed', true);
+  const step = () => { map.setBearing(map.getBearing() + 0.12); spin = requestAnimationFrame(step); };
+  step();
+});
+map.on('mousedown', stopSpin); map.on('touchstart', stopSpin);
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) bSpin.hidden = true;
+
+// Footprint area (m²) on the sphere, same method as @turf/area.
+const R = 6378137, rad = d => d * Math.PI / 180;
+function ringArea(c) {
+  let a = 0; const n = c.length; if (n < 3) return 0;
+  for (let i = 0; i < n; i++) {
+    const p1 = c[i], p2 = c[(i + 1) % n], p3 = c[(i + 2) % n];
+    a += (rad(p3[0]) - rad(p1[0])) * Math.sin(rad(p2[1]));
+  }
+  return Math.abs(a * R * R / 2);
+}
+function area(g) {
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+  return polys.reduce((s, p) => s + ringArea(p[0]) - p.slice(1).reduce((t, h) => t + ringArea(h), 0), 0);
+}
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Math.round(n).toLocaleString('en-IN');
+
+let sel = null;
+const popup = new maplibregl.Popup({ maxWidth: '300px' });
+popup.on('close', () => { if (sel) map.setFeatureState(sel, { sel: false }); sel = null; });
+const hitLayers = ['3d-building', '3d-building_part'];
+map.on('click', e => {
+  const f = map.queryRenderedFeatures(e.point, { layers: hitLayers })[0];
+  if (sel) map.setFeatureState(sel, { sel: false });
+  if (!f) { sel = null; popup.remove(); return; }
+  sel = { source: 'b', sourceLayer: f.sourceLayer, id: f.id };
+  map.setFeatureState(sel, { sel: true });
+  const p = f.properties;
+  const h = p.height != null ? +p.height : null;
+  const floors = p.num_floors != null ? +p.num_floors : (h ? Math.round(h / 3.2) : null);
+  const sqm = area(f.geometry);
+  const id = p.building_id || p.id;
+  const extra = buildingData[id];
+  const rows = [
+    ['Height', h != null ? `${h.toFixed(1)} m` : `${(floors ? floors * 3.2 : 6).toFixed(0)} m <span class="tag">estimated</span>`],
+    ['Floors', floors != null ? (p.num_floors != null ? floors : `~${floors}`) : 'Not mapped'],
+    ['Footprint', `${fmt(sqm * 10.7639)} sq ft`],
+    ['Type', p.class ? esc(String(p.class).replace(/_/g, ' ')) : 'Not mapped']
+  ];
+  if (extra) for (const [k, v] of Object.entries(extra)) rows.push([esc(k), esc(v)]);
+  popup.setLngLat(e.lngLat).setHTML(`<div class="pop"><h3>${esc(p['@name'] || p.names_primary || 'Building')}</h3>
+    <dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
+    <div class="id">Overture id ${esc(id)}</div></div>`).addTo(map);
+});
+map.on('mousemove', e => {
+  map.getCanvas().style.cursor = map.queryRenderedFeatures(e.point, { layers: hitLayers }).length ? 'pointer' : '';
+});
+
+// Header stats from what is in view.
+function stats() {
+  const fs = map.queryRenderedFeatures({ layers: hitLayers });
+  const seen = new Set(); let tall = 0, known = 0;
+  for (const f of fs) {
+    if (seen.has(f.id)) continue; seen.add(f.id);
+    const h = f.properties.height;
+    if (h != null || f.properties.num_floors != null) known++;
+    if (h != null) tall = Math.max(tall, +h);
+  }
+  document.getElementById('sCount').textContent = seen.size ? fmt(seen.size) : '–';
+  document.getElementById('sTall').textContent = tall ? `${Math.round(tall)} m` : '–';
+  document.getElementById('sKnown').textContent = seen.size ? `${(100 * known / seen.size).toFixed(known * 100 < seen.size * 10 ? 1 : 0)}%` : '–';
+}
+map.on('idle', () => { if (!shown) { shown = true; loadEl.hidden = true; } stats(); });
+map.on('error', e => { if (!shown) loadEl.textContent = 'Some map data did not load: ' + (e.error && e.error.message || 'unknown error'); });
+}
+</script>
+</body>
+</html>
