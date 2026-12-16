@@ -1,7 +1,5 @@
 # Hyderabad 3D map demo (DWELL)
 
-Live page: https://claude.ai/artifact/KNfFGVSi6BwtbhnTTsW9N4
-
 - MapLibre GL JS 6.19.0 (ESM, in `lib/`), pmtiles 4.5.0. No API keys.
 - Data: Overture Maps release 2026-11-18.0, bbox 78.33,17.40,78.41,17.47 (HITEC City, Madhapur, Kondapur, Gachibowli, Financial District).
   - buildings (z10-14, source-layers `building` and `building_part`, string id in `id`, height in `height`, floors in `num_floors`)
