@@ -121,6 +121,7 @@ for (const f of files) protocol.add(new pmtiles.PMTiles(new OwnFileSource(f)));
 const src = f => 'pmtiles://' + base + 'data/' + f + '.txt';
 
 const H = ['case',
+  ['to-boolean', ['feature-state', 'floors']], ['*', ['to-number', ['feature-state', 'floors']], 3.2],
   ['has', 'height'], ['to-number', ['get', 'height']],
   ['has', 'num_floors'], ['*', ['to-number', ['get', 'num_floors']], 3.2],
   6];
@@ -191,8 +192,18 @@ map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-rig
 window.__map = map;
 
 // Attribute store keyed by building id (stub). Real estate data joins here without re-tiling.
-import('./buildingData.js').then(m => { buildingData = m.default; }).catch(() => {});
-let buildingData = {};
+import('./buildingData.js').then(m => { buildingData = m.default; overrides = m.byName || {}; applyOverrides(); }).catch(() => {});
+let buildingData = {}, overrides = {};
+function applyOverrides() {
+  for (const [name, o] of Object.entries(overrides)) for (const sl of ['building', 'building_part']) {
+    const fs = map.querySourceFeatures('b', { sourceLayer: sl, filter: ['any', ['==', ['get', '@name'], name], ['==', ['get', 'names_primary'], name]] });
+    for (const f of fs) {
+      if (f.id == null) continue;
+      const t = { source: 'b', sourceLayer: sl, id: f.id };
+      if (map.getFeatureState(t).floors !== o.floors) map.setFeatureState(t, { floors: o.floors });
+    }
+  }
+}
 
 const places = [
   ['HITEC City', [78.3772, 17.4435], 15.5, -20],
@@ -256,14 +267,15 @@ map.on('click', e => {
   sel = { source: 'b', sourceLayer: f.sourceLayer, id: f.id };
   map.setFeatureState(sel, { sel: true });
   const p = f.properties;
-  const h = p.height != null ? +p.height : null;
-  const floors = p.num_floors != null ? +p.num_floors : (h ? Math.round(h / 3.2) : null);
+  const ov = overrides[p['@name'] || p.names_primary];
+  const h = ov ? null : p.height != null ? +p.height : null;
+  const floors = ov ? ov.floors : p.num_floors != null ? +p.num_floors : (h ? Math.round(h / 3.2) : null);
   const sqm = area(f.geometry);
   const id = p.building_id || p.id;
   const extra = buildingData[id];
   const rows = [
     ['Height', h != null ? `${h.toFixed(1)} m` : `${(floors ? floors * 3.2 : 6).toFixed(0)} m <span class="tag">estimated</span>`],
-    ['Floors', floors != null ? (p.num_floors != null ? floors : `~${floors}`) : 'Not mapped'],
+    ['Floors', floors != null ? (ov || p.num_floors != null ? floors : `~${floors}`) : 'Not mapped'],
     ['Footprint', `${fmt(sqm * 10.7639)} sq ft`],
     ['Type', p.class ? esc(String(p.class).replace(/_/g, ' ')) : 'Not mapped']
   ];
@@ -290,7 +302,7 @@ function stats() {
   document.getElementById('sTall').textContent = tall ? `${Math.round(tall)} m` : '–';
   document.getElementById('sKnown').textContent = seen.size ? `${(100 * known / seen.size).toFixed(known * 100 < seen.size * 10 ? 1 : 0)}%` : '–';
 }
-map.on('idle', () => { if (!shown) { shown = true; loadEl.hidden = true; } stats(); });
+map.on('idle', () => { if (!shown) { shown = true; loadEl.hidden = true; } applyOverrides(); stats(); });
 map.on('error', e => { if (!shown) loadEl.textContent = 'Some map data did not load: ' + (e.error && e.error.message || 'unknown error'); });
 }
 </script>
