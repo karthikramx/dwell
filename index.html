@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hyderabad 3D map</title>
-<meta name="claude:search" content="An interactive 3D map of HITEC City, Gachibowli, Madhapur and the Financial District in Hyderabad, with every building extruded by its height. Tilt, rotate and click a building to see its height, floors and footprint area. A lightweight open-data city model built with MapLibre and Overture Maps building footprints.">
+<meta name="claude:search" content="An interactive 3D map of HITEC City, Gachibowli, Madhapur and the Financial District in Hyderabad, with every building extruded by its height. Tilt, rotate and click a building to see its height, floors and footprint area, and how sunlight and the shadows of nearby buildings move across it through the day. A lightweight open-data city model built with MapLibre and Overture Maps building footprints.">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap">
@@ -34,13 +34,29 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#10223a;color:#f
 .modes{margin:12px 0 0}
 #load{position:absolute;inset:auto 0 0 0;z-index:3;padding:10px 16px;background:var(--bg);font-size:14px}
 #load[hidden]{display:none}
-.maplibregl-popup-content{font:14px/1.45 Inter,sans-serif;color:#10223a;padding:12px 14px;border-radius:10px;min-width:220px}
 .short{display:none}#bInfo{display:none}
-.pop h3{font:600 16px/1.2 Outfit,Inter,sans-serif;margin:0 0 6px}
-.pop dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}
-.pop dt{color:#4b5d73}.pop dd{margin:0;font-weight:500}
-.pop .id{font-size:12px;color:#4b5d73;overflow-wrap:anywhere;margin-top:6px}
-.pop .tag{display:inline-block;background:#ff7a1a;color:#fff;font-size:12px;border-radius:4px;padding:0 6px;margin-left:4px}
+.card{position:absolute;right:56px;top:12px;z-index:2;width:320px;max-height:calc(100% - 60px);overflow-y:auto;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px 14px;box-shadow:0 4px 18px rgb(0 0 0/.18);font-size:14px}
+.card[hidden],.card [hidden]{display:none}
+.card h2{font:600 17px/1.25 Outfit,Inter,sans-serif;margin:0;overflow-wrap:anywhere}
+.card h3{font:600 15px/1.2 Outfit,Inter,sans-serif;margin:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#cClose{flex:none;width:36px;padding:0;font-size:20px;line-height:1;border-color:transparent}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0}
+.card dt{color:var(--mute)}.card dd{margin:0;font-weight:500}
+.id{font-size:12px;color:var(--mute);overflow-wrap:anywhere;margin:8px 0 0}
+.tag{display:inline-block;background:#ffe3cc;color:#7a3300;font-size:12px;border-radius:4px;padding:0 6px;margin-left:4px}
+#sun{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+select{font:500 14px Inter,sans-serif;min-height:36px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#sTime{font:600 22px/1.2 Outfit,Inter,sans-serif}
+#sSay{margin:2px 0 8px;min-height:3em}
+#sBars{display:flex;height:34px;margin:0 8px;border-radius:4px;overflow:hidden;background:var(--line)}
+#sBars i{flex:1;background:linear-gradient(#2f3f73 var(--s),#ffcf4a var(--s))}
+#sRange{display:block;width:100%;height:28px;margin:0;accent-color:var(--acc)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:0 8px}
+.key{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;margin:8px 0}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
+.hours{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;margin-top:6px;font-size:12px;color:var(--mute)}
+.hours b{display:block;font-size:14px;color:var(--ink)}
 /* Phones, upright or sideways: the controls sit under the map instead of on top of it. */
 @media(max-width:600px),(max-height:500px){
 header{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:4px 16px}
@@ -56,12 +72,18 @@ main{display:flex;flex-direction:column;min-height:0}
 #go::-webkit-scrollbar{display:none}
 #go button{flex:none}
 .panel button{min-height:44px;padding:6px 14px}
-.modes button{flex:1 0 auto}.maplibregl-popup-close-button{width:44px;height:44px;font-size:20px}#bInfo{display:block}
+.modes button{flex:1 0 auto}#bInfo{display:block}
 .info{order:1;max-height:40vh;overflow-y:auto}
 .info:not(.open){display:none}
 #load{inset:0 0 auto 0}
+.card{position:static;width:auto;max-height:52%;flex:none;border-radius:0;box-shadow:0 -2px 10px rgb(0 0 0/.12);padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.picked .panel{display:none}
+.card button,.card select{min-height:44px}#cClose{width:44px}#sRange{height:44px}
+#cInfo{order:1}#sun{border:0;margin:0;padding:0}.card:not([hidden]){display:flex;flex-direction:column}.card>*{flex:none}
+#cInfo{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
 }
-@media(max-height:500px) and (min-width:601px){.panel{flex-direction:row;align-items:center;flex-wrap:wrap}#go{flex:1;margin:0;padding:3px}.modes{flex:none}.info{flex-basis:100%}}
+@media(max-height:500px) and (min-width:601px){.panel{flex-direction:row;align-items:center;flex-wrap:wrap}#go{flex:1;margin:0;padding:3px}.modes{flex:none}.info{flex-basis:100%}
+.picked main{flex-direction:row}.card{width:330px;max-height:100%}}
 </style>
 </head>
 <body>
@@ -85,16 +107,36 @@ main{display:flex;flex-direction:column;min-height:0}
     <h2>Building height</h2>
     <div class="ramp"></div>
     <div class="ticks"><span>0 m</span><span>30</span><span>60</span><span>100</span><span>150+ m</span></div>
-    <p class="note"><span class="long">Click a building for its details. Drag with right mouse or two fingers to tilt and rotate.</span><span class="short">Tap a building for its details. Slide two fingers up or down to tilt, twist them to rotate.</span> Buildings with no mapped height are drawn at floors × 3.2 m, or 6 m.</p>
+    <p class="note"><span class="long">Click a building for its details, sunlight and shadows. Drag with right mouse or two fingers to tilt and rotate.</span><span class="short">Tap a building for its details, sunlight and shadows. Slide two fingers up or down to tilt, twist them to rotate.</span> Buildings with no mapped height are drawn at floors × 3.2 m, or 6 m.</p>
     </div>
     <div class="go modes"><button id="b3d" aria-pressed="true">3D</button><button id="bSpin" aria-pressed="false">Orbit</button><button id="bInfo" aria-expanded="false" aria-controls="info">Legend</button></div>
   </div>
+  <section class="card" id="card" aria-label="Selected building" hidden>
+    <div class="row"><h2 id="cName"></h2><button id="cClose" aria-label="Close building details">×</button></div>
+    <div id="cInfo"></div>
+    <div id="sun">
+      <p id="sWait" role="status">Working out the shadows…</p>
+      <div id="sBody" hidden>
+        <div class="row"><h3>Sunlight</h3><select id="sDay" aria-label="Date"></select></div>
+        <div class="row" style="margin-top:6px"><span id="sTime"></span><span class="row"><button id="sPlay" aria-pressed="false">Play day</button><button id="cSpin" aria-pressed="false">Orbit</button></span></div>
+        <p id="sSay"></p>
+        <div id="sBars" aria-hidden="true"></div>
+        <input type="range" id="sRange" step="5" aria-label="Time of day">
+        <div class="ends"><span id="sFrom"></span><span id="sTo"></span></div>
+        <div class="key"><span style="--c:#ffcf4a">In the sun</span><span style="--c:#2f3f73">Shaded by other buildings</span><span style="--c:#a9b4c6">Facing away from the sun</span></div>
+        <h3>Hours of direct sun</h3>
+        <div class="hours" id="sHours"></div>
+        <p class="note" id="sNote"></p>
+      </div>
+    </div>
+  </section>
   <div id="load">Loading map data…</div>
 </main>
 
 <script src="lib/pmtiles.js"></script>
 <script type="module">
 import * as maplibregl from './lib/maplibre-gl.js';
+import * as Sun from './sun.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load');
@@ -141,7 +183,8 @@ function progress() {
 
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', protocol.tile);
-for (const f of files) protocol.add(new pmtiles.PMTiles(new OwnFileSource(f)));
+const archives = {};
+for (const f of files) protocol.add(archives[f] = new pmtiles.PMTiles(new OwnFileSource(f)));
 const src = f => 'pmtiles://' + base + 'data/' + f + '.txt';
 
 const H = ['case',
@@ -252,25 +295,31 @@ const b3d = document.getElementById('b3d');
 b3d.addEventListener('click', () => {
   is3d = !is3d; b3d.setAttribute('aria-pressed', is3d);
   map.easeTo({ pitch: is3d ? 60 : 0, duration: 800 });
-  for (const l of ['3d-building', '3d-building_part']) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
+  for (const l of ['3d-building', '3d-building_part', 'sun-surface']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
 });
 const bInfo = document.getElementById('bInfo');
 bInfo.addEventListener('click', () => {
   const open = document.getElementById('info').classList.toggle('open');
   bInfo.setAttribute('aria-expanded', open);
-  if (open) popup.remove(); // the map just got shorter, so a popup may no longer fit
 });
+// Orbit turns the camera around the selected building, or around the middle of the map if none is selected.
 let spin = null;
-const bSpin = document.getElementById('bSpin');
-function stopSpin() { if (spin) { cancelAnimationFrame(spin); spin = null; bSpin.setAttribute('aria-pressed', false); } }
-bSpin.addEventListener('click', () => {
-  if (spin) return stopSpin();
-  bSpin.setAttribute('aria-pressed', true);
-  const step = () => { map.setBearing(map.getBearing() + 0.12); spin = requestAnimationFrame(step); };
-  step();
-});
-map.on('mousedown', stopSpin); map.on('touchstart', stopSpin);
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) bSpin.hidden = true;
+const spinButtons = [document.getElementById('bSpin'), document.getElementById('cSpin')];
+const showSpin = on => spinButtons.forEach(b => b.setAttribute('aria-pressed', on));
+function stopSpin() { if (spin) { cancelAnimationFrame(spin); spin = null; showSpin(false); } }
+function startSpin() {
+  showSpin(true);
+  const from = map.getCenter(), to = picked ? picked.at : from, began = performance.now(); let last = began;
+  const step = now => {
+    const t = Math.min(1, Math.max(0, now - began) / 600), e = t * (2 - t);
+    const center = [from.lng + (to.lng - from.lng) * e, from.lat + (to.lat - from.lat) * e];
+    map.jumpTo({ center, bearing: map.getBearing() + Math.min(100, Math.max(0, now - last)) * 0.0075 });
+    last = now; spin = requestAnimationFrame(step);
+  };
+  spin = requestAnimationFrame(step);
+}
+for (const b of spinButtons) b.addEventListener('click', () => spin ? stopSpin() : startSpin());
+map.on('mousedown', stopSpin); map.on('touchstart', stopSpin); map.on('wheel', stopSpin);
 
 // Footprint area (m²) on the sphere, same method as @turf/area.
 const R = 6378137, rad = d => d * Math.PI / 180;
@@ -289,14 +338,24 @@ function area(g) {
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Math.round(n).toLocaleString('en-IN');
 
-let sel = null;
-const popup = new maplibregl.Popup({ maxWidth: '300px', closeOnClick: false });
-popup.on('close', () => { if (sel) map.setFeatureState(sel, { sel: false }); sel = null; });
+const $ = id => document.getElementById(id);
+let sel = null, picked = null;
+const card = $('card');
 const hitLayers = ['3d-building', '3d-building_part'];
+function unpick() {
+  if (!picked) return;
+  stopSpin(); stopDay();
+  map.setFeatureState(sel, { sel: false }); sel = picked = null;
+  card.hidden = true; document.body.classList.remove('picked'); map.resize();
+  hideSun();
+}
+$('cClose').addEventListener('click', unpick);
+addEventListener('keydown', e => { if (e.key === 'Escape') unpick(); });
 map.on('click', e => {
   const f = map.queryRenderedFeatures(e.point, { layers: hitLayers })[0];
-  popup.remove(); // also clears the previous highlight
-  if (!f) return;
+  if (!f) return unpick();
+  stopSpin(); stopDay(); hideSun();
+  if (sel) map.setFeatureState(sel, { sel: false });
   sel = { source: 'b', sourceLayer: f.sourceLayer, id: f.id };
   map.setFeatureState(sel, { sel: true });
   const p = f.properties;
@@ -313,15 +372,106 @@ map.on('click', e => {
     ['Type', p.class ? esc(String(p.class).replace(/_/g, ' ')) : 'Not mapped']
   ];
   if (extra) for (const [k, v] of Object.entries(extra)) rows.push([esc(k), esc(v)]);
-  popup.setLngLat(e.lngLat).setHTML(`<div class="pop"><h3>${esc(p['@name'] || p.names_primary || 'Building')}</h3>
-    <dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
-    <div class="id">Overture id ${esc(id)}</div></div>`).addTo(map);
-  // On a small map, slide the building towards the bottom so the whole popup fits above it.
-  if (small.matches) {
-    const el = popup.getElement(), room = map.getContainer().clientHeight;
-    map.easeTo({ center: e.lngLat, offset: [0, Math.min(room / 2 - 16, el.offsetHeight / 2)], duration: 400 });
-  }
+  $('cName').textContent = p['@name'] || p.names_primary || 'Building';
+  $('cInfo').innerHTML = `<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><p class="id">Overture id ${esc(id)}</p>`;
+  picked = { id, at: e.lngLat };
+  card.hidden = false; card.scrollTop = 0; document.body.classList.add('picked'); map.resize();
+  // Bring the building to the middle, close enough to see the shadows on it. Never zoom out.
+  const size = Math.max(Math.sqrt(sqm), h ?? (floors || 2) * 3.2, 30);
+  const close = Math.max(16, (small.matches ? 17.3 : 18) - Math.log2(size / 30));
+  map.easeTo({ center: e.lngLat, zoom: Math.max(map.getZoom(), close), duration: 900 });
+  showSun(picked);
 });
+
+// Sunlight on the selected building. Times are Hyderabad's, whatever the viewer's own time zone.
+const IST = 5.5 * 3600000, DAY = 86400000, AREA = 800, GROUND = 350;
+const sunLayer = new Sun.SunLayer('sun-surface', ['#ffcf4a', '#2f3f73', '#a9b4c6']); // lit, shaded, facing away
+const ground = Object.assign(document.createElement('canvas'), { width: 1400, height: 1400 });
+const clock = m => { const h = Math.floor(m / 60); return `${h % 12 || 12}:${String(Math.floor(m % 60)).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+const today = Math.floor((Date.now() + IST) / DAY) * DAY, year = new Date(today).getUTCFullYear();
+const label = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+$('sDay').innerHTML = [[today, `Today, ${label(today)}`], ...[[2, 21], [5, 21], [11, 21]].map(([m, d]) => [Date.UTC(year, m, d), label(Date.UTC(year, m, d))])]
+  .map(([t, text]) => `<option value="${t}">${text}</option>`).join('');
+let scene = null, playing = null;
+const sunAtMinute = m => Sun.sunAt(+$('sDay').value + m * 60000 - IST, scene.frame.lat, scene.frame.lng);
+
+function hideSun() {
+  scene = null; sunLayer.count = 0;
+  if (map.getLayer('sun-ground')) map.setLayoutProperty('sun-ground', 'visibility', 'none');
+  map.setLight({ anchor: 'viewport', position: [1.15, 210, 30], intensity: 0.5 });
+}
+async function showSun(forPick) {
+  $('sWait').hidden = false; $('sBody').hidden = true; $('sWait').textContent = 'Working out the shadows…';
+  try {
+    const frame = Sun.makeFrame([forPick.at.lng, forPick.at.lat]);
+    const all = await Sun.loadBuildings(archives.buildings, frame, AREA, overrides);
+    if (picked !== forPick) return; // another building was picked meanwhile
+    const own = all.filter(b => b.group === forPick.id), others = all.filter(b => b.group !== forPick.id);
+    if (!own.length) throw new Error('building not found in the tiles');
+    scene = { frame, all, own, others, fine: Sun.makePatches(own, 2500), coarse: Sun.makePatches(own, 250) };
+    const c = GROUND * frame.perMetre;
+    const corners = [[-c, -c], [c, -c], [c, c], [-c, c]].map(([x, y]) => Sun.lngLatOf(frame.mx + x, frame.my + y));
+    if (!map.getSource('sun-ground')) {
+      map.addSource('sun-ground', { type: 'canvas', canvas: ground, coordinates: corners, animate: false });
+      map.addLayer({ id: 'sun-ground', type: 'raster', source: 'sun-ground', paint: { 'raster-opacity': 0.42, 'raster-fade-duration': 0 } }, 'road-label');
+      map.addLayer(sunLayer);
+      if (!is3d) map.setLayoutProperty('sun-surface', 'visibility', 'none');
+    } else map.getSource('sun-ground').setCoordinates(corners);
+    map.setLayoutProperty('sun-ground', 'visibility', 'visible');
+    sunLayer.setPatches(frame, scene.fine);
+    const near = others.filter(b => Math.hypot(b.cx, b.cy) < 200), guessed = near.filter(b => !b.known).length;
+    $('sNote').textContent = (guessed ? `${guessed} of the ${near.length} buildings within 200 m have no mapped height and are drawn 6 m tall, so real shadows may be longer. ` : '')
+      + 'Assumes a clear sky. Trees and hills are not included.';
+    const now = (Date.now() + IST - today) / 60000;
+    $('sRange').value = NaN;
+    setDay(now);
+    $('sWait').hidden = true; $('sBody').hidden = false;
+  } catch (err) {
+    console.error(err);
+    if (picked === forPick) { hideSun(); $('sWait').textContent = 'Could not work out the shadows for this building.'; }
+  }
+}
+// Work through the chosen day in 15 minute steps for the bars and the hours per side.
+function setDay(want) {
+  let from = 0, to = 1439;
+  while (sunAtMinute(from).alt < 0.02) from += 5; // about 1° up; below that shadows run on for ever
+  from = Math.ceil(from / 5) * 5; to = from; while (sunAtMinute(to + 5).alt >= 0.02) to += 5;
+  const range = $('sRange'); range.min = from; range.max = to;
+  const n = Math.round((to - from) / 15), step = (to - from) / n, hours = Sun.SIDES.map(() => 0), bars = [];
+  for (let i = 0; i < n; i++) {
+    const r = Sun.summarise(scene.coarse, Sun.shade(scene.coarse, scene.own, scene.others, sunAtMinute(from + (i + 0.5) * step)));
+    bars.push(r.shadedShare); r.sides.forEach((a, k) => { hours[k] += a * step / 60; });
+  }
+  $('sBars').innerHTML = bars.map(b => `<i style="--s:${(b * 100).toFixed(1)}%"></i>`).join('');
+  const total = Sun.SIDES.map((_, k) => scene.coarse.reduce((s, p) => s + (p.side === k ? p.area : 0), 0));
+  $('sHours').innerHTML = Sun.SIDES.map((name, k) => `<span><b>${total[k] ? (hours[k] / total[k]).toFixed(1) : '–'}</b>${name}</span>`).join('');
+  $('sFrom').textContent = clock(from); $('sTo').textContent = clock(to);
+  range.value = want >= from && want <= to ? want : 600; // 10 am when it is dark now
+  setTime();
+}
+function setTime() {
+  if (!scene) return;
+  const m = +$('sRange').value, sun = sunAtMinute(m), deg = 180 / Math.PI;
+  const state = Sun.shade(scene.fine, scene.own, scene.others, sun), share = Math.round(Sun.summarise(scene.fine, state).shadedShare * 100);
+  sunLayer.setState(state);
+  Sun.paintGround(ground, scene.all, sun, GROUND);
+  const source = map.getSource('sun-ground'); source.play(); source.pause(); // upload this one frame
+  map.setLight({ anchor: 'map', position: [1.5, sun.az * deg, 90 - sun.alt * deg], intensity: 0.25 });
+  const where = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(sun.az * deg / 45) % 8];
+  $('sTime').textContent = clock(m); $('sRange').setAttribute('aria-valuetext', clock(m));
+  $('sSay').textContent = `Sun in the ${where}, ${Math.round(sun.alt * deg)}° up. `
+    + (share ? `Other buildings shade ${share}% of the sides facing it.` : 'No other building shades it now.');
+}
+function stopDay() { if (playing) { clearInterval(playing); playing = null; $('sPlay').textContent = 'Play day'; $('sPlay').setAttribute('aria-pressed', false); } }
+$('sPlay').addEventListener('click', () => {
+  if (playing) return stopDay();
+  const range = $('sRange');
+  if (+range.value >= +range.max) range.value = range.min;
+  $('sPlay').textContent = 'Pause'; $('sPlay').setAttribute('aria-pressed', true);
+  playing = setInterval(() => { range.value = +range.value + 5; setTime(); if (+range.value >= +range.max) stopDay(); }, 80);
+});
+$('sRange').addEventListener('input', () => { stopDay(); setTime(); });
+$('sDay').addEventListener('change', () => { stopDay(); if (scene) setDay(+$('sRange').value); });
 map.on('mousemove', e => {
   map.getCanvas().style.cursor = map.queryRenderedFeatures(e.point, { layers: hitLayers }).length ? 'pointer' : '';
 });

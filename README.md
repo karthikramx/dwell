@@ -22,3 +22,10 @@ Only about 1% of buildings in this area carry an Overture height or floor count,
 Real heights need another source (Google Open Buildings 2.5D, GlobalBuildingAtlas, or RERA floor counts).
 
 `buildingData.js` is the stub for real-estate attributes keyed by Overture id; it is merged into the click popup.
+
+## Sunlight and shadows
+`sun.js` works out the sun's position, then checks patches of the selected building's walls and roof against every building within 800 m
+(read from the zoom 14 tiles, so buildings outside the view count too). Times are IST. It assumes a clear sky and ignores trees and terrain.
+Results are only as good as the heights: most neighbours are at the 6 m default, so real shadows are often longer. Adding floor counts to
+`byName` in `buildingData.js` corrects both the map and the shadows.
+`lib/tile-tools.js` is @mapbox/vector-tile, pbf and earcut bundled with esbuild.
