@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hyderabad 3D map</title>
 <meta name="claude:search" content="An interactive 3D map of HITEC City, Gachibowli, Madhapur and the Financial District in Hyderabad, with every building extruded by its height. Tilt, rotate and click a building to see its height, floors and footprint area. A lightweight open-data city model built with MapLibre and Overture Maps building footprints.">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -12,7 +12,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#eaf2fb);--mute:light-dark(#4b5d73,#9fb2c8);--sky:#4fb3e8;--acc:#ff7a1a;--line:light-dark(#dbe6f0,#22364f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%}body{height:100dvh}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
 header{background:var(--sky);color:#10223a;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
 h1{font:600 clamp(22px,3.4vw,34px)/1.05 Outfit,Inter,sans-serif;margin:0}
@@ -27,19 +27,41 @@ main{position:relative;flex:1}
 .go{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 button{font:500 14px Inter,sans-serif;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 button:hover{border-color:var(--sky)}button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-button[aria-pressed=true]{background:#10223a;color:#fff;border-color:#10223a}
+button[aria-pressed=true],button[aria-expanded=true]{background:#10223a;color:#fff;border-color:#10223a}
 .ramp{height:10px;border-radius:5px;background:linear-gradient(90deg,#f3efe6,#bfe0f2 20%,#4fb3e8 45%,#2a5c9a 70%,#ff7a1a)}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:3px}
 .note{font-size:12px;color:var(--mute);margin:10px 0 0}
+.modes{margin:12px 0 0}
 #load{position:absolute;inset:auto 0 0 0;z-index:3;padding:10px 16px;background:var(--bg);font-size:14px}
 #load[hidden]{display:none}
 .maplibregl-popup-content{font:14px/1.45 Inter,sans-serif;color:#10223a;padding:12px 14px;border-radius:10px;min-width:220px}
+.short{display:none}#bInfo{display:none}
 .pop h3{font:600 16px/1.2 Outfit,Inter,sans-serif;margin:0 0 6px}
 .pop dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}
 .pop dt{color:#4b5d73}.pop dd{margin:0;font-weight:500}
 .pop .id{font-size:12px;color:#4b5d73;overflow-wrap:anywhere;margin-top:6px}
 .pop .tag{display:inline-block;background:#ff7a1a;color:#fff;font-size:12px;border-radius:4px;padding:0 6px;margin-left:4px}
-@media(max-width:600px){.panel{top:auto;bottom:34px;width:calc(100% - 24px)}.stats{gap:14px}.stat b{font-size:18px}header p{display:none}}
+/* Phones, upright or sideways: the controls sit under the map instead of on top of it. */
+@media(max-width:600px),(max-height:500px){
+header{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:4px 16px}
+header p,.long{display:none}.short{display:inline}
+h1{font-size:18px}
+.stats{gap:4px 14px}.stat{display:flex;align-items:baseline;gap:4px}.stat b{font-size:15px}.stat span{font-size:12px}
+main{display:flex;flex-direction:column;min-height:0}
+#map{position:relative;inset:auto;flex:1;min-height:0}
+.panel{position:static;width:auto;display:flex;flex-direction:column;gap:8px;border-radius:0;box-shadow:0 -2px 10px rgb(0 0 0/.12);padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.panel>h2{display:none}
+.panel .go{margin:0}
+#go{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:3px 12px}
+#go::-webkit-scrollbar{display:none}
+#go button{flex:none}
+.panel button{min-height:44px;padding:6px 14px}
+.modes button{flex:1 0 auto}.maplibregl-popup-close-button{width:44px;height:44px;font-size:20px}#bInfo{display:block}
+.info{order:1;max-height:40vh;overflow-y:auto}
+.info:not(.open){display:none}
+#load{inset:0 0 auto 0}
+}
+@media(max-height:500px) and (min-width:601px){.panel{flex-direction:row;align-items:center;flex-wrap:wrap}#go{flex:1;margin:0;padding:3px}.modes{flex:none}.info{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -49,9 +71,9 @@ button[aria-pressed=true]{background:#10223a;color:#fff;border-color:#10223a}
     <p>HITEC City, Madhapur, Kondapur, Gachibowli and the Financial District</p>
   </div>
   <div class="stats">
-    <div class="stat"><b id="sTall">–</b><span>tallest mapped in view</span></div>
-    <div class="stat"><b id="sCount">–</b><span>buildings in view</span></div>
-    <div class="stat"><b id="sKnown">–</b><span>have a mapped height or floor count</span></div>
+    <div class="stat"><b id="sTall">–</b><span><span class="long">tallest mapped in view</span><span class="short">tallest</span></span></div>
+    <div class="stat"><b id="sCount">–</b><span>buildings<span class="long"> in view</span></span></div>
+    <div class="stat"><b id="sKnown">–</b><span><span class="long">have a mapped height or floor count</span><span class="short">with height</span></span></div>
   </div>
 </header>
 <main>
@@ -59,11 +81,13 @@ button[aria-pressed=true]{background:#10223a;color:#fff;border-color:#10223a}
   <div class="panel">
     <h2>Fly to</h2>
     <div class="go" id="go"></div>
+    <div class="info" id="info">
     <h2>Building height</h2>
     <div class="ramp"></div>
     <div class="ticks"><span>0 m</span><span>30</span><span>60</span><span>100</span><span>150+ m</span></div>
-    <div class="go" style="margin:12px 0 0"><button id="b3d" aria-pressed="true">3D</button><button id="bSpin" aria-pressed="false">Orbit</button></div>
-    <p class="note">Click a building for its details. Drag with right mouse or two fingers to tilt and rotate. Buildings with no mapped height are drawn at floors × 3.2 m, or 6 m.</p>
+    <p class="note"><span class="long">Click a building for its details. Drag with right mouse or two fingers to tilt and rotate.</span><span class="short">Tap a building for its details. Slide two fingers up or down to tilt, twist them to rotate.</span> Buildings with no mapped height are drawn at floors × 3.2 m, or 6 m.</p>
+    </div>
+    <div class="go modes"><button id="b3d" aria-pressed="true">3D</button><button id="bSpin" aria-pressed="false">Orbit</button><button id="bInfo" aria-expanded="false" aria-controls="info">Legend</button></div>
   </div>
   <div id="load">Loading map data…</div>
 </main>
@@ -121,6 +145,7 @@ for (const f of files) protocol.add(new pmtiles.PMTiles(new OwnFileSource(f)));
 const src = f => 'pmtiles://' + base + 'data/' + f + '.txt';
 
 const H = ['case',
+  ['to-boolean', ['feature-state', 'floors']], ['*', ['to-number', ['feature-state', 'floors']], 3.2],
   ['has', 'height'], ['to-number', ['get', 'height']],
   ['has', 'num_floors'], ['*', ['to-number', ['get', 'num_floors']], 3.2],
   6];
@@ -180,19 +205,32 @@ const style = {
   ]
 };
 
+const small = matchMedia('(max-width:600px),(max-height:500px)');
 const map = new maplibregl.Map({
+  // Phone screens can be 3x or denser; drawing at 2x keeps the map smooth.
+  pixelRatio: small.matches ? Math.min(devicePixelRatio, 2) : undefined,
   container: 'map', style, center: [78.3772, 17.4435], zoom: 15.5, pitch: 60, bearing: -20,
   maxBounds: [[78.30, 17.37], [78.44, 17.50]], minZoom: 12, maxPitch: 75, attributionControl: false,
   canvasContextAttributes: { antialias: true }
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), small.matches ? 'top-left' : 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 window.__map = map;
 
 // Attribute store keyed by building id (stub). Real estate data joins here without re-tiling.
-import('./buildingData.js').then(m => { buildingData = m.default; }).catch(() => {});
-let buildingData = {};
+import('./buildingData.js').then(m => { buildingData = m.default; overrides = m.byName || {}; applyOverrides(); }).catch(() => {});
+let buildingData = {}, overrides = {};
+function applyOverrides() {
+  for (const [name, o] of Object.entries(overrides)) for (const sl of ['building', 'building_part']) {
+    const fs = map.querySourceFeatures('b', { sourceLayer: sl, filter: ['any', ['==', ['get', '@name'], name], ['==', ['get', 'names_primary'], name]] });
+    for (const f of fs) {
+      if (f.id == null) continue;
+      const t = { source: 'b', sourceLayer: sl, id: f.id };
+      if (map.getFeatureState(t).floors !== o.floors) map.setFeatureState(t, { floors: o.floors });
+    }
+  }
+}
 
 const places = [
   ['HITEC City', [78.3772, 17.4435], 15.5, -20],
@@ -215,6 +253,12 @@ b3d.addEventListener('click', () => {
   is3d = !is3d; b3d.setAttribute('aria-pressed', is3d);
   map.easeTo({ pitch: is3d ? 60 : 0, duration: 800 });
   for (const l of ['3d-building', '3d-building_part']) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
+});
+const bInfo = document.getElementById('bInfo');
+bInfo.addEventListener('click', () => {
+  const open = document.getElementById('info').classList.toggle('open');
+  bInfo.setAttribute('aria-expanded', open);
+  if (open) popup.remove(); // the map just got shorter, so a popup may no longer fit
 });
 let spin = null;
 const bSpin = document.getElementById('bSpin');
@@ -246,24 +290,25 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const fmt = n => Math.round(n).toLocaleString('en-IN');
 
 let sel = null;
-const popup = new maplibregl.Popup({ maxWidth: '300px' });
+const popup = new maplibregl.Popup({ maxWidth: '300px', closeOnClick: false });
 popup.on('close', () => { if (sel) map.setFeatureState(sel, { sel: false }); sel = null; });
 const hitLayers = ['3d-building', '3d-building_part'];
 map.on('click', e => {
   const f = map.queryRenderedFeatures(e.point, { layers: hitLayers })[0];
-  if (sel) map.setFeatureState(sel, { sel: false });
-  if (!f) { sel = null; popup.remove(); return; }
+  popup.remove(); // also clears the previous highlight
+  if (!f) return;
   sel = { source: 'b', sourceLayer: f.sourceLayer, id: f.id };
   map.setFeatureState(sel, { sel: true });
   const p = f.properties;
-  const h = p.height != null ? +p.height : null;
-  const floors = p.num_floors != null ? +p.num_floors : (h ? Math.round(h / 3.2) : null);
+  const ov = overrides[p['@name'] || p.names_primary];
+  const h = ov ? null : p.height != null ? +p.height : null;
+  const floors = ov ? ov.floors : p.num_floors != null ? +p.num_floors : (h ? Math.round(h / 3.2) : null);
   const sqm = area(f.geometry);
   const id = p.building_id || p.id;
   const extra = buildingData[id];
   const rows = [
     ['Height', h != null ? `${h.toFixed(1)} m` : `${(floors ? floors * 3.2 : 6).toFixed(0)} m <span class="tag">estimated</span>`],
-    ['Floors', floors != null ? (p.num_floors != null ? floors : `~${floors}`) : 'Not mapped'],
+    ['Floors', floors != null ? (ov || p.num_floors != null ? floors : `~${floors}`) : 'Not mapped'],
     ['Footprint', `${fmt(sqm * 10.7639)} sq ft`],
     ['Type', p.class ? esc(String(p.class).replace(/_/g, ' ')) : 'Not mapped']
   ];
@@ -271,6 +316,11 @@ map.on('click', e => {
   popup.setLngLat(e.lngLat).setHTML(`<div class="pop"><h3>${esc(p['@name'] || p.names_primary || 'Building')}</h3>
     <dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
     <div class="id">Overture id ${esc(id)}</div></div>`).addTo(map);
+  // On a small map, slide the building towards the bottom so the whole popup fits above it.
+  if (small.matches) {
+    const el = popup.getElement(), room = map.getContainer().clientHeight;
+    map.easeTo({ center: e.lngLat, offset: [0, Math.min(room / 2 - 16, el.offsetHeight / 2)], duration: 400 });
+  }
 });
 map.on('mousemove', e => {
   map.getCanvas().style.cursor = map.queryRenderedFeatures(e.point, { layers: hitLayers }).length ? 'pointer' : '';
@@ -290,7 +340,7 @@ function stats() {
   document.getElementById('sTall').textContent = tall ? `${Math.round(tall)} m` : '–';
   document.getElementById('sKnown').textContent = seen.size ? `${(100 * known / seen.size).toFixed(known * 100 < seen.size * 10 ? 1 : 0)}%` : '–';
 }
-map.on('idle', () => { if (!shown) { shown = true; loadEl.hidden = true; } stats(); });
+map.on('idle', () => { if (!shown) { shown = true; loadEl.hidden = true; } applyOverrides(); stats(); });
 map.on('error', e => { if (!shown) loadEl.textContent = 'Some map data did not load: ' + (e.error && e.error.message || 'unknown error'); });
 }
 </script>
