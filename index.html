@@ -290,13 +290,13 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const fmt = n => Math.round(n).toLocaleString('en-IN');
 
 let sel = null;
-const popup = new maplibregl.Popup({ maxWidth: '300px' });
+const popup = new maplibregl.Popup({ maxWidth: '300px', closeOnClick: false });
 popup.on('close', () => { if (sel) map.setFeatureState(sel, { sel: false }); sel = null; });
 const hitLayers = ['3d-building', '3d-building_part'];
 map.on('click', e => {
   const f = map.queryRenderedFeatures(e.point, { layers: hitLayers })[0];
-  if (sel) map.setFeatureState(sel, { sel: false });
-  if (!f) { sel = null; popup.remove(); return; }
+  popup.remove(); // also clears the previous highlight
+  if (!f) return;
   sel = { source: 'b', sourceLayer: f.sourceLayer, id: f.id };
   map.setFeatureState(sel, { sel: true });
   const p = f.properties;
