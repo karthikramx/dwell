@@ -123,7 +123,7 @@ main{display:flex;flex-direction:column;min-height:0}
         <div id="sBars" aria-hidden="true"></div>
         <input type="range" id="sRange" step="5" aria-label="Time of day">
         <div class="ends"><span id="sFrom"></span><span id="sTo"></span></div>
-        <div class="key"><span style="--c:#ffcf4a">In the sun</span><span style="--c:#2f3f73">Shaded by other buildings</span><span style="--c:#a9b4c6">Facing away from the sun</span></div>
+        <div class="key" id="sKey"><span style="--c:#ffcf4a">In the sun</span><span style="--c:#2f3f73">Shaded by other buildings</span><span style="--c:#a9b4c6">Facing away from the sun</span></div>
         <h3>Hours of direct sun</h3>
         <div class="hours" id="sHours"></div>
         <p class="note" id="sNote"></p>
@@ -137,6 +137,7 @@ main{display:flex;flex-direction:column;min-height:0}
 <script type="module">
 import * as maplibregl from './lib/maplibre-gl.js';
 import * as Sun from './sun.js';
+import { SITE as JC } from './jasmine/model.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load');
@@ -278,6 +279,7 @@ function applyOverrides() {
 const places = [
   ['HITEC City', [78.3772, 17.4435], 15.5, -20],
   ['Financial District', [78.3415, 17.4155], 15.3, 30],
+  ['Jasmine County', [JC.lon, JC.lat], small.matches ? 16.6 : 17.3, 150],
   ['Gachibowli', [78.3489, 17.4401], 15.2, -40],
   ['Madhapur lake', [78.3905, 17.4300], 15.4, 60],
   ['Kondapur', [78.3640, 17.4630], 15.2, 0]
@@ -290,12 +292,30 @@ go.addEventListener('click', e => {
   map.flyTo({ center: p[1], zoom: p[2], bearing: p[3], pitch: is3d ? 60 : 0, duration: 2200, essential: true });
 });
 
+// Vajras Jasmine County has a detailed model. It replaces the plain block once it has loaded; if it fails, the block stays.
+const JC_ID = '77a74fb7-4156-4fa5-ab88-df96603ae029';
+let jasmine = null;
+map.once('load', async () => {
+  try {
+    const m = await import('./jasmine/layer.js'), layer = new m.JasmineLayer('jasmine', { shadowSize: small.matches ? 2048 : 4096 });
+    map.addLayer(layer);
+    map.setFilter('3d-building', [...map.getFilter('3d-building'), ['!=', ['get', 'id'], JC_ID]]);
+    if (!is3d) map.setLayoutProperty('jasmine', 'visibility', 'none');
+    jasmine = { layer, solids: m.solids };
+  } catch (err) { console.error(err); }
+});
+// The building under a screen point: a map feature, or the model when it is in front.
+function buildingAt(point) {
+  const f = map.queryRenderedFeatures(point, { layers: hitLayers })[0], hit = is3d && jasmine ? jasmine.layer.pick(point) : null;
+  return hit && (!f || hit.distance < jasmine.layer.distanceTo(f.geometry)) ? { hit } : { f };
+}
+
 let is3d = true;
 const b3d = document.getElementById('b3d');
 b3d.addEventListener('click', () => {
   is3d = !is3d; b3d.setAttribute('aria-pressed', is3d);
   map.easeTo({ pitch: is3d ? 60 : 0, duration: 800 });
-  for (const l of ['3d-building', '3d-building_part', 'sun-surface']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
+  for (const l of ['3d-building', '3d-building_part', 'sun-surface', 'jasmine']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
 });
 const bInfo = document.getElementById('bInfo');
 bInfo.addEventListener('click', () => {
@@ -347,13 +367,16 @@ function unpick() {
   stopSpin(); stopDay();
   map.setFeatureState(sel, { sel: false }); sel = picked = null;
   card.hidden = true; document.body.classList.remove('picked'); map.resize();
+  jasmine?.layer.highlight(null);
   hideSun();
 }
 $('cClose').addEventListener('click', unpick);
 addEventListener('keydown', e => { if (e.key === 'Escape') unpick(); });
 map.on('click', e => {
-  const f = map.queryRenderedFeatures(e.point, { layers: hitLayers })[0];
+  const { f, hit } = buildingAt(e.point);
+  if (hit) return pickJasmine(hit);
   if (!f) return unpick();
+  jasmine?.layer.highlight(null);
   stopSpin(); stopDay(); hideSun();
   if (sel) map.setFeatureState(sel, { sel: false });
   sel = { source: 'b', sourceLayer: f.sourceLayer, id: f.id };
@@ -372,16 +395,39 @@ map.on('click', e => {
     ['Type', p.class ? esc(String(p.class).replace(/_/g, ' ')) : 'Not mapped']
   ];
   if (extra) for (const [k, v] of Object.entries(extra)) rows.push([esc(k), esc(v)]);
-  $('cName').textContent = p['@name'] || p.names_primary || 'Building';
-  $('cInfo').innerHTML = `<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><p class="id">Overture id ${esc(id)}</p>`;
+  showCard(p['@name'] || p.names_primary || 'Building', rows, id);
   picked = { id, at: e.lngLat };
-  card.hidden = false; card.scrollTop = 0; document.body.classList.add('picked'); map.resize();
+  openCard();
   // Bring the building to the middle, close enough to see the shadows on it. Never zoom out.
   const size = Math.max(Math.sqrt(sqm), h ?? (floors || 2) * 3.2, 30);
   const close = Math.max(16, (small.matches ? 17.3 : 18) - Math.log2(size / 30));
   map.easeTo({ center: e.lngLat, zoom: Math.max(map.getZoom(), close), duration: 900 });
   showSun(picked);
 });
+
+function showCard(name, rows, id) {
+  $('cName').textContent = name;
+  $('cInfo').innerHTML = `<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><p class="id">Overture id ${esc(id)}</p>`;
+}
+function openCard() { card.hidden = false; card.scrollTop = 0; document.body.classList.add('picked'); map.resize(); }
+const FACING = { N: 'north-east', S: 'south-west', E: 'south-east', W: 'north-west' };
+function pickJasmine(hit) {
+  const { box, floor } = hit, rows = [];
+  if (floor != null) rows.push(['Flat', `Block ${box.block}, flat ${box.no}, ${floor ? `floor ${floor}` : 'ground floor'}`],
+    ['Size', `3 BHK, ${fmt(box.sqft)} sq ft`], ['Faces', box.outward.map(o => FACING[o]).join(' and ')]);
+  rows.push(['Height', `${(JC.levels * JC.floorHeight).toFixed(0)} m <span class="tag">estimated</span>`], ['Floors', `Ground + ${JC.levels - 1}`], ['Blocks', '5, with 376 flats listed'], ['Type', 'apartments']);
+  for (const [k, v] of Object.entries(buildingData[JC_ID] || {})) rows.push([esc(k), esc(v)]);
+  showCard('Vajras Jasmine County' + (floor != null ? `: flat ${box.block}${box.no}, ${floor ? `floor ${floor}` : 'ground floor'}` : ''), rows, JC_ID);
+  jasmine.layer.highlight(hit);
+  if (picked?.id === JC_ID) return; // another flat in the same building: the sunlight stays as it is
+  stopSpin(); stopDay(); hideSun();
+  if (sel) map.setFeatureState(sel, { sel: false });
+  sel = { source: 'b', sourceLayer: 'building', id: JC_ID };
+  picked = { id: JC_ID, at: new maplibregl.LngLat(JC.lon, JC.lat) };
+  openCard();
+  map.easeTo({ center: picked.at, zoom: Math.max(map.getZoom(), small.matches ? 16.2 : 17), duration: 900 });
+  showSun(picked);
+}
 
 // Sunlight on the selected building. Times are Hyderabad's, whatever the viewer's own time zone.
 const IST = 5.5 * 3600000, DAY = 86400000, AREA = 800, GROUND = 350;
@@ -397,6 +443,7 @@ const sunAtMinute = m => Sun.sunAt(+$('sDay').value + m * 60000 - IST, scene.fra
 
 function hideSun() {
   scene = null; sunLayer.count = 0;
+  if (jasmine) { jasmine.layer.setSun(null); jasmine.layer.setNeighbours(null, null); }
   if (map.getLayer('sun-ground')) map.setLayoutProperty('sun-ground', 'visibility', 'none');
   map.setLight({ anchor: 'viewport', position: [1.15, 210, 30], intensity: 0.5 });
 }
@@ -404,7 +451,8 @@ async function showSun(forPick) {
   $('sWait').hidden = false; $('sBody').hidden = true; $('sWait').textContent = 'Working out the shadows…';
   try {
     const frame = Sun.makeFrame([forPick.at.lng, forPick.at.lat]);
-    const all = await Sun.loadBuildings(archives.buildings, frame, AREA, overrides);
+    let all = await Sun.loadBuildings(archives.buildings, frame, AREA, overrides);
+    if (jasmine && all.some(b => b.id === JC_ID)) all = [...all.filter(b => b.id !== JC_ID), ...jasmine.solids(frame, JC_ID)];
     if (picked !== forPick) return; // another building was picked meanwhile
     const own = all.filter(b => b.group === forPick.id), others = all.filter(b => b.group !== forPick.id);
     if (!own.length) throw new Error('building not found in the tiles');
@@ -418,7 +466,11 @@ async function showSun(forPick) {
       if (!is3d) map.setLayoutProperty('sun-surface', 'visibility', 'none');
     } else map.getSource('sun-ground').setCoordinates(corners);
     map.setLayoutProperty('sun-ground', 'visibility', 'visible');
-    sunLayer.setPatches(frame, scene.fine);
+    // The model shows sun and shade by itself, so it does not get the coloured patches.
+    const modelled = !!jasmine && forPick.id === JC_ID;
+    $('sKey').hidden = modelled;
+    sunLayer.setPatches(frame, modelled ? [] : scene.fine);
+    jasmine?.layer.setNeighbours(frame, all.filter(b => b.id !== JC_ID && Math.hypot(b.cx, b.cy) < 600));
     const near = others.filter(b => Math.hypot(b.cx, b.cy) < 200), guessed = near.filter(b => !b.known).length;
     $('sNote').textContent = (guessed ? `${guessed} of the ${near.length} buildings within 200 m have no mapped height and are drawn 6 m tall, so real shadows may be longer. ` : '')
       + 'Assumes a clear sky. Trees and hills are not included.';
@@ -453,7 +505,8 @@ function setTime() {
   if (!scene) return;
   const m = +$('sRange').value, sun = sunAtMinute(m), deg = 180 / Math.PI;
   const state = Sun.shade(scene.fine, scene.own, scene.others, sun), share = Math.round(Sun.summarise(scene.fine, state).shadedShare * 100);
-  sunLayer.setState(state);
+  if (sunLayer.count) sunLayer.setState(state);
+  jasmine?.layer.setSun(sun);
   Sun.paintGround(ground, scene.all, sun, GROUND);
   const source = map.getSource('sun-ground'); source.play(); source.pause(); // upload this one frame
   map.setLight({ anchor: 'map', position: [1.5, sun.az * deg, 90 - sun.alt * deg], intensity: 0.25 });
@@ -473,7 +526,7 @@ $('sPlay').addEventListener('click', () => {
 $('sRange').addEventListener('input', () => { stopDay(); setTime(); });
 $('sDay').addEventListener('change', () => { stopDay(); if (scene) setDay(+$('sRange').value); });
 map.on('mousemove', e => {
-  map.getCanvas().style.cursor = map.queryRenderedFeatures(e.point, { layers: hitLayers }).length ? 'pointer' : '';
+  map.getCanvas().style.cursor = Object.values(buildingAt(e.point)).some(Boolean) ? 'pointer' : '';
 });
 
 // Header stats from what is in view.
