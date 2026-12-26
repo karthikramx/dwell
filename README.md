@@ -30,9 +30,14 @@ Results are only as good as the heights: most neighbours are at the 6 m default,
 `byName` in `buildingData.js` corrects both the map and the shadows.
 `lib/tile-tools.js` is @mapbox/vector-tile, pbf and earcut bundled with esbuild.
 
-## Vajras Jasmine County model
-The mapped block for this community is replaced by a detailed three.js model, drawn in the map's own WebGL context so it hides and is hidden by
-other buildings. Click a flat for its block, floor, size and the way it faces.
-- `jasmine/model.js` builds the geometry. Its layout comes from the builder's site plan, facades are modelled by eye from photos, and heights assume 3.1 m a floor.
-- `jasmine/layer.js` is the MapLibre custom layer: placement, clicks and shadows. Neighbours cast shadows on the model at their mapped heights.
+## Detailed models
+A few buildings swap their mapped block for a detailed three.js model, drawn in the map's own WebGL context so it hides and is hidden by
+other buildings. Neighbours cast shadows on the models at their mapped heights.
+- `models/layer.js` is the MapLibre custom layer: placement, clicks and shadows. Its header says what a model must provide.
+- `models/jasmine.js` is Vajras Jasmine County. Click a flat for its block, floor, size and the way it faces. The layout comes from the
+  builder's site plan, facades are modelled by eye from photos, and heights assume 3.1 m a floor.
+- `models/google.js` is Google's new campus, with a switch between the building site and the finished design. It follows
+  [AHMM's renders and physical models](https://www.ahmm.co.uk/projects/office/international/google-india/) and construction photos.
+  Sizes are estimates, and the "about half built" stage is a snapshot from December 2026: change `NOW` and `buildNow` as work goes on.
+- `models/kit.js` has the geometry helpers they share.
 - `lib/three.js` is three.js 0.187.0, cut down to the parts used and minified with esbuild.

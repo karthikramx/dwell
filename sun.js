@@ -94,7 +94,12 @@ function readTile(data, tx, ty, size, frame, radius, overrides) {
 
 export const SIDES = ['Roof', 'North', 'East', 'South', 'West'];
 
-// Split the building's walls and roof into about `count` patches.
+const within = (ring, x, y) => ring.reduce((odd, a, i) => {
+  const b = ring[(i + 1) % ring.length];
+  return (a[1] > y) !== (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) ? !odd : odd;
+}, false);
+
+// Split the building's walls and roof into about `count` patches. Roof under a part that stands on it is left out.
 export function makePatches(parts, count) {
   const solids = parts.flatMap(b => {
     // Vector tiles list each outer ring followed by its holes, which wind the other way.
@@ -137,7 +142,8 @@ export function makePatches(parts, count) {
         split(p, m, o); split(m, q, o); return;
       }
       const size = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
-      if (size > 1e-4) patches.push({ x: (a[0] + b[0] + c[0]) / 3, y: (a[1] + b[1] + c[1]) / 3, z, nx: 0, ny: 0, nz: 1, side: 0, area: size,
+      const x = (a[0] + b[0] + c[0]) / 3, y = (a[1] + b[1] + c[1]) / 3;
+      if (size > 1e-4 && !solids.some(o => o.base <= z && o.h > z && within(o.rings[0], x, y))) patches.push({ x, y, z, nx: 0, ny: 0, nz: 1, side: 0, area: size,
         tri: [a[0], a[1], z, b[0], b[1], z, c[0], c[1], z] });
     };
     for (let i = 0; i < ids.length; i += 3) split(...[0, 1, 2].map(k => [flat[ids[i + k] * 2], flat[ids[i + k] * 2 + 1]]));
