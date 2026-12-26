@@ -4,6 +4,8 @@
 // Local axes, in metres: +X points to bearing 209.6 (SSW), +Z to bearing 299.6 (WNW, the main road), +Y is up.
 // Plan positions were read off the published layout plan, as pixels of a 1211 px wide copy (0.25 m per pixel).
 
+import { Batch, rng } from './kit.js';
+
 export const SITE = { lat: 17.41391, lon: 78.34428, bearingX: 209.6, bearingZ: 299.6, levels: 15, floorHeight: 3.1 };
 
 const FH = SITE.floorHeight, N = SITE.levels, H = FH * N;
@@ -48,14 +50,13 @@ const CORES = [ // block, core box, corridor box
   ['E', [680, 481, 727, 507], [648, 506, 758, 516]],
 ];
 
-// The same buildings as plain boxes in model metres, for clicks and for shadow sums. The flats keep their block, number and size.
-export const BOXES = [
-  ...STACKS.map(([block, no, x0, y0, x1, y1, sqft, sides]) => ({ x0: X(x0), x1: X(x1), z0: Z(y0), z1: Z(y1), h: H, block, no, sqft, outward: Object.keys(sides).filter(s => sides[s] !== 'plain') })),
-  ...CORES.flatMap(([, c, w]) => [{ x0: X(c[0]), x1: X(c[2]), z0: Z(c[1]), z1: Z(c[3]), h: H + 6 }, { x0: X(w[0]), x1: X(w[2]), z0: Z(w[1]), z1: Z(w[3]), h: H }]),
-  { x0: X(496), x1: X(579), z0: Z(483), z1: Z(568), h: 14.2 }, { x0: 8.2, x1: X(579) + 0.3, z0: Z(536), z1: Z(568) + 0.3, h: 19 },
+// The same buildings as plain blocks in model metres, for clicks and for shadow sums. The flats keep their block, number and size.
+const box = (x0, x1, z0, z1, h, more) => ({ ring: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], x0, x1, z0, z1, h, ...more });
+export const PARTS = [
+  ...STACKS.map(([block, no, x0, y0, x1, y1, sqft, sides]) => box(X(x0), X(x1), Z(y0), Z(y1), H, { block, no, sqft, outward: Object.keys(sides).filter(s => sides[s] !== 'plain') })),
+  ...CORES.flatMap(([, c, w]) => [box(X(c[0]), X(c[2]), Z(c[1]), Z(c[3]), H + 6), box(X(w[0]), X(w[2]), Z(w[1]), Z(w[3]), H)]),
+  box(X(496), X(579), Z(483), Z(568), 14.2), box(8.2, X(579) + 0.3, Z(536), Z(568) + 0.3, 19),
 ];
-
-function rng(seed) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
 
 function makeMaterials(THREE) {
   const canvas = (w, h, draw) => {
@@ -110,48 +111,6 @@ function makeMaterials(THREE) {
   };
   for (const k in m) m[k].name = k;
   return m;
-}
-
-// Collects boxes, quads and other geometry into one mesh per material.
-class Batch {
-  constructor(THREE, mats, name) { this.T = THREE; this.m = mats; this.name = name; this.d = {}; }
-  buf(mat) { return this.d[mat] ??= { p: [], n: [], u: [], i: [] }; }
-  quad(mat, a, b, c, d, n, uv = [0, 0, 1, 1]) { // a,b,c,d run counter-clockwise seen from the normal side
-    const g = this.buf(mat), k = g.p.length / 3;
-    g.p.push(...a, ...b, ...c, ...d); g.n.push(...n, ...n, ...n, ...n);
-    g.u.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]); g.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
-  }
-  box(mat, x0, x1, y0, y1, z0, z1, bottom = true) {
-    if (x0 > x1) [x0, x1] = [x1, x0]; if (z0 > z1) [z0, z1] = [z1, z0];
-    this.quad(mat, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
-    this.quad(mat, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]);
-    this.quad(mat, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]);
-    this.quad(mat, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]);
-    this.quad(mat, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]);
-    if (bottom) this.quad(mat, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
-  }
-  add(mat, geo, matrix) {
-    const g = this.buf(mat), k = g.p.length / 3; if (matrix) geo.applyMatrix4(matrix);
-    const P = geo.attributes.position, q = geo.attributes.normal, U = geo.attributes.uv;
-    for (let i = 0; i < P.count; i++) { g.p.push(P.getX(i), P.getY(i), P.getZ(i)); g.n.push(q.getX(i), q.getY(i), q.getZ(i)); g.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); }
-    if (geo.index) for (const i of geo.index.array) g.i.push(k + i); else for (let i = 0; i < P.count; i++) g.i.push(k + i);
-  }
-  flat(mat, pts, y, holes = []) { // horizontal polygon
-    const T = this.T, V = a => a.map(([x, z]) => new T.Vector2(x, -z)), s = new T.Shape(V(pts));
-    s.holes = holes.map(h => new T.Path(V(h)));
-    this.add(mat, new T.ShapeGeometry(s, 8), new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, y, 0));
-  }
-  build() {
-    const T = this.T, grp = new T.Group(); grp.name = this.name;
-    for (const [k, g] of Object.entries(this.d)) {
-      const b = new T.BufferGeometry();
-      b.setAttribute('position', new T.Float32BufferAttribute(g.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(g.n, 3));
-      if (this.m[k].map) b.setAttribute('uv', new T.Float32BufferAttribute(g.u, 2));
-      b.setIndex(g.i); const mesh = new T.Mesh(b, this.m[k]); mesh.name = `${this.name}_${k}`;
-      mesh.castShadow = !['clear', 'sign', 'clubSign', 'lawn', 'soil', 'asphalt', 'drive', 'mark'].includes(k); mesh.receiveShadow = true; grp.add(mesh);
-    }
-    return grp;
-  }
 }
 
 // One side of a box: u runs along the face, n points outward from it.
@@ -426,3 +385,9 @@ export function buildJasmineCounty(THREE, { roads = true } = {}) {
   group.add(...t.groups, buildClub(THREE, mats), buildGates(THREE, mats), buildSite(THREE, mats, roads));
   return { group, stacks: t.stacks, materials: mats, site: SITE };
 }
+
+// What layer.js needs to put this model on the map.
+export default {
+  id: '77a74fb7-4156-4fa5-ab88-df96603ae029', site: SITE, reach: 115, states: ['built'],
+  parts: () => PARTS, build: THREE => buildJasmineCounty(THREE, { roads: false }),
+};

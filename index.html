@@ -45,6 +45,7 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#10223a;color:#f
 .card dt{color:var(--mute)}.card dd{margin:0;font-weight:500}
 .id{font-size:12px;color:var(--mute);overflow-wrap:anywhere;margin:8px 0 0}
 .tag{display:inline-block;background:#ffe3cc;color:#7a3300;font-size:12px;border-radius:4px;padding:0 6px;margin-left:4px}
+#cState{margin:6px 0}
 #sun{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 select{font:500 14px Inter,sans-serif;min-height:36px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #sTime{font:600 22px/1.2 Outfit,Inter,sans-serif}
@@ -113,6 +114,7 @@ main{display:flex;flex-direction:column;min-height:0}
   </div>
   <section class="card" id="card" aria-label="Selected building" hidden>
     <div class="row"><h2 id="cName"></h2><button id="cClose" aria-label="Close building details">×</button></div>
+    <div class="go" id="cState" role="group" aria-label="Stage of the building" hidden><button data-state="now">Now</button><button data-state="done">When finished</button></div>
     <div id="cInfo"></div>
     <div id="sun">
       <p id="sWait" role="status">Working out the shadows…</p>
@@ -137,7 +139,8 @@ main{display:flex;flex-direction:column;min-height:0}
 <script type="module">
 import * as maplibregl from './lib/maplibre-gl.js';
 import * as Sun from './sun.js';
-import { SITE as JC } from './jasmine/model.js';
+import JASMINE from './models/jasmine.js';
+import GOOGLE, { HEIGHT as GOOGLE_HEIGHT } from './models/google.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load');
@@ -276,10 +279,12 @@ function applyOverrides() {
   }
 }
 
+const JC = JASMINE.site;
 const places = [
   ['HITEC City', [78.3772, 17.4435], 15.5, -20],
   ['Financial District', [78.3415, 17.4155], 15.3, 30],
   ['Jasmine County', [JC.lon, JC.lat], small.matches ? 16.6 : 17.3, 150],
+  ['Google office', [GOOGLE.site.lon, GOOGLE.site.lat], small.matches ? 16 : 16.9, 75, GOOGLE.id], // an id here also opens that building's card
   ['Gachibowli', [78.3489, 17.4401], 15.2, -40],
   ['Madhapur lake', [78.3905, 17.4300], 15.4, 60],
   ['Kondapur', [78.3640, 17.4630], 15.2, 0]
@@ -288,26 +293,32 @@ const go = document.getElementById('go');
 go.innerHTML = places.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join('');
 go.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const p = places[+b.dataset.i]; stopSpin();
-  map.flyTo({ center: p[1], zoom: p[2], bearing: p[3], pitch: is3d ? 60 : 0, duration: 2200, essential: true });
+  const [, center, zoom, bearing, id] = places[+b.dataset.i]; stopSpin();
+  if (is3d && detailed.has(id)) pickModel(detailed.get(id), null);
+  map.flyTo({ center, zoom, bearing, pitch: is3d ? 60 : 0, duration: 2200, essential: true });
 });
 
-// Vajras Jasmine County has a detailed model. It replaces the plain block once it has loaded; if it fails, the block stays.
-const JC_ID = '77a74fb7-4156-4fa5-ab88-df96603ae029';
-let jasmine = null;
+// Some buildings have a detailed model. It replaces the plain block once it has loaded; if it fails, the block stays.
+const detailed = new Map(); // building id -> its ModelLayer
 map.once('load', async () => {
   try {
-    const m = await import('./jasmine/layer.js'), layer = new m.JasmineLayer('jasmine', { shadowSize: small.matches ? 2048 : 4096 });
-    map.addLayer(layer);
-    map.setFilter('3d-building', [...map.getFilter('3d-building'), ['!=', ['get', 'id'], JC_ID]]);
-    if (!is3d) map.setLayoutProperty('jasmine', 'visibility', 'none');
-    jasmine = { layer, solids: m.solids };
+    const { ModelLayer } = await import('./models/layer.js');
+    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE]]) {
+      const layer = new ModelLayer(name, model, { shadowSize: small.matches ? 2048 : 4096 });
+      map.addLayer(layer); detailed.set(model.id, layer);
+      map.setFilter('3d-building', [...map.getFilter('3d-building'), ['!=', ['get', 'id'], model.id]]);
+      if (!is3d) map.setLayoutProperty(name, 'visibility', 'none');
+    }
   } catch (err) { console.error(err); }
 });
-// The building under a screen point: a map feature, or the model when it is in front.
+// The building under a screen point: a map feature, or a model when it is in front.
 function buildingAt(point) {
-  const f = map.queryRenderedFeatures(point, { layers: hitLayers })[0], hit = is3d && jasmine ? jasmine.layer.pick(point) : null;
-  return hit && (!f || hit.distance < jasmine.layer.distanceTo(f.geometry)) ? { hit } : { f };
+  const f = map.queryRenderedFeatures(point, { layers: hitLayers })[0]; let best = null;
+  if (is3d) for (const layer of detailed.values()) {
+    const hit = layer.pick(point);
+    if (hit && (!best || hit.distance < best.hit.distance)) best = { layer, hit };
+  }
+  return best && (!f || best.hit.distance < best.layer.distanceTo(f.geometry)) ? best : { f };
 }
 
 let is3d = true;
@@ -315,7 +326,7 @@ const b3d = document.getElementById('b3d');
 b3d.addEventListener('click', () => {
   is3d = !is3d; b3d.setAttribute('aria-pressed', is3d);
   map.easeTo({ pitch: is3d ? 60 : 0, duration: 800 });
-  for (const l of ['3d-building', '3d-building_part', 'sun-surface', 'jasmine']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
+  for (const l of ['3d-building', '3d-building_part', 'sun-surface', 'model-jasmine', 'model-google']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
 });
 const bInfo = document.getElementById('bInfo');
 bInfo.addEventListener('click', () => {
@@ -362,21 +373,22 @@ const $ = id => document.getElementById(id);
 let sel = null, picked = null;
 const card = $('card');
 const hitLayers = ['3d-building', '3d-building_part'];
+const clearMarks = () => { for (const layer of detailed.values()) layer.highlight(null); $('cState').hidden = true; };
 function unpick() {
   if (!picked) return;
   stopSpin(); stopDay();
   map.setFeatureState(sel, { sel: false }); sel = picked = null;
   card.hidden = true; document.body.classList.remove('picked'); map.resize();
-  jasmine?.layer.highlight(null);
+  clearMarks();
   hideSun();
 }
 $('cClose').addEventListener('click', unpick);
 addEventListener('keydown', e => { if (e.key === 'Escape') unpick(); });
 map.on('click', e => {
-  const { f, hit } = buildingAt(e.point);
-  if (hit) return pickJasmine(hit);
+  const { f, hit, layer } = buildingAt(e.point);
+  if (hit) return pickModel(layer, hit);
   if (!f) return unpick();
-  jasmine?.layer.highlight(null);
+  clearMarks();
   stopSpin(); stopDay(); hideSun();
   if (sel) map.setFeatureState(sel, { sel: false });
   sel = { source: 'b', sourceLayer: f.sourceLayer, id: f.id };
@@ -411,23 +423,44 @@ function showCard(name, rows, id) {
 }
 function openCard() { card.hidden = false; card.scrollTop = 0; document.body.classList.add('picked'); map.resize(); }
 const FACING = { N: 'north-east', S: 'south-west', E: 'south-east', W: 'north-west' };
-function pickJasmine(hit) {
-  const { box, floor } = hit, rows = [];
-  if (floor != null) rows.push(['Flat', `Block ${box.block}, flat ${box.no}, ${floor ? `floor ${floor}` : 'ground floor'}`],
-    ['Size', `3 BHK, ${fmt(box.sqft)} sq ft`], ['Faces', box.outward.map(o => FACING[o]).join(' and ')]);
-  rows.push(['Height', `${(JC.levels * JC.floorHeight).toFixed(0)} m <span class="tag">estimated</span>`], ['Floors', `Ground + ${JC.levels - 1}`], ['Blocks', '5, with 376 flats listed'], ['Type', 'apartments']);
-  for (const [k, v] of Object.entries(buildingData[JC_ID] || {})) rows.push([esc(k), esc(v)]);
-  showCard('Vajras Jasmine County' + (floor != null ? `: flat ${box.block}${box.no}, ${floor ? `floor ${floor}` : 'ground floor'}` : ''), rows, JC_ID);
-  jasmine.layer.highlight(hit);
-  if (picked?.id === JC_ID) return; // another flat in the same building: the sunlight stays as it is
+const estimated = m => `${m.toFixed(0)} m <span class="tag">estimated</span>`;
+function describeJasmine({ part: b, side, y }) {
+  const rows = [], floor = b.block && side ? Math.min(JC.levels - 1, Math.max(0, Math.floor(y / JC.floorHeight))) : null, storey = floor ? `floor ${floor}` : 'ground floor';
+  if (floor != null) rows.push(['Flat', `Block ${b.block}, flat ${b.no}, ${storey}`],
+    ['Size', `3 BHK, ${fmt(b.sqft)} sq ft`], ['Faces', b.outward.map(o => FACING[o]).join(' and ')]);
+  rows.push(['Height', estimated(JC.levels * JC.floorHeight)], ['Floors', `Ground + ${JC.levels - 1}`], ['Blocks', '5, with 376 flats listed'], ['Type', 'apartments']);
+  return { name: 'Vajras Jasmine County' + (floor != null ? `: flat ${b.block}${b.no}, ${storey}` : ''), rows,
+    mark: floor != null && { ...b, y0: floor * JC.floorHeight, y1: (floor + 1) * JC.floorHeight } };
+}
+function describeGoogle(state) {
+  const now = state === 'now';
+  return { name: 'Google Hyderabad campus', rows: [
+    ['Status', now ? 'Under construction, about half built' : 'As designed, when finished'], [now ? 'Height so far' : 'Height', estimated(GOOGLE_HEIGHT[state])],
+    ['Floors', now ? '23 planned' : '23'], ['Built-up', '3 million sq ft'], ['Room for', '18,000 people'], ['Architect', 'AHMM'], ['Type', 'office']] };
+}
+function pickModel(layer, hit) {
+  const id = layer.model.id, google = id === GOOGLE.id, d = google ? describeGoogle(layer.state) : describeJasmine(hit);
+  const again = picked?.id === id; // another part of the same building: the sunlight stays as it is
+  clearMarks(); showCard(d.name, d.rows, id); layer.highlight(d.mark || null);
+  $('cState').hidden = !google; showState(layer.state);
+  if (again) return;
   stopSpin(); stopDay(); hideSun();
   if (sel) map.setFeatureState(sel, { sel: false });
-  sel = { source: 'b', sourceLayer: 'building', id: JC_ID };
-  picked = { id: JC_ID, at: new maplibregl.LngLat(JC.lon, JC.lat) };
+  sel = { source: 'b', sourceLayer: 'building', id };
+  picked = { id, at: new maplibregl.LngLat(layer.model.site.lon, layer.model.site.lat) };
   openCard();
-  map.easeTo({ center: picked.at, zoom: Math.max(map.getZoom(), small.matches ? 16.2 : 17), duration: 900 });
+  map.easeTo({ center: picked.at, zoom: Math.max(map.getZoom(), (small.matches ? 16.2 : 17) - (google ? 0.4 : 0)), duration: 900 });
   showSun(picked);
 }
+// Switch the Google campus between today's building site and the finished design.
+const showState = state => $('cState').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.state === state));
+$('cState').addEventListener('click', e => {
+  const state = e.target.closest('button')?.dataset.state, layer = detailed.get(GOOGLE.id);
+  if (!state || !layer || layer.state === state) return;
+  stopDay(); layer.setState(state); showState(state);
+  const d = describeGoogle(state); showCard(d.name, d.rows, GOOGLE.id);
+  if (picked?.id === GOOGLE.id) showSun(picked, scene ? +$('sRange').value : undefined);
+});
 
 // Sunlight on the selected building. Times are Hyderabad's, whatever the viewer's own time zone.
 const IST = 5.5 * 3600000, DAY = 86400000, AREA = 800, GROUND = 350;
@@ -443,16 +476,16 @@ const sunAtMinute = m => Sun.sunAt(+$('sDay').value + m * 60000 - IST, scene.fra
 
 function hideSun() {
   scene = null; sunLayer.count = 0;
-  if (jasmine) { jasmine.layer.setSun(null); jasmine.layer.setNeighbours(null, null); }
+  for (const layer of detailed.values()) { layer.setSun(null); layer.setNeighbours(null, null); }
   if (map.getLayer('sun-ground')) map.setLayoutProperty('sun-ground', 'visibility', 'none');
   map.setLight({ anchor: 'viewport', position: [1.15, 210, 30], intensity: 0.5 });
 }
-async function showSun(forPick) {
+async function showSun(forPick, time) {
   $('sWait').hidden = false; $('sBody').hidden = true; $('sWait').textContent = 'Working out the shadows…';
   try {
     const frame = Sun.makeFrame([forPick.at.lng, forPick.at.lat]);
     let all = await Sun.loadBuildings(archives.buildings, frame, AREA, overrides);
-    if (jasmine && all.some(b => b.id === JC_ID)) all = [...all.filter(b => b.id !== JC_ID), ...jasmine.solids(frame, JC_ID)];
+    for (const [id, layer] of detailed) if (all.some(b => b.id === id)) all = [...all.filter(b => b.id !== id), ...layer.solids(frame)];
     if (picked !== forPick) return; // another building was picked meanwhile
     const own = all.filter(b => b.group === forPick.id), others = all.filter(b => b.group !== forPick.id);
     if (!own.length) throw new Error('building not found in the tiles');
@@ -467,16 +500,16 @@ async function showSun(forPick) {
     } else map.getSource('sun-ground').setCoordinates(corners);
     map.setLayoutProperty('sun-ground', 'visibility', 'visible');
     // The model shows sun and shade by itself, so it does not get the coloured patches.
-    const modelled = !!jasmine && forPick.id === JC_ID;
+    const modelled = detailed.has(forPick.id);
     $('sKey').hidden = modelled;
     sunLayer.setPatches(frame, modelled ? [] : scene.fine);
-    jasmine?.layer.setNeighbours(frame, all.filter(b => b.id !== JC_ID && Math.hypot(b.cx, b.cy) < 600));
+    for (const [id, layer] of detailed) layer.setNeighbours(frame, all.filter(b => b.id !== id && Math.hypot(b.cx, b.cy) < 600));
     const near = [...new Map(others.filter(b => Math.hypot(b.cx, b.cy) < 200).map(b => [b.group, b])).values()], guessed = near.filter(b => !b.known).length;
     $('sNote').textContent = (guessed ? `${guessed} of the ${near.length} buildings within 200 m have no mapped height and are drawn 6 m tall, so real shadows may be longer. ` : '')
       + 'Assumes a clear sky. Trees and hills are not included.';
     const now = (Date.now() + IST - today) / 60000;
     $('sRange').value = NaN;
-    setDay(now);
+    setDay(time ?? now);
     $('sWait').hidden = true; $('sBody').hidden = false;
   } catch (err) {
     console.error(err);
@@ -506,7 +539,7 @@ function setTime() {
   const m = +$('sRange').value, sun = sunAtMinute(m), deg = 180 / Math.PI;
   const state = Sun.shade(scene.fine, scene.own, scene.others, sun), share = Math.round(Sun.summarise(scene.fine, state).shadedShare * 100);
   if (sunLayer.count) sunLayer.setState(state);
-  jasmine?.layer.setSun(sun);
+  for (const layer of detailed.values()) layer.setSun(sun);
   Sun.paintGround(ground, scene.all, sun, GROUND);
   const source = map.getSource('sun-ground'); source.play(); source.pause(); // upload this one frame
   map.setLight({ anchor: 'map', position: [1.5, sun.az * deg, 90 - sun.alt * deg], intensity: 0.25 });
