@@ -256,7 +256,7 @@ const small = matchMedia('(max-width:600px),(max-height:500px)');
 const map = new maplibregl.Map({
   // Phone screens can be 3x or denser; drawing at 2x keeps the map smooth.
   pixelRatio: small.matches ? Math.min(devicePixelRatio, 2) : undefined,
-  container: 'map', style, center: [78.3772, 17.4435], zoom: 15.5, pitch: 60, bearing: -20,
+  container: 'map', style, center: [78.3415, 17.4155], zoom: 15.3, pitch: 60, bearing: 30,
   maxBounds: [[78.30, 17.37], [78.44, 17.50]], minZoom: 12, maxPitch: 75, attributionControl: false,
   canvasContextAttributes: { antialias: true }
 });
@@ -281,8 +281,8 @@ function applyOverrides() {
 
 const JC = JASMINE.site;
 const places = [
-  ['HITEC City', [78.3772, 17.4435], 15.5, -20],
   ['Financial District', [78.3415, 17.4155], 15.3, 30],
+  ['HITEC City', [78.3772, 17.4435], 15.5, -20],
   ['Jasmine County', [JC.lon, JC.lat], small.matches ? 16.6 : 17.3, 150],
   ['Google office', [GOOGLE.site.lon, GOOGLE.site.lat], small.matches ? 16 : 16.9, 75, GOOGLE.id], // an id here also opens that building's card
   ['Gachibowli', [78.3489, 17.4401], 15.2, -40],
