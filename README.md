@@ -29,3 +29,10 @@ Real heights need another source (Google Open Buildings 2.5D, GlobalBuildingAtla
 Results are only as good as the heights: most neighbours are at the 6 m default, so real shadows are often longer. Adding floor counts to
 `byName` in `buildingData.js` corrects both the map and the shadows.
 `lib/tile-tools.js` is @mapbox/vector-tile, pbf and earcut bundled with esbuild.
+
+## Vajras Jasmine County model
+The mapped block for this community is replaced by a detailed three.js model, drawn in the map's own WebGL context so it hides and is hidden by
+other buildings. Click a flat for its block, floor, size and the way it faces.
+- `jasmine/model.js` builds the geometry. Its layout comes from the builder's site plan, facades are modelled by eye from photos, and heights assume 3.1 m a floor.
+- `jasmine/layer.js` is the MapLibre custom layer: placement, clicks and shadows. Neighbours cast shadows on the model at their mapped heights.
+- `lib/three.js` is three.js 0.187.0, cut down to the parts used and minified with esbuild.
