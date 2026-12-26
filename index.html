@@ -471,7 +471,7 @@ async function showSun(forPick) {
     $('sKey').hidden = modelled;
     sunLayer.setPatches(frame, modelled ? [] : scene.fine);
     jasmine?.layer.setNeighbours(frame, all.filter(b => b.id !== JC_ID && Math.hypot(b.cx, b.cy) < 600));
-    const near = others.filter(b => Math.hypot(b.cx, b.cy) < 200), guessed = near.filter(b => !b.known).length;
+    const near = [...new Map(others.filter(b => Math.hypot(b.cx, b.cy) < 200).map(b => [b.group, b])).values()], guessed = near.filter(b => !b.known).length;
     $('sNote').textContent = (guessed ? `${guessed} of the ${near.length} buildings within 200 m have no mapped height and are drawn 6 m tall, so real shadows may be longer. ` : '')
       + 'Assumes a clear sky. Trees and hills are not included.';
     const now = (Date.now() + IST - today) / 60000;
