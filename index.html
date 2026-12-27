@@ -169,7 +169,7 @@ import * as Sun from './sun.js';
 import JASMINE from './models/jasmine.js';
 import GOOGLE, { HEIGHT as GOOGLE_HEIGHT } from './models/google.js';
 import DESTINO from './models/destino.js';
-import { NORTH, MIDDLE, SOUTH, EAST, ROADS, PLACES } from './models/findist.js';
+import { NORTH, MIDDLE, SOUTH, EAST, VYOMA_SITE, ROADS, PLACES } from './models/findist.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load');
@@ -341,7 +341,7 @@ const detailed = new Map(); // building id -> its ModelLayer
 map.once('load', async () => {
   try {
     const { ModelLayer } = await import('./models/layer.js');
-    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST]]) {
+    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE]]) {
       const layer = new ModelLayer(name, model, { shadowSize: (small.matches ? 2048 : 4096) / (model.coarse ? 2 : 1) });
       map.addLayer(layer); detailed.set(model.id, layer);
       const hidden = ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]];
