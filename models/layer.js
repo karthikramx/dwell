@@ -2,6 +2,8 @@
 // A model is { id, site: { lat, lon, bearingX, bearingZ }, reach, states, parts(state), build(THREE, state) }:
 // +X points to bearingX, +Z to bearingZ (90 degrees further round), +Y is up, in metres. parts() lists convex
 // blocks { ring: [[x, z], ...], h, base = 0 } that stand in for the model in clicks and shadow sums.
+// A model of several buildings also names the building of each block in `of`, lists the mapped buildings it stands in for
+// in `replaces`, and has describe(state, part, side, y) for the card. `centre` moves the area with fine shadows.
 import * as THREE from '../lib/three.js';
 
 const rad = Math.PI / 180, MIN_ZOOM = 14;
@@ -29,13 +31,20 @@ export class ModelLayer {
     return [e * ex + n * nx, e * ez + n * nz];
   }
 
+  // Model metres to Mercator units, and to metres east and north in a frame of sun.js.
+  toMercator([x, z]) { const { ex, nx, ez, nz } = this.axes; return [this.origin[0] + (x * ex + z * ez) * this.perMetre, this.origin[1] - (x * nx + z * nz) * this.perMetre]; }
+  toFrame(frame) {
+    const { ex, nx, ez, nz } = this.axes, ox = (this.origin[0] - frame.mx) / frame.perMetre, oy = (frame.my - this.origin[1]) / frame.perMetre;
+    return { point: ([x, z]) => [ox + x * ex + z * ez, oy + x * nx + z * nz], direction: ([x, z]) => [x * ex + z * ez, x * nx + z * nz] };
+  }
+
   // The building in the form sun.js uses, so shadow sums follow the model and not the rough mapped outline.
   solids(frame) {
-    const { ex, nx, ez, nz } = this.axes, ox = (this.origin[0] - frame.mx) / frame.perMetre, oy = (frame.my - this.origin[1]) / frame.perMetre, id = this.model.id;
-    return this.model.parts(this.state).map(({ ring: r, h, base = 0 }) => {
-      const ring = r.map(([x, z]) => [ox + x * ex + z * ez, oy + x * nx + z * nz, false]);
+    const { point } = this.toFrame(frame), model = this.model.id;
+    return this.model.parts(this.state).map(({ ring: r, h, base = 0, of }) => {
+      const id = of ? `${model}/${of}` : model, ring = r.map(p => [...point(p), false]);
       const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), lo = [Math.min(...xs), Math.min(...ys)], hi = [Math.max(...xs), Math.max(...ys)];
-      return { id, group: id, rings: [ring], edges: ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length]; return [p[0], p[1], q[0], q[1]]; }),
+      return { id, group: id, model, rings: [ring], edges: ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length]; return [p[0], p[1], q[0], q[1]]; }),
         cut: false, cx: (lo[0] + hi[0]) / 2, cy: (lo[1] + hi[1]) / 2, r: Math.hypot(hi[0] - lo[0], hi[1] - lo[1]) / 2, h, base, known: true };
     });
   }
@@ -63,8 +72,9 @@ export class ModelLayer {
     this.map = map; this.renderer = rendererFor(map, gl);
     this.scene = new THREE.Scene(); this.camera = new THREE.Camera(); this.camera.matrixAutoUpdate = false;
     this.setState(this.state);
-    const { reach } = this.model;
+    const { reach, centre = [0, 0] } = this.model;
     this.sun = new THREE.DirectionalLight('#fff4e2', 2.8); this.scene.add(this.sun, this.sun.target, new THREE.HemisphereLight('#eef4fa', '#b8ae9c', 2));
+    this.sun.target.position.set(centre[0], 0, centre[1]);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(this.shadowSize, this.shadowSize); this.sun.shadow.normalBias = 0.12; this.sun.shadow.bias = -0.0004;
     Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: 1100 });
     // Neighbours are drawn by the map; here they only cast shadows on the model.
@@ -79,7 +89,7 @@ export class ModelLayer {
   // Sun as given by sun.js, or null for a fixed afternoon light.
   setSun(sun) {
     const { site } = this.model, { az, alt } = sun ?? { az: 255 * rad, alt: 42 * rad }, flat = Math.cos(alt);
-    this.sun.position.set(flat * Math.cos(az - site.bearingX * rad), Math.sin(alt), flat * Math.cos(az - site.bearingZ * rad)).multiplyScalar(600);
+    this.sun.position.set(flat * Math.cos(az - site.bearingX * rad), Math.sin(alt), flat * Math.cos(az - site.bearingZ * rad)).multiplyScalar(600).add(this.sun.target.position);
     this.sun.color.set('#ff9a55').lerp(new THREE.Color('#fff4e2'), Math.min(1, alt / rad / 25));
     this.stale = true; this.map.triggerRepaint();
   }
@@ -123,10 +133,10 @@ export class ModelLayer {
     return best;
   }
 
-  // Tint a slab { x0, x1, y0, y1, z0, z1 } of the building, or nothing.
+  // Tint a slab { x0, x1, y0, y1, z0, z1, turn } of the building, or nothing. `turn` is in degrees round its centre.
   highlight(b) {
     this.mark.visible = !!b;
-    if (b) { this.mark.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2); this.mark.scale.set(b.x1 - b.x0 + 1.2, b.y1 - b.y0, b.z1 - b.z0 + 1.2); }
+    if (b) { this.mark.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2); this.mark.rotation.y = -(b.turn ?? 0) * rad; this.mark.scale.set(b.x1 - b.x0 + 1.2, b.y1 - b.y0, b.z1 - b.z0 + 1.2); }
     this.map.triggerRepaint();
   }
 

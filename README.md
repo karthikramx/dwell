@@ -39,5 +39,10 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
 - `models/google.js` is Google's new campus, with a switch between the building site and the finished design. It follows
   [AHMM's renders and physical models](https://www.ahmm.co.uk/projects/office/international/google-india/) and construction photos.
   Sizes are estimates, and the "about half built" stage is a snapshot from December 2026: change `NOW` and `buildNow` as work goes on.
+- `models/destino.js` is Sunshine Destino with the buildings that shade it: DSR Skymarq, DSR The Twins, Candeur Skyline, Lansum Etania,
+  Yashoda Hospitals, Navanaami Eon and The Future Kid's School. Click a flat for the hours of direct sun on each of its open sides. The switch
+  shows December 2026 or all towers finished. Sunshine Destino follows the builder's site plan; the towers follow their layout plans and published
+  heights. Floors built so far on Candeur Skyline and the size of the hospital are guesses, marked `GUESS` in the file. The two planned towers of
+  Nova by Raghava, about 350 m west, are not included.
 - `models/kit.js` has the geometry helpers they share.
 - `lib/three.js` is three.js 0.187.0, cut down to the parts used and minified with esbuild.

@@ -22,7 +22,7 @@ header p{margin:2px 0 0;font-size:14px;color:#10223a}
 .stat span{font-size:13px}
 main{position:relative;flex:1}
 #map{position:absolute;inset:0;background:#eef2f4}
-.panel{position:absolute;left:12px;top:12px;z-index:2;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px;width:min(260px,calc(100% - 70px));box-shadow:0 4px 18px rgb(0 0 0/.18);font-size:14px}
+.panel{position:absolute;left:12px;top:12px;z-index:2;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px;width:min(260px,calc(100% - 70px));max-height:calc(100% - 24px);overflow-y:auto;box-shadow:0 4px 18px rgb(0 0 0/.18);font-size:14px}
 .panel h2{font:600 15px/1.2 Outfit,Inter,sans-serif;margin:0 0 8px}
 .go{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 button{font:500 14px Inter,sans-serif;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -31,6 +31,7 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#10223a;color:#f
 .ramp{height:10px;border-radius:5px;background:linear-gradient(90deg,#f3efe6,#bfe0f2 20%,#4fb3e8 45%,#2a5c9a 70%,#ff7a1a)}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:3px}
 .note{font-size:12px;color:var(--mute);margin:10px 0 0}
+.by{font-size:13px;margin:10px 0 0}.by a{color:inherit;display:inline-block;padding:3px 0;margin-right:10px;text-underline-offset:3px}.by a:hover{text-decoration-thickness:2px}.by a:focus-visible{outline:3px solid var(--acc)}
 .modes{margin:12px 0 0}
 #load{position:absolute;inset:auto 0 0 0;z-index:3;padding:10px 16px;background:var(--bg);font-size:14px}
 #load[hidden]{display:none}
@@ -50,6 +51,7 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#10223a;color:#f
 select{font:500 14px Inter,sans-serif;min-height:36px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #sTime{font:600 22px/1.2 Outfit,Inter,sans-serif}
 #sSay{margin:2px 0 8px;min-height:3em}
+#sFlat{margin:10px 0 0;padding:8px 10px;border-radius:8px;border:1px solid var(--line)}
 #sBars{display:flex;height:34px;margin:0 8px;border-radius:4px;overflow:hidden;background:var(--line)}
 #sBars i{flex:1;background:linear-gradient(#2f3f73 var(--s),#ffcf4a var(--s))}
 #sRange{display:block;width:100%;height:28px;margin:0;accent-color:var(--acc)}
@@ -66,13 +68,13 @@ h1{font-size:18px}
 .stats{gap:4px 14px}.stat{display:flex;align-items:baseline;gap:4px}.stat b{font-size:15px}.stat span{font-size:12px}
 main{display:flex;flex-direction:column;min-height:0}
 #map{position:relative;inset:auto;flex:1;min-height:0}
-.panel{position:static;width:auto;display:flex;flex-direction:column;gap:8px;border-radius:0;box-shadow:0 -2px 10px rgb(0 0 0/.12);padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.panel{position:static;width:auto;max-height:none;overflow:visible;display:flex;flex-direction:column;gap:8px;border-radius:0;box-shadow:0 -2px 10px rgb(0 0 0/.12);padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .panel>h2{display:none}
 .panel .go{margin:0}
 #go{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:3px 12px}
 #go::-webkit-scrollbar{display:none}
 #go button{flex:none}
-.panel button{min-height:44px;padding:6px 14px}
+.panel button{min-height:44px;padding:6px 14px}.by a{padding:10px 0;margin-right:16px}
 .modes button{flex:1 0 auto}#bInfo{display:block}
 .info{order:1;max-height:40vh;overflow-y:auto}
 .info:not(.open){display:none}
@@ -109,12 +111,14 @@ main{display:flex;flex-direction:column;min-height:0}
     <div class="ramp"></div>
     <div class="ticks"><span>0 m</span><span>30</span><span>60</span><span>100</span><span>150+ m</span></div>
     <p class="note"><span class="long">Click a building for its details, sunlight and shadows. Drag with right mouse or two fingers to tilt and rotate.</span><span class="short">Tap a building for its details, sunlight and shadows. Slide two fingers up or down to tilt, twist them to rotate.</span> Buildings with no mapped height are drawn at floors × 3.2 m, or 6 m.</p>
+    <p class="by">Built by <a href="https://karthikram.vercel.app/" target="_blank" rel="noopener">Karthik Ram</a><br>
+      <a href="https://github.com/karthikramx" target="_blank" rel="me noopener">GitHub</a><a href="https://linkedin.com/in/karthikramc" target="_blank" rel="me noopener">LinkedIn</a><a href="https://x.com/karthikram5" target="_blank" rel="me noopener">X</a><a href="https://www.youtube.com/@karthikramx" target="_blank" rel="me noopener">YouTube</a><a href="https://karthikramx.medium.com/" target="_blank" rel="me noopener">Medium</a></p>
     </div>
     <div class="go modes"><button id="b3d" aria-pressed="true">3D</button><button id="bSpin" aria-pressed="false">Orbit</button><button id="bInfo" aria-expanded="false" aria-controls="info">Legend</button></div>
   </div>
   <section class="card" id="card" aria-label="Selected building" hidden>
     <div class="row"><h2 id="cName"></h2><button id="cClose" aria-label="Close building details">×</button></div>
-    <div class="go" id="cState" role="group" aria-label="Stage of the building" hidden><button data-state="now">Now</button><button data-state="done">When finished</button></div>
+    <div class="go" id="cState" role="group" aria-label="Stage of the building" hidden></div>
     <div id="cInfo"></div>
     <div id="sun">
       <p id="sWait" role="status">Working out the shadows…</p>
@@ -128,6 +132,7 @@ main{display:flex;flex-direction:column;min-height:0}
         <div class="key" id="sKey"><span style="--c:#ffcf4a">In the sun</span><span style="--c:#2f3f73">Shaded by other buildings</span><span style="--c:#a9b4c6">Facing away from the sun</span></div>
         <h3>Hours of direct sun</h3>
         <div class="hours" id="sHours"></div>
+        <p id="sFlat" hidden></p>
         <p class="note" id="sNote"></p>
       </div>
     </div>
@@ -141,6 +146,7 @@ import * as maplibregl from './lib/maplibre-gl.js';
 import * as Sun from './sun.js';
 import JASMINE from './models/jasmine.js';
 import GOOGLE, { HEIGHT as GOOGLE_HEIGHT } from './models/google.js';
+import DESTINO from './models/destino.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load');
@@ -285,6 +291,7 @@ const places = [
   ['HITEC City', [78.3772, 17.4435], 15.5, -20],
   ['Jasmine County', [JC.lon, JC.lat], small.matches ? 16.6 : 17.3, 150],
   ['Google office', [GOOGLE.site.lon, GOOGLE.site.lat], small.matches ? 16 : 16.9, 75, GOOGLE.id], // an id here also opens that building's card
+  ['Sunshine Destino', [DESTINO.site.lon, DESTINO.site.lat], small.matches ? 16.3 : 17.2, 140, DESTINO.id],
   ['Gachibowli', [78.3489, 17.4401], 15.2, -40],
   ['Madhapur lake', [78.3905, 17.4300], 15.4, 60],
   ['Kondapur', [78.3640, 17.4630], 15.2, 0]
@@ -303,10 +310,10 @@ const detailed = new Map(); // building id -> its ModelLayer
 map.once('load', async () => {
   try {
     const { ModelLayer } = await import('./models/layer.js');
-    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE]]) {
+    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO]]) {
       const layer = new ModelLayer(name, model, { shadowSize: small.matches ? 2048 : 4096 });
       map.addLayer(layer); detailed.set(model.id, layer);
-      map.setFilter('3d-building', [...map.getFilter('3d-building'), ['!=', ['get', 'id'], model.id]]);
+      map.setFilter('3d-building', [...map.getFilter('3d-building'), ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]]]);
       if (!is3d) map.setLayoutProperty(name, 'visibility', 'none');
     }
   } catch (err) { console.error(err); }
@@ -326,7 +333,7 @@ const b3d = document.getElementById('b3d');
 b3d.addEventListener('click', () => {
   is3d = !is3d; b3d.setAttribute('aria-pressed', is3d);
   map.easeTo({ pitch: is3d ? 60 : 0, duration: 800 });
-  for (const l of ['3d-building', '3d-building_part', 'sun-surface', 'model-jasmine', 'model-google']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
+  for (const l of ['3d-building', '3d-building_part', 'sun-surface', 'model-jasmine', 'model-google', 'model-destino']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
 });
 const bInfo = document.getElementById('bInfo');
 bInfo.addEventListener('click', () => {
@@ -419,7 +426,7 @@ map.on('click', e => {
 
 function showCard(name, rows, id) {
   $('cName').textContent = name;
-  $('cInfo').innerHTML = `<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><p class="id">Overture id ${esc(id)}</p>`;
+  $('cInfo').innerHTML = `<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>${id ? `<p class="id">Overture id ${esc(id)}</p>` : ''}`;
 }
 function openCard() { card.hidden = false; card.scrollTop = 0; document.body.classList.add('picked'); map.resize(); }
 const FACING = { N: 'north-east', S: 'south-west', E: 'south-east', W: 'north-west' };
@@ -438,28 +445,39 @@ function describeGoogle(state) {
     ['Status', now ? 'Under construction, about half built' : 'As designed, when finished'], [now ? 'Height so far' : 'Height', estimated(GOOGLE_HEIGHT[state])],
     ['Floors', now ? '23 planned' : '23'], ['Built-up', '3 million sq ft'], ['Room for', '18,000 people'], ['Architect', 'AHMM'], ['Type', 'office']] };
 }
+// A model with its own describe() can hold several buildings; the others are one building each.
+function describeModel(layer, hit) {
+  const { model, state } = layer;
+  if (model.describe) {
+    const d = model.describe(state, hit?.part, hit?.side, hit?.y), [lng, lat] = Sun.lngLatOf(...layer.toMercator(d.at));
+    return { ...d, id: `${model.id}/${d.of}`, at: new maplibregl.LngLat(lng, lat), rows: d.rows.map(([k, v, guess]) => [k, typeof v !== 'number' ? esc(v) : guess ? estimated(v) : `${v.toFixed(0)} m`]) };
+  }
+  return { ...(model === GOOGLE ? describeGoogle(state) : describeJasmine(hit)), id: model.id, overture: model.id, bearing: 0, at: new maplibregl.LngLat(model.site.lon, model.site.lat) };
+}
 function pickModel(layer, hit) {
-  const id = layer.model.id, google = id === GOOGLE.id, d = google ? describeGoogle(layer.state) : describeJasmine(hit);
-  const again = picked?.id === id; // another part of the same building: the sunlight stays as it is
-  clearMarks(); showCard(d.name, d.rows, id); layer.highlight(d.mark || null);
-  $('cState').hidden = !google; showState(layer.state);
-  if (again) return;
+  const { model } = layer, d = describeModel(layer, hit);
+  const again = picked?.id === d.id; // another part of the same building: the sunlight stays as it is
+  clearMarks(); showCard(d.name, d.rows, d.overture); layer.highlight(d.mark || null);
+  $('cState').hidden = model.states.length < 2; showState(layer);
+  if (again) { Object.assign(picked, { hit, walls: d.walls }); if (scene) showFlat(); return; }
   stopSpin(); stopDay(); hideSun();
   if (sel) map.setFeatureState(sel, { sel: false });
-  sel = { source: 'b', sourceLayer: 'building', id };
-  picked = { id, at: new maplibregl.LngLat(layer.model.site.lon, layer.model.site.lat) };
+  sel = { source: 'b', sourceLayer: 'building', id: d.id };
+  picked = { id: d.id, at: d.at, layer, hit, walls: d.walls, bearing: d.bearing };
   openCard();
-  map.easeTo({ center: picked.at, zoom: Math.max(map.getZoom(), (small.matches ? 16.2 : 17) - (google ? 0.4 : 0)), duration: 900 });
+  map.easeTo({ center: picked.at, zoom: Math.max(map.getZoom(), (small.matches ? 16.2 : 17) - (model === GOOGLE ? 0.4 : 0)), duration: 900 });
   showSun(picked);
 }
-// Switch the Google campus between today's building site and the finished design.
-const showState = state => $('cState').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.state === state));
+// Switch a model between its stages, such as today's building site and the finished design.
+function showState({ model, state }) {
+  $('cState').innerHTML = model.states.map((s, i) => `<button data-state="${s}" aria-pressed="${s === state}">${(model.stateNames ?? ['Now', 'When finished'])[i]}</button>`).join('');
+}
 $('cState').addEventListener('click', e => {
-  const state = e.target.closest('button')?.dataset.state, layer = detailed.get(GOOGLE.id);
+  const state = e.target.closest('button')?.dataset.state, layer = picked?.layer;
   if (!state || !layer || layer.state === state) return;
-  stopDay(); layer.setState(state); showState(state);
-  const d = describeGoogle(state); showCard(d.name, d.rows, GOOGLE.id);
-  if (picked?.id === GOOGLE.id) showSun(picked, scene ? +$('sRange').value : undefined);
+  stopDay(); layer.setState(state); showState(layer);
+  const d = describeModel(layer, picked.hit); showCard(d.name, d.rows, d.overture);
+  showSun(picked, scene ? +$('sRange').value : undefined);
 });
 
 // Sunlight on the selected building. Times are Hyderabad's, whatever the viewer's own time zone.
@@ -485,11 +503,14 @@ async function showSun(forPick, time) {
   try {
     const frame = Sun.makeFrame([forPick.at.lng, forPick.at.lat]);
     let all = await Sun.loadBuildings(archives.buildings, frame, AREA, overrides);
-    for (const [id, layer] of detailed) if (all.some(b => b.id === id)) all = [...all.filter(b => b.id !== id), ...layer.solids(frame)];
+    for (const [id, layer] of detailed) {
+      const mapped = new Set([id, ...layer.model.replaces ?? []]);
+      if (all.some(b => mapped.has(b.id))) all = [...all.filter(b => !mapped.has(b.id)), ...layer.solids(frame)];
+    }
     if (picked !== forPick) return; // another building was picked meanwhile
-    const own = all.filter(b => b.group === forPick.id), others = all.filter(b => b.group !== forPick.id);
+    const mine = b => b.group === forPick.id || b.group.startsWith(forPick.id + '-'), own = all.filter(mine), others = all.filter(b => !mine(b));
     if (!own.length) throw new Error('building not found in the tiles');
-    scene = { frame, all, own, others, fine: Sun.makePatches(own, 2500), coarse: Sun.makePatches(own, 250) };
+    scene = { frame, all, own, others, fine: Sun.makePatches(own, 2500), coarse: Sun.makePatches(own, 250, forPick.bearing) };
     const c = GROUND * frame.perMetre;
     const corners = [[-c, -c], [c, -c], [c, c], [-c, c]].map(([x, y]) => Sun.lngLatOf(frame.mx + x, frame.my + y));
     if (!map.getSource('sun-ground')) {
@@ -500,10 +521,10 @@ async function showSun(forPick, time) {
     } else map.getSource('sun-ground').setCoordinates(corners);
     map.setLayoutProperty('sun-ground', 'visibility', 'visible');
     // The model shows sun and shade by itself, so it does not get the coloured patches.
-    const modelled = detailed.has(forPick.id);
+    const modelled = !!forPick.layer;
     $('sKey').hidden = modelled;
     sunLayer.setPatches(frame, modelled ? [] : scene.fine);
-    for (const [id, layer] of detailed) layer.setNeighbours(frame, all.filter(b => b.id !== id && Math.hypot(b.cx, b.cy) < 600));
+    for (const [id, layer] of detailed) layer.setNeighbours(frame, all.filter(b => b.id !== id && b.model !== id && Math.hypot(b.cx, b.cy) < 600));
     const near = [...new Map(others.filter(b => Math.hypot(b.cx, b.cy) < 200).map(b => [b.group, b])).values()], guessed = near.filter(b => !b.known).length;
     $('sNote').textContent = (guessed ? `${guessed} of the ${near.length} buildings within 200 m have no mapped height and are drawn 6 m tall, so real shadows may be longer. ` : '')
       + 'Assumes a clear sky. Trees and hills are not included.';
@@ -522,17 +543,29 @@ function setDay(want) {
   while (sunAtMinute(from).alt < 0.02) from += 5; // about 1° up; below that shadows run on for ever
   from = Math.ceil(from / 5) * 5; to = from; while (sunAtMinute(to + 5).alt >= 0.02) to += 5;
   const range = $('sRange'); range.min = from; range.max = to;
-  const n = Math.round((to - from) / 15), step = (to - from) / n, hours = Sun.SIDES.map(() => 0), bars = [];
+  const n = Math.round((to - from) / 15), step = (to - from) / n, names = Sun.sideNames(picked.bearing), hours = names.map(() => 0), bars = [];
   for (let i = 0; i < n; i++) {
     const r = Sun.summarise(scene.coarse, Sun.shade(scene.coarse, scene.own, scene.others, sunAtMinute(from + (i + 0.5) * step)));
     bars.push(r.shadedShare); r.sides.forEach((a, k) => { hours[k] += a * step / 60; });
   }
   $('sBars').innerHTML = bars.map(b => `<i style="--s:${(b * 100).toFixed(1)}%"></i>`).join('');
-  const total = Sun.SIDES.map((_, k) => scene.coarse.reduce((s, p) => s + (p.side === k ? p.area : 0), 0));
-  $('sHours').innerHTML = Sun.SIDES.map((name, k) => `<span><b>${total[k] ? (hours[k] / total[k]).toFixed(1) : '–'}</b>${name}</span>`).join('');
+  const total = names.map((_, k) => scene.coarse.reduce((s, p) => s + (p.side === k ? p.area : 0), 0));
+  $('sHours').innerHTML = names.map((name, k) => `<span><b>${total[k] ? (hours[k] / total[k]).toFixed(1) : '–'}</b>${name}</span>`).join('');
   $('sFrom').textContent = clock(from); $('sTo').textContent = clock(to);
   range.value = want >= from && want <= to ? want : 600; // 10 am when it is dark now
+  showFlat();
   setTime();
+}
+// Hours of direct sun on the open sides of the flat that was clicked, at the middle of its floor.
+function showFlat() {
+  $('sFlat').hidden = !picked.walls; if (!picked.walls) return;
+  const { point, direction } = picked.layer.toFrame(scene.frame), from = +$('sRange').min, to = +$('sRange').max, step = 10, lines = [];
+  for (const w of picked.walls) {
+    const [nx, ny] = direction(w.normal), spots = w.points.map(([x, up, z]) => { const [e, n] = point([x, z]); return { x: e, y: n, z: up, nx, ny, nz: 0 }; });
+    let lit = 0; for (let m = from; m < to; m += step) lit += Sun.shade(spots, scene.own, scene.others, sunAtMinute(m + step / 2)).reduce((s, v) => s + (v === Sun.LIT), 0) / spots.length * step / 60;
+    lines.push(`<b>${lit.toFixed(1)} h</b> on the ${w.name} side`);
+  }
+  $('sFlat').innerHTML = `This flat gets ${lines.join(', ')}.`;
 }
 function setTime() {
   if (!scene) return;
