@@ -1,6 +1,10 @@
 // Shared helpers for the detailed building models.
 export function rng(seed) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
 
+// Set by index.html on phones, for trees with fewer faces.
+export const LITE = { on: false };
+export const leafDetail = () => LITE.on ? 0 : 1;
+
 // Collects boxes, quads and other geometry into one mesh per material.
 export class Batch {
   constructor(THREE, mats, name) { this.T = THREE; this.m = mats; this.name = name; this.d = {}; }
@@ -104,6 +108,28 @@ export function trees(b, spots) {
   const T = b.T, r = rng(19);
   for (const [x, z, h] of spots) {
     b.add('trunk', new T.CylinderGeometry(0.15, 0.25, h * 0.5, 5), new T.Matrix4().makeTranslation(x, h * 0.25, z));
-    for (let i = 0; i < 2; i++) b.add(r() < 0.5 ? 'leafA' : 'leafB', new T.IcosahedronGeometry(h * (0.24 + r() * 0.1), 1), new T.Matrix4().makeTranslation(x + (r() - 0.5) * h * 0.3, h * (0.6 + i * 0.14), z + (r() - 0.5) * h * 0.3));
+    for (let i = 0; i < 2; i++) b.add(r() < 0.5 ? 'leafA' : 'leafB', new T.IcosahedronGeometry(h * (0.24 + r() * 0.1), leafDetail()), new T.Matrix4().makeTranslation(x + (r() - 0.5) * h * 0.3, h * (0.6 + i * 0.14), z + (r() - 0.5) * h * 0.3));
   }
+}
+
+// A light stand-in for a whole model: its blocks with a pattern of windows, one floor high and four metres wide.
+let windows = null;
+export function buildBlocks(THREE, parts) {
+  if (!windows) {
+    const c = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }), g = c.getContext('2d');
+    g.fillStyle = '#e9e4d9'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#7f909b'; g.fillRect(5, 7, 22, 16);
+    windows = new THREE.CanvasTexture(c); windows.colorSpace = THREE.SRGBColorSpace; windows.wrapS = windows.wrapT = THREE.RepeatWrapping; windows.userData.shared = true;
+  }
+  const materials = { block: new THREE.MeshStandardMaterial({ name: 'block', map: windows }), lid: new THREE.MeshStandardMaterial({ name: 'lid', color: '#d8d2c6' }) }, b = new Batch(THREE, materials, 'blocks');
+  for (const { ring, h, base = 0 } of parts) {
+    if (h - base < 0.1) continue;
+    const turn = Math.sign(ring.reduce((s, [x, z], i) => { const [u, v] = ring[(i + 1) % ring.length]; return s + x * v - u * z; }, 0));
+    ring.forEach(([x, z], i) => {
+      const [u, v] = ring[(i + 1) % ring.length], l = Math.hypot(u - x, v - z); if (l < 0.01) return;
+      const q = [[x, base, z], [u, base, v], [u, h, v], [x, h, z]], uv = [0, 0, Math.max(1, Math.round(l / 4)), Math.max(1, Math.round((h - base) / 3.3))];
+      b.quad('block', ...turn > 0 ? [q[1], q[0], q[3], q[2]] : q, [(v - z) / l * turn, 0, (x - u) / l * turn], uv);
+    });
+    b.flat('lid', ring, h);
+  }
+  return { group: b.build(), materials };
 }

@@ -6,6 +6,7 @@ will look when finished, and how the sun falls on them. Orchestrated by [Karthik
 The code is open source under the [MIT license](LICENSE). The map data, fonts and libraries keep their own terms: see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 - `index.html` is the whole app, with no build step. `buildings.html` and `sitemap.xml` are written by `node tools/build-guide.mjs`: run it after adding or changing a building.
+- Phones get a lighter city (`lite` in `index.html`): full models only near the camera, plain blocks further away, and shadows on the selected model only.
 - "Jump to the future" switches every model that has a `done` state. Shared links look like `#at=lng,lat,zoom,bearing,pitch&b=model/building&when=future`.
 
 - MapLibre GL JS 6.19.0 (ESM, in `lib/`), pmtiles 4.5.0. No API keys.

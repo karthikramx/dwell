@@ -294,6 +294,7 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
 <script type="module">
 import * as maplibregl from './lib/maplibre-gl.js';
 import * as Sun from './sun.js';
+import { LITE } from './models/kit.js';
 import JASMINE from './models/jasmine.js';
 import GOOGLE, { HEIGHT as GOOGLE_HEIGHT } from './models/google.js';
 import DESTINO from './models/destino.js';
@@ -417,12 +418,13 @@ const style = {
 };
 
 const small = matchMedia('(max-width:700px),(max-height:500px)');
+const lite = small.matches; // phones get a lighter city
 const map = new maplibregl.Map({
   // Phone screens can be 3x or denser; drawing at 2x keeps the map smooth.
   pixelRatio: small.matches ? Math.min(devicePixelRatio, 2) : undefined,
   container: 'map', style, center: [78.3415, 17.4155], zoom: 15.3, pitch: 60, bearing: 30,
   maxBounds: [[78.30, 17.37], [78.44, 17.50]], minZoom: 12, maxPitch: 85, attributionControl: false,
-  canvasContextAttributes: { antialias: true }
+  canvasContextAttributes: { antialias: !lite }
 });
 document.getElementById('scale').append(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 80 }).onAdd(map));
 window.__map = map;
@@ -559,9 +561,10 @@ const detailed = new Map(); // building id -> its ModelLayer
 map.once('load', async () => {
   try {
     const { ModelLayer } = await import('./models/layer.js');
+    LITE.on = lite;
     for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
       ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, KOKAPET].map(m => [`model-${m.id}`, m])]) {
-      const layer = new ModelLayer(name, model, { shadowSize: (small.matches ? 2048 : 4096) / (model.coarse ? 2 : 1), shadowsPerFrame: small.matches ? 2 : Infinity });
+      const layer = new ModelLayer(name, model, { shadowSize: (lite ? 2048 : 4096) / (model.coarse ? 2 : 1), lite });
       if (future && model.states.includes('done')) layer.state = 'done';
       map.addLayer(layer); detailed.set(model.id, layer);
       const hidden = ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]];
@@ -569,8 +572,29 @@ map.once('load', async () => {
       if (!is3d) map.setLayoutProperty(name, 'visibility', 'none');
     }
     openShared();
+    if (lite) { map.on('moveend', () => { if (!spin) sharpen(); }); sharpen(); }
   } catch (err) { console.error(err); }
 });
+// Phones close a page that uses too much memory, so there only the models nearest to the camera are drawn in full,
+// up to a number of triangles. The others are plain blocks until the camera comes closer.
+let sharpening = 0;
+async function sharpen() {
+  const mine = ++sharpening, c = map.project(map.getCenter()), near = [];
+  for (const layer of detailed.values()) {
+    const p = map.project(Sun.lngLatOf(...layer.toMercator(layer.model.centre ?? [0, 0])));
+    near.push([layer.first ? -1 : Math.hypot(p.x - c.x, p.y - c.y), layer]);
+  }
+  let left = 350000; const full = new Set(), known = layer => layer.sizes?.[layer.state] ?? 60000;
+  near.sort((a, b) => a[0] - b[0]);
+  for (const [, layer] of near) if (layer.first || known(layer) <= left) { full.add(layer); left -= known(layer); }
+  for (const [, layer] of near) if (!full.has(layer)) layer.setDetail(false); // make room first
+  for (const [, layer] of near) {
+    if (!full.has(layer) || layer.detail) continue;
+    await new Promise(done => setTimeout(done, 60)); if (mine !== sharpening) return;
+    layer.setDetail(true); (layer.sizes ??= {})[layer.state] = layer.size;
+    if ((left += 60000 - layer.size) < 0) return; // bigger than expected: stop here
+  }
+}
 // The building under a screen point: a map feature, or a model when it is in front.
 function buildingAt(point) {
   const f = map.queryRenderedFeatures(point, { layers: hitLayers })[0]; let best = null;
@@ -736,7 +760,7 @@ function showState({ model, state }) {
 $('cState').addEventListener('click', e => {
   const state = e.target.closest('button')?.dataset.state, layer = picked?.layer;
   if (!state || !layer || layer.state === state) return;
-  layer.setState(state); refreshCard();
+  layer.setState(state); refreshCard(); if (lite) sharpen();
 });
 // Bring the card and the sunlight up to date after a model has changed.
 function refreshCard() {
@@ -765,6 +789,7 @@ $('future').addEventListener('click', async () => {
     layer.setState(want); await new Promise(done => setTimeout(done, 40));
   }
   if (mine !== jump) return;
+  if (lite) sharpen();
   button.removeAttribute('aria-busy');
   if (picked) refreshCard();
 });
@@ -773,7 +798,7 @@ showFuture();
 // Sunlight on the selected building. Times are Hyderabad's, whatever the viewer's own time zone.
 const IST = 5.5 * 3600000, DAY = 86400000, AREA = 800, GROUND = 350;
 const sunLayer = new Sun.SunLayer('sun-surface', ['#ffcf4a', '#2f3f73', '#a9b4c6']); // lit, shaded, facing away
-const ground = Object.assign(document.createElement('canvas'), { width: 1400, height: 1400 });
+const ground = Object.assign(document.createElement('canvas'), { width: lite ? 700 : 1400, height: lite ? 700 : 1400 });
 const clock = m => { const h = Math.floor(m / 60); return `${h % 12 || 12}:${String(Math.floor(m % 60)).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 const today = Math.floor((Date.now() + IST) / DAY) * DAY, year = new Date(today).getUTCFullYear();
 const label = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
