@@ -282,7 +282,7 @@ const cards = Object.fromEntries([
   card('shriram', 'The Shri Ram Universal School', 1, 'about 3', ['Type', 'school']), card('gaudium', 'The Gaudium School', 1, 'about 2', ['Type', 'school']), card('isb', 'Indian School of Business', 1, '2 to 4', ['Drawn', 'the academic centre and three more buildings'], ['Type', 'college']),
   ['temple', { name: 'Sri Ranganathaswamy Temple', rows: () => [['Height', 16, 1], ['Type', 'temple']] }],
 ]);
-const signs = Object.fromEntries(['WAVEROCK', 'KAPIL TOWERS', 'BSR TECH PARK', 'WIPRO', 'INFOSYS', 'FRANKLIN TEMPLETON', 'COGNIZANT', 'ONE WEST', 'APOLLO', 'LEMON TREE', 'FAIRFIELD'].map(t => [t, ['BSR TECH PARK', 'WIPRO', 'LEMON TREE', 'FAIRFIELD', 'FRANKLIN TEMPLETON', 'KAPIL TOWERS'].includes(t) ? '#2b5f9e' : '#ffffff']));
+const signs = Object.fromEntries(['WAVEROCK', 'KAPIL TOWERS', 'BSR TECH PARK', 'WIPRO', 'INFOSYS', 'FRANKLIN TEMPLETON', 'COGNIZANT', 'ONE WEST', 'APOLLO', 'LEMON TREE', 'FAIRFIELD'].map(t => [t, ['WAVEROCK', 'BSR TECH PARK', 'WIPRO', 'LEMON TREE', 'FAIRFIELD', 'FRANKLIN TEMPLETON', 'KAPIL TOWERS'].includes(t) ? '#2b5f9e' : '#ffffff']));
 
 // ---- Models: neighbours together ----
 const special = {
