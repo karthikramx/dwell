@@ -56,15 +56,20 @@ select{font:500 14px Inter,sans-serif;min-height:36px;padding:4px 6px;border-rad
 #goFd{display:block;width:100%;margin-bottom:12px}
 #sTime{font:600 22px/1.2 Outfit,Inter,sans-serif}
 #sSay{margin:2px 0 8px;min-height:3em}
-#sFlat{margin:10px 0 0;padding:8px 10px;border-radius:8px;border:1px solid var(--line)}
 #sBars{display:flex;height:34px;margin:0 8px;border-radius:4px;overflow:hidden;background:var(--line)}
 #sBars i{flex:1;background:linear-gradient(#2f3f73 var(--s),#ffcf4a var(--s))}
 #sRange{display:block;width:100%;height:28px;margin:0;accent-color:var(--acc)}
 .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:0 8px}
 .key{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;margin:8px 0}
 .key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
-.hours{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;margin-top:6px;font-size:12px;color:var(--mute)}
-.hours b{display:block;font-size:14px;color:var(--ink)}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+.days button{padding:4px 0;font-size:12px;line-height:1.3}.days span{display:block;font-size:11px;opacity:.8}
+.card #sNoon{margin:6px 0 10px}
+.hours{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;margin:4px 0 10px;font-size:12px}
+.hours th{font-weight:400;color:var(--mute);padding:3px 1px;vertical-align:bottom;line-height:1.2}.hours th:first-child{width:62px;text-align:left;padding-left:5px}
+.hours td{font-size:13px;font-weight:600;padding:3px 1px;border-top:1px solid var(--line)}.hours tbody th{border-top:1px solid var(--line)}
+.days button[aria-pressed=true],.hours tr.on>*{background:light-dark(#10223a,#4fb3e8);color:light-dark(#fff,#10223a)}
+#sun h3{margin-top:10px}#sun>#sBody>h3:first-child{margin-top:0}
 @media(max-width:1300px){header .long{display:none}header .short{display:inline}}
 /* Phones, upright or sideways: the controls sit under the map instead of on top of it. */
 @media(max-width:600px),(max-height:500px){
@@ -88,7 +93,7 @@ main{display:flex;flex-direction:column;min-height:0}
 #load{inset:0 0 auto 0}
 .card{position:static;width:auto;max-height:52%;flex:none;border-radius:0;box-shadow:0 -2px 10px rgb(0 0 0/.12);padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .picked .panel{display:none}
-.card button,.card select{min-height:44px}#cClose{width:44px}#sRange{height:44px}
+.card button{min-height:44px}#cClose{width:44px}#sRange{height:44px}
 #cInfo{order:1}#sun{border:0;margin:0;padding:0}.card:not([hidden]){display:flex;flex-direction:column}.card>*{flex:none}
 #cInfo{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
 }
@@ -145,16 +150,18 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
     <div id="sun">
       <p id="sWait" role="status">Working out the shadows…</p>
       <div id="sBody" hidden>
-        <div class="row"><h3>Sunlight</h3><select id="sDay" aria-label="Date"></select></div>
+        <h3>Sunlight</h3>
+        <div class="days" id="sDays" role="group" aria-label="Season"></div>
+        <p class="note" id="sNoon"></p>
         <div class="row" style="margin-top:6px"><span id="sTime"></span><span class="row"><button id="sPlay" aria-pressed="false">Play day</button><button id="cSpin" aria-pressed="false">Orbit</button></span></div>
         <p id="sSay"></p>
         <div id="sBars" aria-hidden="true"></div>
         <input type="range" id="sRange" step="5" aria-label="Time of day">
         <div class="ends"><span id="sFrom"></span><span id="sTo"></span></div>
         <div class="key" id="sKey"><span style="--c:#ffcf4a">In the sun</span><span style="--c:#2f3f73">Shaded by other buildings</span><span style="--c:#a9b4c6">Facing away from the sun</span></div>
-        <h3>Hours of direct sun</h3>
-        <div class="hours" id="sHours"></div>
-        <p id="sFlat" hidden></p>
+        <div id="sFlat" hidden><h3>Hours of direct sun on this flat</h3><table class="hours" id="sFlatHours"></table></div>
+        <h3>Hours of direct sun<span id="sWhole"> on the whole building</span></h3>
+        <table class="hours" id="sHours"></table>
         <p class="note" id="sNote"></p>
       </div>
     </div>
@@ -519,10 +526,14 @@ const ground = Object.assign(document.createElement('canvas'), { width: 1400, he
 const clock = m => { const h = Math.floor(m / 60); return `${h % 12 || 12}:${String(Math.floor(m % 60)).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 const today = Math.floor((Date.now() + IST) / DAY) * DAY, year = new Date(today).getUTCFullYear();
 const label = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-$('sDay').innerHTML = [[today, `Today, ${label(today)}`], ...[[2, 21], [5, 21], [11, 21]].map(([m, d]) => [Date.UTC(year, m, d), label(Date.UTC(year, m, d))])]
-  .map(([t, text]) => `<option value="${t}">${text}</option>`).join('');
+// Hyderabad's seasons, on the days that show how far the sun moves: lowest in December, overhead in May,
+// furthest north in June, and half way in September (and March, when it takes the same path).
+const DAYS = [['Today', today], ['Winter', Date.UTC(year, 11, 21)], ['Summer', Date.UTC(year, 4, 8)], ['Monsoon', Date.UTC(year, 5, 21)], ['Autumn', Date.UTC(year, 8, 22)]].map(([name, at]) => ({ name, at }));
+let day = DAYS[0];
+$('sDays').innerHTML = DAYS.map((d, i) => `<button data-i="${i}" aria-pressed="${!i}">${d.name}<span>${label(d.at)}</span></button>`).join('');
 let scene = null, playing = null;
-const sunAtMinute = m => Sun.sunAt(+$('sDay').value + m * 60000 - IST, scene.frame.lat, scene.frame.lng);
+const sunAtMinute = (m, d = day) => Sun.sunAt(d.at + m * 60000 - IST, scene.frame.lat, scene.frame.lng);
+const facing = az => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(az * 180 / Math.PI / 45) % 8];
 
 function hideSun() {
   scene = null; sunLayer.count = 0;
@@ -542,7 +553,7 @@ async function showSun(forPick, time) {
     if (picked !== forPick) return; // another building was picked meanwhile
     const mine = b => b.group === forPick.id || b.group.startsWith(forPick.id + '-'), own = all.filter(mine), others = all.filter(b => !mine(b));
     if (!own.length) throw new Error('building not found in the tiles');
-    scene = { frame, all, own, others, fine: Sun.makePatches(own, 2500), coarse: Sun.makePatches(own, 250, forPick.bearing) };
+    scene = { days: new Map(), frame, all, own, others, fine: Sun.makePatches(own, 2500), coarse: Sun.makePatches(own, 250, forPick.bearing) };
     const c = GROUND * frame.perMetre;
     const corners = [[-c, -c], [c, -c], [c, c], [-c, c]].map(([x, y]) => Sun.lngLatOf(frame.mx + x, frame.my + y));
     if (!map.getSource('sun-ground')) {
@@ -569,35 +580,52 @@ async function showSun(forPick, time) {
     if (picked === forPick) { hideSun(); $('sWait').textContent = 'Could not work out the shadows for this building.'; }
   }
 }
-// Work through the chosen day in 15 minute steps for the bars and the hours per side.
-function setDay(want) {
-  let from = 0, to = 1439;
-  while (sunAtMinute(from).alt < 0.02) from += 5; // about 1° up; below that shadows run on for ever
-  from = Math.ceil(from / 5) * 5; to = from; while (sunAtMinute(to + 5).alt >= 0.02) to += 5;
-  const range = $('sRange'); range.min = from; range.max = to;
-  const n = Math.round((to - from) / 15), step = (to - from) / n, names = Sun.sideNames(picked.bearing), hours = names.map(() => 0), bars = [];
+// First and last minute with the sun about 1° up; below that shadows run on for ever.
+function daylight(d) {
+  let from = 0; while (sunAtMinute(from, d).alt < 0.02) from += 5;
+  let to = from; while (sunAtMinute(to + 5, d).alt >= 0.02) to += 5;
+  return { from, to };
+}
+// Work through a day in 15 minute steps for the bars and the hours per side. Kept with the scene, so each day is worked out once.
+function dayFigures(d) {
+  if (scene.days.has(d)) return scene.days.get(d);
+  const { from, to } = daylight(d), n = Math.round((to - from) / 15), step = (to - from) / n, lit = [0, 0, 0, 0, 0], bars = [];
   for (let i = 0; i < n; i++) {
-    const r = Sun.summarise(scene.coarse, Sun.shade(scene.coarse, scene.own, scene.others, sunAtMinute(from + (i + 0.5) * step)));
-    bars.push(r.shadedShare); r.sides.forEach((a, k) => { hours[k] += a * step / 60; });
+    const r = Sun.summarise(scene.coarse, Sun.shade(scene.coarse, scene.own, scene.others, sunAtMinute(from + (i + 0.5) * step, d)));
+    bars.push(r.shadedShare); r.sides.forEach((a, k) => { lit[k] += a * step / 60; });
   }
+  const hours = lit.map((h, k) => { const total = scene.coarse.reduce((s, p) => s + (p.side === k ? p.area : 0), 0); return total ? h / total : null; });
+  const figures = { from, to, bars, hours }; scene.days.set(d, figures); return figures;
+}
+function hoursTable(id, names, hoursOf) {
+  $(id).innerHTML = `<thead><tr><th></th>${names.map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${DAYS.map(d =>
+    `<tr${d === day ? ' class="on"' : ''}><th scope="row">${d.name}</th>${(hoursOf(d) ?? names.map(() => undefined)).map(h => `<td>${h === undefined ? '…' : h === null ? '–' : h.toFixed(1)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+const showHours = () => hoursTable('sHours', Sun.sideNames(picked.bearing), d => scene.days.get(d)?.hours);
+function setDay(want) {
+  const { from, to, bars } = dayFigures(day), range = $('sRange'); range.min = from; range.max = to;
+  document.querySelectorAll('#sDays button').forEach((b, i) => b.setAttribute('aria-pressed', DAYS[i] === day));
   $('sBars').innerHTML = bars.map(b => `<i style="--s:${(b * 100).toFixed(1)}%"></i>`).join('');
-  const total = names.map((_, k) => scene.coarse.reduce((s, p) => s + (p.side === k ? p.area : 0), 0));
-  $('sHours').innerHTML = names.map((name, k) => `<span><b>${total[k] ? (hours[k] / total[k]).toFixed(1) : '–'}</b>${name}</span>`).join('');
   $('sFrom').textContent = clock(from); $('sTo').textContent = clock(to);
+  let top = from; for (let m = from; m <= to; m++) if (sunAtMinute(m).alt > sunAtMinute(top).alt) top = m;
+  const noon = sunAtMinute(top), high = Math.round(noon.alt * 180 / Math.PI);
+  $('sNoon').textContent = `Highest at ${clock(top)}: ${high}° up, ${high > 87 ? 'almost straight overhead' : `in the ${facing(noon.az)}`}.${day.name === 'Autumn' ? ' March is the same.' : ''}`;
   range.value = want >= from && want <= to ? want : 600; // 10 am when it is dark now
-  showFlat();
+  showHours(); showFlat();
   setTime();
+  // The other seasons follow one at a time, so the page stays responsive.
+  const mine = scene, next = () => { const d = DAYS.find(d => !mine.days.has(d)); if (scene !== mine || !d) return; dayFigures(d); showHours(); setTimeout(next); };
+  setTimeout(next, 50);
 }
 // Hours of direct sun on the open sides of the flat that was clicked, at the middle of its floor.
 function showFlat() {
-  $('sFlat').hidden = !picked.walls; if (!picked.walls) return;
-  const { point, direction } = picked.layer.toFrame(scene.frame), from = +$('sRange').min, to = +$('sRange').max, step = 10, lines = [];
-  for (const w of picked.walls) {
-    const [nx, ny] = direction(w.normal), spots = w.points.map(([x, up, z]) => { const [e, n] = point([x, z]); return { x: e, y: n, z: up, nx, ny, nz: 0 }; });
-    let lit = 0; for (let m = from; m < to; m += step) lit += Sun.shade(spots, scene.own, scene.others, sunAtMinute(m + step / 2)).reduce((s, v) => s + (v === Sun.LIT), 0) / spots.length * step / 60;
-    lines.push(`<b>${lit.toFixed(1)} h</b> on the ${w.name} side`);
-  }
-  $('sFlat').innerHTML = `This flat gets ${lines.join(', ')}.`;
+  $('sFlat').hidden = $('sWhole').hidden = !picked.walls; if (!picked.walls) return;
+  const { point, direction } = picked.layer.toFrame(scene.frame), step = 10;
+  const walls = picked.walls.map(w => { const [nx, ny] = direction(w.normal); return w.points.map(([x, up, z]) => { const [e, n] = point([x, z]); return { x: e, y: n, z: up, nx, ny, nz: 0 }; }); });
+  hoursTable('sFlatHours', picked.walls.map(w => w.name[0].toUpperCase() + w.name.slice(1)), d => {
+    const { from, to } = daylight(d);
+    return walls.map(spots => { let lit = 0; for (let m = from; m < to; m += step) lit += Sun.shade(spots, scene.own, scene.others, sunAtMinute(m + step / 2, d)).reduce((s, v) => s + (v === Sun.LIT), 0) / spots.length * step / 60; return lit; });
+  });
 }
 function setTime() {
   if (!scene) return;
@@ -608,9 +636,8 @@ function setTime() {
   Sun.paintGround(ground, scene.all, sun, GROUND);
   const source = map.getSource('sun-ground'); source.play(); source.pause(); // upload this one frame
   map.setLight({ anchor: 'map', position: [1.5, sun.az * deg, 90 - sun.alt * deg], intensity: 0.25 });
-  const where = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(sun.az * deg / 45) % 8];
   $('sTime').textContent = clock(m); $('sRange').setAttribute('aria-valuetext', clock(m));
-  $('sSay').textContent = `Sun in the ${where}, ${Math.round(sun.alt * deg)}° up. `
+  $('sSay').textContent = `Sun in the ${facing(sun.az)}, ${Math.round(sun.alt * deg)}° up. `
     + (share ? `Other buildings shade ${share}% of the sides facing it.` : 'No other building shades it now.');
 }
 function stopDay() { if (playing) { clearInterval(playing); playing = null; $('sPlay').textContent = 'Play day'; $('sPlay').setAttribute('aria-pressed', false); } }
@@ -622,7 +649,7 @@ $('sPlay').addEventListener('click', () => {
   playing = setInterval(() => { range.value = +range.value + 5; setTime(); if (+range.value >= +range.max) stopDay(); }, 80);
 });
 $('sRange').addEventListener('input', () => { stopDay(); setTime(); });
-$('sDay').addEventListener('change', () => { stopDay(); if (scene) setDay(+$('sRange').value); });
+$('sDays').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !scene) return; stopDay(); day = DAYS[b.dataset.i]; setDay(+$('sRange').value); });
 map.on('mousemove', e => {
   map.getCanvas().style.cursor = Object.values(buildingAt(e.point)).some(Boolean) ? 'pointer' : '';
 });

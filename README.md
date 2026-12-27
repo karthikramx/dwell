@@ -25,7 +25,8 @@ Real heights need another source (Google Open Buildings 2.5D, GlobalBuildingAtla
 
 ## Sunlight and shadows
 `sun.js` works out the sun's position, then checks patches of the selected building's walls and roof against every building within 800 m
-(read from the zoom 14 tiles, so buildings outside the view count too). Times are IST. It assumes a clear sky and ignores trees and terrain.
+(read from the zoom 14 tiles, so buildings outside the view count too). Times are IST.
+The card offers today and four season days (`DAYS` in `index.html`): 21 Dec, 8 May (sun overhead in Hyderabad), 21 Jun and 22 Sep, with hours of sun for all of them side by side. It assumes a clear sky and ignores trees and terrain.
 Results are only as good as the heights: most neighbours are at the 6 m default, so real shadows are often longer. Adding floor counts to
 `byName` in `buildingData.js` corrects both the map and the shadows.
 `lib/tile-tools.js` is @mapbox/vector-tile, pbf and earcut bundled with esbuild.
