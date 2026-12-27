@@ -44,9 +44,10 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
   shows December 2026 or all towers finished. Sunshine Destino follows the builder's site plan; the towers follow their layout plans and published
   heights. Floors built so far on Candeur Skyline and the size of the hospital are guesses, marked `GUESS` in the file. The two planned towers of
   Nova by Raghava, about 350 m west, are not included.
-- `models/findist.js` holds the Financial District in four models: Raghava Cinq, Jayabheri Orange County, Amazon, Hitachi Vantara and Hyatt (north);
-  Nvidia, Rajapushpa Eterna and Lumbini Elysee (middle); ASBL Loft and ASBL Spectra (south); and Myscape Road with Yoo Hyderabad. Footprints are measured on satellite
-  images and mapped outlines, looks are by eye from photos and renders. Published heights are used for Cinq, Loft, Yoo and Amazon; the other heights and
-  the floors built so far on Cinq are marked `GUESS`. Change `NOW` as Cinq rises. `PLACES` fills the "Financial District buildings" menu.
+- `models/findist.js` holds the Financial District in five models: Raghava Cinq, Jayabheri Orange County, Amazon, Hitachi Vantara and Hyatt (north);
+  Nvidia, Rajapushpa Eterna and Lumbini Elysee (middle); ASBL Loft, ASBL Broadway and ASBL Spectra (south); Amaris, Western Marina and Keystone International School (east); and Myscape Road with Yoo Hyderabad. Footprints are measured on satellite
+  images and mapped outlines, looks are by eye from photos and renders. Published heights are used for Cinq, Loft, Broadway, Amaris, Western Marina, Yoo and Amazon; the other heights and
+  the floors built so far on Cinq and Broadway are marked `GUESS`. Western Marina's floors so far come from the builder's December 2026
+  photos. Change `NOW` as they rise. `PLACES` fills the "Financial District buildings" menu.
 - `models/kit.js` has the geometry helpers they share.
 - `lib/three.js` is three.js 0.187.0, cut down to the parts used and minified with esbuild.
