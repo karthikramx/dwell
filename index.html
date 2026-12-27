@@ -53,6 +53,7 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#10223a;color:#f
 #cState{margin:6px 0}
 #sun{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 select{font:500 14px Inter,sans-serif;min-height:36px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#goFd{display:block;width:100%;margin-bottom:12px}
 #sTime{font:600 22px/1.2 Outfit,Inter,sans-serif}
 #sSay{margin:2px 0 8px;min-height:3em}
 #sFlat{margin:10px 0 0;padding:8px 10px;border-radius:8px;border:1px solid var(--line)}
@@ -80,7 +81,7 @@ main{display:flex;flex-direction:column;min-height:0}
 #go{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:3px 12px}
 #go::-webkit-scrollbar{display:none}
 #go button{flex:none}
-.panel button{min-height:44px;padding:6px 14px}
+.panel button,.panel select{min-height:44px}.panel button{padding:6px 14px}.panel #goFd{margin:0}
 .modes button{flex:1 0 auto}#bInfo{display:block}
 .info{order:1;max-height:40vh;overflow-y:auto}
 .info:not(.open){display:none}
@@ -121,6 +122,7 @@ main{display:flex;flex-direction:column;min-height:0}
   <div class="panel">
     <h2>Fly to</h2>
     <div class="go" id="go"></div>
+    <select id="goFd" aria-label="Fly to a building in the Financial District"><option value="">Financial District buildings…</option></select>
     <div class="info" id="info">
     <h2>Building height</h2>
     <div class="ramp"></div>
@@ -160,6 +162,7 @@ import * as Sun from './sun.js';
 import JASMINE from './models/jasmine.js';
 import GOOGLE, { HEIGHT as GOOGLE_HEIGHT } from './models/google.js';
 import DESTINO from './models/destino.js';
+import { NORTH, MIDDLE, SOUTH, ROADS, PLACES } from './models/findist.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load');
@@ -255,7 +258,7 @@ const style = {
       paint: { 'fill-color': '#d9d6cf' } },
     { id: 'road-label', type: 'symbol', source: 'tr', 'source-layer': 'segment', minzoom: 14,
       filter: ['all', ['has', '@name'], ['in', ['get', 'class'], ['literal', ['primary', 'trunk', 'motorway', 'secondary', 'tertiary']]]],
-      layout: { 'symbol-placement': 'line', 'text-field': ['get', '@name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12 },
+      layout: { 'symbol-placement': 'line', 'text-field': ['match', ['get', '@name'], 'MySpace Road', 'Myscape Road', ['get', '@name']], 'text-font': ['Noto Sans Regular'], 'text-size': 12 },
       paint: { 'text-color': '#4b5d73', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } },
     ...['building', 'building_part'].map(layer => ({
       id: '3d-' + layer, type: 'fill-extrusion', source: 'b', 'source-layer': layer, minzoom: 14,
@@ -318,15 +321,24 @@ go.addEventListener('click', e => {
   map.flyTo({ center, zoom, bearing, pitch: is3d ? 60 : 0, duration: 2200, essential: true });
 });
 
+const goFd = document.getElementById('goFd');
+goFd.insertAdjacentHTML('beforeend', PLACES.map((p, i) => `<option value="${i}">${p[0]}</option>`).join(''));
+goFd.addEventListener('change', () => {
+  const [, of, model, zoom, bearing] = PLACES[goFd.value] ?? [], layer = detailed.get(model?.id); goFd.value = ''; if (!layer) return;
+  stopSpin(); pickModel(layer, { part: { of } });
+  map.flyTo({ center: picked.at, zoom: zoom - (small.matches ? 0.9 : 0), bearing, pitch: is3d ? 60 : 0, duration: 2200, essential: true });
+});
+
 // Some buildings have a detailed model. It replaces the plain block once it has loaded; if it fails, the block stays.
 const detailed = new Map(); // building id -> its ModelLayer
 map.once('load', async () => {
   try {
     const { ModelLayer } = await import('./models/layer.js');
-    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO]]) {
-      const layer = new ModelLayer(name, model, { shadowSize: small.matches ? 2048 : 4096 });
+    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH]]) {
+      const layer = new ModelLayer(name, model, { shadowSize: (small.matches ? 2048 : 4096) / (model.coarse ? 2 : 1) });
       map.addLayer(layer); detailed.set(model.id, layer);
-      map.setFilter('3d-building', [...map.getFilter('3d-building'), ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]]]);
+      const hidden = ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]];
+      for (const l of ['3d-building', '3d-building_part']) { const f = map.getFilter(l); map.setFilter(l, f[0] === 'all' ? [...f, hidden] : ['all', f, hidden]); }
       if (!is3d) map.setLayoutProperty(name, 'visibility', 'none');
     }
   } catch (err) { console.error(err); }
@@ -346,7 +358,7 @@ const b3d = document.getElementById('b3d');
 b3d.addEventListener('click', () => {
   is3d = !is3d; b3d.setAttribute('aria-pressed', is3d);
   map.easeTo({ pitch: is3d ? 60 : 0, duration: 800 });
-  for (const l of ['3d-building', '3d-building_part', 'sun-surface', 'model-jasmine', 'model-google', 'model-destino']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
+  for (const l of ['3d-building', '3d-building_part', 'sun-surface', ...[...detailed.values()].map(d => d.id)]) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
 });
 const bInfo = document.getElementById('bInfo');
 bInfo.addEventListener('click', () => {
@@ -429,7 +441,7 @@ map.on('click', e => {
   if (extra) for (const [k, v] of Object.entries(extra)) rows.push([esc(k), esc(v)]);
   showCard(p['@name'] || p.names_primary || 'Building', rows, id);
   picked = { id, at: e.lngLat };
-  openCard();
+  openCard(); $('sun').hidden = false;
   // Bring the building to the middle, close enough to see the shadows on it. Never zoom out.
   const size = Math.max(Math.sqrt(sqm), h ?? (floors || 2) * 3.2, 30);
   const close = Math.max(16, (small.matches ? 17.3 : 18) - Math.log2(size / 30));
@@ -477,9 +489,9 @@ function pickModel(layer, hit) {
   if (sel) map.setFeatureState(sel, { sel: false });
   sel = { source: 'b', sourceLayer: 'building', id: d.id };
   picked = { id: d.id, at: d.at, layer, hit, walls: d.walls, bearing: d.bearing };
-  openCard();
+  openCard(); $('sun').hidden = !!d.sunless;
   map.easeTo({ center: picked.at, zoom: Math.max(map.getZoom(), (small.matches ? 16.2 : 17) - (model === GOOGLE ? 0.4 : 0)), duration: 900 });
-  showSun(picked);
+  if (!d.sunless) showSun(picked);
 }
 // Switch a model between its stages, such as today's building site and the finished design.
 function showState({ model, state }) {
@@ -517,8 +529,8 @@ async function showSun(forPick, time) {
     const frame = Sun.makeFrame([forPick.at.lng, forPick.at.lat]);
     let all = await Sun.loadBuildings(archives.buildings, frame, AREA, overrides);
     for (const [id, layer] of detailed) {
-      const mapped = new Set([id, ...layer.model.replaces ?? []]);
-      if (all.some(b => mapped.has(b.id))) all = [...all.filter(b => !mapped.has(b.id)), ...layer.solids(frame)];
+      const mapped = new Set([id, ...layer.model.replaces ?? []]); // some modelled buildings are too new to be on the map
+      all = [...all.filter(b => !mapped.has(b.id)), ...layer.solids(frame).filter(b => Math.hypot(b.cx, b.cy) < AREA + b.r)];
     }
     if (picked !== forPick) return; // another building was picked meanwhile
     const mine = b => b.group === forPick.id || b.group.startsWith(forPick.id + '-'), own = all.filter(mine), others = all.filter(b => !mine(b));

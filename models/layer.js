@@ -55,7 +55,7 @@ export class ModelLayer {
     if (!this.groups[state]) {
       const { group, materials } = this.model.build(THREE, state);
       // The map supplies one combined matrix and no eye position, so use materials without highlights.
-      const plain = {}, lift = { soil: 4, lawn: 3, drive: 2, paver: 1 };
+      const plain = {}, lift = { soil: 4, lawn: 3, drive: 2, paver: 1, mark: -1 };
       for (const [k, m] of Object.entries(materials)) {
         plain[k] = new THREE.MeshLambertMaterial({ name: k, color: m.color, map: m.map, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side, depthWrite: m.depthWrite, flatShading: m.flatShading });
         if (lift[k]) Object.assign(plain[k], { polygonOffset: true, polygonOffsetFactor: lift[k], polygonOffsetUnits: lift[k] });
