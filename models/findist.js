@@ -1,8 +1,8 @@
-// The Financial District: homes, offices, a hotel and Myscape Road, in four models so that shadows stay sharp.
+// The Financial District: homes, offices, a hotel and Myscape Road, with Yoo Hyderabad on it, in four models so that shadows stay sharp.
 // Footprints are measured on satellite images and mapped outlines, looks are by eye from photos and the builders' renders.
 // Heights and floors marked GUESS are estimates. Metres from SITE: +X is east, +Z is south, +Y is up.
 // "Now" is December 2026: change NOW as work goes on.
-import { Placed, SIDES, compass, corners, crane, flush, rng, shell, slabs, trees, turned } from './kit.js';
+import { Placed, SIDES, corners, crane, flush, rng, shell, slabs, trees, turned } from './kit.js';
 
 const SITE = { lat: 17.4140, lon: 78.3435, bearingX: 90, bearingZ: 180 };
 const NOW = { cinq: 22 }; // GUESS: tower 2 had 9 floors in April 2026, at about two a month
@@ -61,8 +61,11 @@ const loft = Object.entries(LOFT.towers).map(([name, [x, z, w, d]]) => ({ of: `l
 const SPECTRA = { floors: 39, h: 130, towers: { 'Tower D': [380.6, 740.5, 26, 101], north: [407.7, 690.7, 24, 50], south: [432.3, 751.8, 25.5, 53], east: [465.8, 718.8, 24, 99] } }; // GUESS height
 const spectra = Object.entries(SPECTRA.towers).map(([name, [x, z, w, d]]) => ({ of: `spectra-${name}`, at: [x, z], turn: -20.5, r: mid(w, d), h: SPECTRA.h }));
 const spectraClub = { of: 'spectra', at: [495, 621], turn: -35, r: mid(60, 32), h: 14 }; // GUESS height
+// 201.1 m and 59 floors on Wikipedia, 200.2 m and 52 floors on The Skyscraper Center; the model draws 52 above a tall lobby
+const YOO = { of: 'yoo', at: [-478, 137], turn: 11.5, r: mid(87, 21), h: 201.1, lobby: 10, floors: 52 };
 
 const LAND = { // plots
+  yoo: [[-534, 111], [-385, 127], [-395, 180], [-538, 152]],
   lumbini: [[-112, 70], [-53, 104], [-66, 140], [-90, 180], [-158, 148]],
   eterna: [[10, -158], [56, -138], [46, -95], [26, -45], [8, 25], [-28, 52], [-84, 27], [-70, -22], [-44, -60], [-20, -112]],
   cinq: [[-248, -716], [-262, -682], [-190, -645], [-55, -638], [-37, -690], [-92, -742], [-108, -790], [-150, -806], [-224, -800]],
@@ -71,17 +74,17 @@ const LAND = { // plots
 };
 
 // ---- drawing ----
-const SIGNS = ['HITACHI', 'NVIDIA', 'amazon', 'HYATT', 'LUMBINI ELYSEE', 'RAJAPUSHPA ETERNA', 'ASBL', 'CINQ'];
+const SIGNS = ['HITACHI', 'NVIDIA', 'amazon', 'HYATT', 'LUMBINI ELYSEE', 'RAJAPUSHPA ETERNA', 'ASBL', 'CINQ', 'YOO'];
 function materials(THREE) {
   const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, ...o });
-  const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 }), g = c.getContext('2d');
+  const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 128 * SIGNS.length }), g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  SIGNS.forEach((text, i) => { g.font = `700 ${text.length > 10 ? 84 : 112}px Inter, Arial, sans-serif`; g.fillStyle = ['#c8102e', '#76b900', '#ffffff', '#1c2b4a', '#6d5a35', '#5b3a27', '#20242a', '#8a6a24'][i]; g.fillText(text, 512, i * 128 + 66); });
+  SIGNS.forEach((text, i) => { g.font = `700 ${text.length > 10 ? 84 : 112}px Inter, Arial, sans-serif`; g.fillStyle = ['#c8102e', '#76b900', '#ffffff', '#1c2b4a', '#6d5a35', '#5b3a27', '#20242a', '#8a6a24', '#d7332b'][i]; g.fillText(text, 512, i * 128 + 66); });
   const signs = new THREE.CanvasTexture(c); signs.colorSpace = THREE.SRGBColorSpace;
   const m = {
     white: M('#f5f3ee'), cream: M('#ece4d3'), pearl: M('#dcdfe0'), grey: M('#a9adb0'), slate: M('#5a6067'), dark: M('#2f3237'), roof: M('#cdc6b9'), glass: M('#567180'), blue: M('#3f7196'), window: M('#5c7280'),
     brown: M('#6a4a38'), granite: M('#8c7a6b'), graniteDark: M('#6b5c50'), gold: M('#c39a4a'), timber: M('#a8773f'), eave: M('#b9d3a6'), green: M('#5f8a3e'), leaf: M('#76b900'), rail: M('#b4c5c9'),
-    raw: M('#b9b5ac'), rawDark: M('#6b6967'), net: M('#2f8f6c'), crane: M('#e8b01f'), pad: M('#4a9a94'), pool: M('#58b4cf'), clay: M('#b0543f'), lamp: M('#7d8288'), kerbDark: M('#26282b'),
+    raw: M('#b9b5ac'), rawDark: M('#6b6967'), net: M('#2f8f6c'), crane: M('#e8b01f'), pad: M('#4a9a94'), pool: M('#58b4cf'), clay: M('#b0543f'), marble: M('#33463d'), lamp: M('#7d8288'), kerbDark: M('#26282b'),
     soil: M('#b79f7d'), lawn: M('#86a85c'), paver: M('#cbbfae'), drive: M('#5d6166'), mark: M('#f4f2ec'), leafA: M('#4f7f35', { flatShading: true }), leafB: M('#6b9440', { flatShading: true }), trunk: M('#6d5644'),
     sign: M('#ffffff', { map: signs, transparent: true, alphaTest: 0.4 }),
   };
@@ -107,7 +110,7 @@ function balconies(b, r, side, a, b2, h, floors, { y0 = 0, out = 1.6, slab = 'wh
 function sign(b, text, [x0, z0, x1, z1], [axis, s], y, size, along = 0.5, d = 0.6) {
   const k = SIGNS.indexOf(text), n = axis === 'x' ? [s, 0] : [0, s], right = [n[1], -n[0]], w = size * 4;
   const c = axis === 'x' ? [(s > 0 ? x1 : x0) + s * d, z0 + (z1 - z0) * along] : [x0 + (x1 - x0) * along, (s > 0 ? z1 : z0) + s * d], P = (u, v) => [c[0] + right[0] * u * w, y + v * size / 2, c[1] + right[1] * u * w];
-  b.quad('sign', P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), [n[0], 0, n[1]], [0, 1 - (k + 1) / 8, 1, 1 - k / 8]);
+  b.quad('sign', P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), [n[0], 0, n[1]], [0, 1 - (k + 1) / SIGNS.length, 1, 1 - k / SIGNS.length]);
 }
 // An upright slab across z0 to z1 whose top slopes from ya at x0 to yb at x1
 function wedge(b, mat, x0, x1, z0, z1, ya, yb) {
@@ -287,6 +290,38 @@ function buildSpectra(b, r) {
   return edgeTrees(LAND.spectra, 8, 6, r);
 }
 
+// Yoo Hyderabad: one slab of a tower with white balcony bands, broken by recesses that step from floor to floor
+function buildYoo(b, done, r) {
+  plot(b, 'yoo', done ? 'lawn' : 'soil');
+  const { r: [x0, z0, x1, z1], h, lobby, floors } = YOO, step = (h - 6 - lobby) / floors, put = turned(YOO), out = 2, body = lobby + floors * step, band = done ? 'white' : 'raw';
+  // One rounded end of a balcony band, from the end wall in to x
+  const cap = (sign, x, y0, y1) => {
+    const end = sign < 0 ? x0 - out : x1 + out, bend = 5, zs = z1 + out, arc = [];
+    for (let k = 0; k <= 4; k++) { const a = k / 4 * Math.PI / 2; arc.push([end - sign * bend * (1 - Math.cos(a)), zs - bend * (1 - Math.sin(a))]); }
+    const ring = [...arc, [x, zs], [x, -zs], ...arc.map(([u, v]) => [u, -v]).reverse()]; b.prism(band, band, (sign < 0 ? ring.reverse() : ring).map(q => put(...q)), y0, y1);
+  };
+  b.at(YOO); b.box(done ? 'glass' : 'rawDark', x0 + 1, x1 - 1, lobby, body - 0.2, z0 + 1, z1 - 1);
+  b.box(done ? 'dark' : 'raw', x0 - 0.6, x0 + 1, 0, body, -4, 4); b.box(done ? 'dark' : 'raw', x1 - 1, x1 + 0.6, 0, body, -4, 4); // dark strips up the ends
+  for (let i = 0; i <= floors; i++) {
+    const y = lobby + i * step, shift = (i % 2) * 5 + Math.sin(i * 0.35) * 3, a = -15 + shift, c = 15 - shift, tall = i === 34 ? 3.2 : 1.35; // a deeper band where the sky lounge is
+    b.box(done ? 'pearl' : 'raw', x0, x1, y - 0.3, y, z0, z1);
+    cap(-1, a - 4, y - 0.35, y - 0.35 + tall); cap(1, c + 4, y - 0.35, y - 0.35 + tall);
+    for (const s of [-1, 1]) { const zz = s > 0 ? [z1, z1 + out] : [z0 - out, z0]; b.box(band, a, c, y - 0.35, y + 1, ...zz); if (done && i % 3 === 1) b.box('green', a - 3.4, a - 0.6, y, y + 1.1, s > 0 ? z1 - 0.5 : z0 - 0.4, s > 0 ? z1 + 0.4 : z0 + 0.5); }
+  }
+  for (let x = x0 + 4; x < x1; x += 11.2) for (const z of [z0 + 1.6, 0, z1 - 1.6]) b.box(done ? 'marble' : 'raw', x - 1.3, x + 1.3, 0, lobby, z - 1.3, z + 1.3); // marble lobby piers
+  b.box(done ? 'glass' : 'rawDark', x0 + 8, x1 - 8, 0, lobby - 0.5, -6, 6);
+  b.box(done ? 'pearl' : 'raw', -11, 11, body, h - 1, -6, 6); // lift overrun
+  if (!done) { // GUESS: photos from 2026 show bare concrete, with screens and cranes at the top
+    for (const s of SIDES) b.against('net', [x0 - out, z0 - out, x1 + out, z1 + out], s, 0, 1, 0.1, 0.4, body - 9, body + 2);
+    crane(b, x0 - 4.5, -6, h + 16, 24); crane(b, 22, 0, h + 12, 26); return [];
+  }
+  for (const [xa, xb, top] of [[x0 - 1.5, 2, h - 2.6], [2, x1 + 1.5, h]]) { b.box('glass', xa + 1.5, xb - 1, body, top - 0.8, z0 + 1, z1 - 1); b.box('white', xa, xb, top - 0.8, top, z0 - 1.5, z1 + 1.5); b.box('gold', xa, xb, top - 1.2, top - 0.8, z0 - 1.2, z1 + 1.2); } // stepped roof line
+  sign(b, 'YOO', [x0 - 0.6, z0, x1 + 0.6, z1], SIDES[0], h - 12, 8, 0.5, 2.3); sign(b, 'YOO', [x0 - 0.6, z0, x1 + 0.6, z1], SIDES[2], h - 12, 8, 0.5, 2.3);
+  b.at({ at: [-455, 170], turn: 11.5 }); b.box('slate', -11, 11, 5, 5.8, -4, 4); for (const x of [-9, 9]) b.box('slate', x - 1.5, x + 1.5, 0, 5, -2, 2); // gate
+  pool(b, { at: [-410, 145], turn: 11.5 }, 9, 22);
+  return edgeTrees(LAND.yoo, 8, 6, r, ([x, z]) => Math.hypot(x + 455, z - 170) < 14);
+}
+
 // Myscape Road: two carriageways with a painted kerb, from the west end by ISB Road to the PNP Towers Road junction.
 // The map data names it "MySpace Road". Width is measured on satellite images.
 const ROAD = [[-1086, 17], [-1010, 53], [-938, 86], [-897, 99], [-751, 128], [-613, 157], [-450, 186], [-280, 219], [-122, 251]], HALF = 9;
@@ -323,6 +358,7 @@ const CARDS = {
   amazon: { name: 'Amazon Hyderabad campus', rows: () => [['Height', AMAZON.h], ['Floors', '15'], ['Type', 'office']] },
   hitachi: { name: 'Hitachi Vantara', rows: () => [['Height', HITACHI.h, 1], ['Floors', '5'], ['Type', 'office']] },
   hyatt: { name: 'Hyatt Hyderabad Gachibowli', rows: () => [['Height', HYATT_H, 1], ['Floors', 'about 4'], ['Type', 'hotel']] },
+  yoo: { name: 'Yoo Hyderabad by Myscape', rows: s => [status(s, 'Under construction, structure at or near full height'), ['Height', YOO.h], ['Floors', '52 to 59, sources differ'], ['Homes', '99'], ['Ready', '2027'], ['Type', 'apartments']] },
   loft: { name: 'ASBL Loft', rows: s => [status(s, 'Full height reached January 2026, facade under way'), ['Height', LOFT.h], ['Floors', 'Ground + 45'], ['Towers', '2'], ['Ready', '2029'], ['Type', 'apartments']] },
   spectra: { name: 'ASBL Spectra', rows: () => [['Height', SPECTRA.h, 1], ['Floors', 'Ground + 39'], ['Towers', '4'], ['Ready', '2026 to 2027'], ['Type', 'apartments']] },
   myscape: { name: 'Myscape Road', rows: () => [['Length shown', `${(roadBits.reduce((s, k) => s + k.l, 0) / 1000).toFixed(1)} km`], ['Carriageways', '2, with a kerb between them'], ['Runs from', 'ISB Road side to PNP Towers Road'], ['Type', 'road']], sunless: true },
@@ -361,7 +397,8 @@ export const SOUTH = make('fd-south', {
   centre: [140, 740], reach: 440, states: ['now', 'done'], stateNames: ['Now', 'ASBL Loft finished'], replaces: '1506b482-2025-4ee6-af8b-ceac8a2868c0 4fa7c584-98bb-490d-922b-550e06843f11 db325f95-de73-43df-91f2-2910bdb65b1a 6dd97c07-db71-4681-be5b-29081bf73efc ef8c2f33-7c3b-4745-a6ae-7cb42a659823 3f600b36-5e84-484f-879d-120df409d42e bacc4e1e-f14a-44e3-9b79-87788a8454e1 a1cc843e-d7f0-4c96-a493-3bef6e81271a fba649c0-bf62-464a-89f7-84a118e4a8d6 c9b4e105-3672-4c0d-a319-30112227161d 9f4245b9-fce7-417f-9a43-d6c1312b8035 07710dab-cabd-4f86-bdfb-4b44a58bfd7b 77878824-4053-4c6d-bf02-97246cbab50b 63e8734e-23bf-42cc-9546-9847b83ec953 4f3cc7a4-e49d-4e9b-80bc-2d18fbe13ea3 bc78e8d3-c4d2-47f9-baea-713979d08bd8 b1fdfa0e-0659-403a-9ff8-6a246ea16c33 276db083-90bd-4160-bb65-da904408579c 5e712dc1-e785-4bd7-90a2-e898548ede76 52cb80ac-d942-4251-998f-b34c732fe4b6 58dc2c49-b6a5-43c9-bc26-dcd95315798e 674ad885-aa23-4b15-964e-1895369cf4a5 2e07b115-134a-423a-a839-a3ff2a84bb7a 6591edbd-7e6c-4a6e-81aa-01ec9f52f3c9 41b7ee12-db86-4bc0-8772-0345d17357be 05adbe37-25f9-407b-adb1-33866a3c8bcd f4f3268c-4aa7-47cb-acd4-08cae918860a 1e9fb153-09f0-44f6-8418-4702b33d7f0e 88f0c98c-00a2-4c12-bb79-65e973dd015f 046b7098-9083-47b7-8107-266c7dd275fc bd6fe29b-1c63-4bb9-aa1f-6e1774a52cb4 5a1d86a7-5a63-49b5-a97f-3950daef4d05 df532086-a33d-40d5-abeb-bb2d4f087472 02c1e7ce-b65c-4605-8ec8-8920f7c51e93 dde1eada-30df-40bd-bff4-317204e011bb 7ea44652-33b9-4445-b4e0-3e6f447d70a0',
   blocks: () => [...loft, ...spectra, spectraClub], draw: (b, done, r) => [...buildLoft(b, done, r), ...buildSpectra(b, r)],
 });
-export const ROADS = make('fd-roads', { centre: [-600, 135], reach: 510, replaces: 'a4ac238c-05b4-494e-a2e1-0023bd0f2c2d 9bed8a33-d54b-4131-8b2e-736f3b08f50d 877568b8-58da-404f-914c-428082e8ef00 36d7028f-8a2f-4542-8b0e-af3c99aef126 9dbfad2e-1942-422f-aa65-6c55a4420096 076c4b7e-fb5c-422b-a2ac-36121cd5245b', blocks: () => roadBits, draw: (b, done, r) => buildRoad(b, r) });
+export const ROADS = make('fd-roads', { centre: [-600, 135], reach: 510, replaces: 'a4ac238c-05b4-494e-a2e1-0023bd0f2c2d 9bed8a33-d54b-4131-8b2e-736f3b08f50d 877568b8-58da-404f-914c-428082e8ef00 36d7028f-8a2f-4542-8b0e-af3c99aef126 9dbfad2e-1942-422f-aa65-6c55a4420096 076c4b7e-fb5c-422b-a2ac-36121cd5245b 7939717a-6087-4320-a9bd-130098689b52 b8d2f97b-01ef-409e-b02e-f8ed7c937df3 3288a3ed-2785-40fe-9118-cc95722034da 0813482b-4bfe-46d0-9771-ccdf4a0b82e5 297ec2a1-f27d-4ae3-a37f-142ed0310a29 cf209710-c72f-4b8e-9ef4-ae532c6144b6 8f7cf9ec-28b8-47e6-9f28-1f3158dc4892 adc0a167-a653-405c-b859-77996a3ae23b 94f66a56-9c83-4075-a7a5-ce10a4aa7f26 419e3a64-da96-431c-8a17-280fa6e18ddf 953e1691-dbe4-48fa-8879-014406aa6b74 94e7a517-122e-438b-976d-1c9e67f4445d 0dddfe12-89dc-4dad-b435-ddb2b709c2a5 8d9397a4-c53b-4941-82b5-0e712778d0ec',
+  states: ['now', 'done'], stateNames: ['Now', 'Yoo Hyderabad finished'], blocks: () => [...roadBits, YOO], draw: (b, done, r) => [...buildRoad(b, r), ...buildYoo(b, done, r)] });
 // For the menu: name, building, model, zoom and bearing
 export const PLACES = [['Lumbini Elysee', 'lumbini', MIDDLE, 17.4, -40], ['Rajapushpa Eterna', 'eterna', MIDDLE, 17.1, -60], ['Nvidia', 'nvidia', MIDDLE, 17.4, 200], ['Hitachi Vantara', 'hitachi', NORTH, 17.5, -50], ['Hyatt', 'hyatt', NORTH, 17.1, 20],
-  ['Jayabheri Orange County', 'joc', NORTH, 17, 30], ['Raghava Cinq', 'cinq', NORTH, 16.5, 20], ['Amazon', 'amazon', NORTH, 16.8, 160], ['ASBL Spectra', 'spectra', SOUTH, 16.7, 40], ['ASBL Loft', 'loft', SOUTH, 16.6, 60], ['Myscape Road', 'myscape', ROADS, 16.2, 100]];
+  ['Jayabheri Orange County', 'joc', NORTH, 17, 30], ['Raghava Cinq', 'cinq', NORTH, 16.5, 20], ['Amazon', 'amazon', NORTH, 16.8, 160], ['ASBL Spectra', 'spectra', SOUTH, 16.7, 40], ['ASBL Loft', 'loft', SOUTH, 16.6, 60], ['Yoo Hyderabad', 'yoo', ROADS, 16.5, 20], ['Myscape Road', 'myscape', ROADS, 16.2, 100]];
