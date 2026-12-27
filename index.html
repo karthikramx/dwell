@@ -309,7 +309,7 @@ const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load'), loadMsg = document.getElementById('loadMsg');
 maplibregl.setWorkerUrl(base + 'lib/maplibre-gl-worker.js');
 const small = matchMedia('(max-width:700px),(max-height:500px)');
-const lite = small.matches; // phones get a lighter city
+const touch = matchMedia('(pointer:coarse)').matches, lite = small.matches && touch; // phones get a lighter city
 const files = ['buildings', 'base', 'transportation'];
 
 // Each data/<name>.pmtiles archive is read in pieces: only the tiles in view are downloaded. A server that ignores the range
@@ -347,7 +347,7 @@ maplibregl.addProtocol('glyph', async (params) => {
   try { return { data: await loadB64(base + 'fonts/' + range + '.txt') }; }
   catch (e) { return { data: new ArrayBuffer(0) }; }
 });
-let shown = false;
+let shown = false, ready = false; // ready: the models have been built, or have failed
 
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', protocol.tile);
@@ -419,7 +419,7 @@ const style = {
 
 const map = new maplibregl.Map({
   // Phone screens can be 3x or denser; drawing at 2x keeps the map smooth.
-  pixelRatio: small.matches ? Math.min(devicePixelRatio, 2) : undefined,
+  pixelRatio: lite ? Math.min(devicePixelRatio, 2) : undefined,
   container: 'map', style, center: [78.3415, 17.4155], zoom: 15.3, pitch: 60, bearing: 30,
   maxBounds: [[78.30, 17.37], [78.44, 17.50]], minZoom: 12, maxPitch: 85, attributionControl: false,
   canvasContextAttributes: { antialias: !lite }
@@ -562,23 +562,28 @@ map.once('load', async () => {
     const { City, ModelLayer } = await import('./models/layer.js');
     LITE.on = lite; const hide = [];
     map.addLayer(city = new City('models', { lite })); if (!is3d) map.setLayoutProperty('models', 'visibility', 'none');
+    city.pause(true);
     for (const [, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
       ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, ...FIFTH_SET, KOKAPET].map(m => [`model-${m.id}`, m])]) {
-      const layer = new ModelLayer(model);
+      const layer = new ModelLayer(model); layer.detail = !touch;
       if (future && model.states.includes('done')) layer.state = 'done';
       city.add(layer); detailed.set(model.id, layer); hide.push(model.id, ...model.replaces ?? []);
+      if (!touch) await new Promise(done => setTimeout(done)); // each takes a moment to build, so let the loading bar move
     }
     const hidden = ['!', ['in', ['get', 'id'], ['literal', hide]]];
     for (const l of ['3d-building', '3d-building_part']) { const f = map.getFilter(l); map.setFilter(l, f[0] === 'all' ? [...f, hidden] : ['all', f, hidden]); }
-    openShared();
+    city.pause(false); openShared();
     map.on('moveend', () => { if (!spin) sharpen(); }); sharpen();
   } catch (err) { console.error(err); }
+  finally { ready = true; if (city?.paused) city.pause(false); map.triggerRepaint(); }
 });
-// Only the models nearest to the camera are drawn in full, up to a number of triangles. The others are plain blocks until
-// the camera comes closer, so the map can hold far more buildings than a page has memory for. Phones close a page that uses too much.
+// On a computer every model is drawn in full from the start and stays that way. On phones and tablets only the models nearest
+// to the camera are, up to a number of triangles. The others are plain blocks until the camera
+// comes closer, because phones close a page that uses too much memory.
 const BUDGET = lite ? 350000 : 1500000, FAR = 4000; // triangles, metres
 let sharpening = 0;
 async function sharpen() {
+  if (!touch) return;
   const mine = ++sharpening, c = map.getCenter(), at = city.local(Object.values(maplibregl.MercatorCoordinate.fromLngLat(c)));
   // A model that has its detail keeps it a little longer, so small moves back and forth do not rebuild it.
   const near = [...detailed.values()].map(l => { const m = city.local(l.toMercator(l.model.centre ?? [0, 0])); return { l, d: l.first ? -1 : Math.hypot(m[0] - at[0], m[1] - at[1]) * (l.detail ? 0.85 : 1) }; }).sort((a, b) => a.d - b.d);
@@ -587,7 +592,7 @@ async function sharpen() {
   for (const { l } of near) if (!full.has(l)) l.setDetail(false); // make room first
   for (const { l } of near) {
     if (!full.has(l)) continue;
-    if (!l.detail) { await new Promise(done => setTimeout(done, lite ? 60 : 16)); if (mine !== sharpening) return; l.setDetail(true); }
+    if (!l.detail) { await new Promise(done => setTimeout(done, 60)); if (mine !== sharpening) return; l.setDetail(true); }
     if (!l.sizes?.[l.state]) { (l.sizes ??= {})[l.state] = l.size; learned = true; }
     if ((used += known(l)) > BUDGET) break; // bigger than expected: plan again
   }
@@ -956,7 +961,7 @@ function stats() {
   document.getElementById('sTall').textContent = tall ? `${Math.round(tall)} m` : '–';
   document.getElementById('sKnown').textContent = seen.size ? `${(100 * known / seen.size).toFixed(known * 100 < seen.size * 10 ? 1 : 0)}%` : '–';
 }
-map.on('idle', () => { if (!shown) { shown = true; loadEl.classList.add('done'); arrive(); } applyOverrides(); stats(); });
+map.on('idle', () => { if (!shown && ready) { shown = true; loadEl.classList.add('done'); arrive(); } applyOverrides(); stats(); });
 map.on('error', e => { if (!shown) loadMsg.textContent = `Some of the map did not load (${e.error?.message || 'unknown error'}). Check your connection and reload the page.`; });
 }
 </script>
