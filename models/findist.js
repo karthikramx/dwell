@@ -612,13 +612,13 @@ const CARDS = {
 };
 const spell = (key, part) => !part ? '' : /^(Tower|Block|Building|Car park)/.test(part) ? `, ${part}` : ['loft', 'amaris', 'broadway'].includes(key) ? `, Tower ${part}` : `, ${part} ${key === 'joc' ? 'block' : 'tower'}`;
 
-export function make(id, { centre, reach, states = ['now'], stateNames, replaces = '', blocks, draw, cards = CARDS, signs = SIGNS }) {
+export function make(id, { centre, reach, states = ['now'], stateNames, replaces = '', blocks, draw, extra, cards = CARDS, signs = SIGNS }) {
   const made = {};
-  const parts = state => made[state] ??= blocks(state).map(({ of, at, turn, r, h }) => ({ of, ring: corners(r).map(p => turned({ at, turn })(...p)), h, base: 0, turn }));
+  const parts = state => made[state] ??= blocks(state).map(({ of, at, turn, r, h, ring }) => ({ of, ring: ring ?? corners(r).map(p => turned({ at, turn })(...p)), h, base: 0, turn }));
   return {
     id, site: SITE, centre, reach, states, stateNames, parts, coarse: true, replaces: replaces.split(' ').filter(Boolean),
     build(THREE, state) {
-      const mats = materials(THREE, signs), b = Object.assign(new Placed(THREE, mats, `${id}_${state}`).at(), { signs: Object.keys(signs) }), spots = draw(b, state === 'done', rng(11));
+      const mats = Object.assign(materials(THREE, signs), extra?.(THREE)), b = Object.assign(new Placed(THREE, mats, `${id}_${state}`).at(), { signs: Object.keys(signs) }), spots = draw(b, state === 'done', rng(11));
       trees(b.at(), spots); return { group: b.build(), materials: mats };
     },
     describe(state, part) { // `part` needs only `of`: a building, or one tower of it

@@ -72,6 +72,10 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
   and Bryant Park have published heights; the rest are marked `GUESS`. So are the tower positions at Kairos and the look and footprint of Kalyani B2.
   Bryant Park is only proposed and has no public design: its tower count, height and rough plot are published, and everything else about it is invented.
 - `models/findist4.js`: R-One Diamond Towers, Western Windsor Park, Lansum Encanto, Aparna Zenon, Sumadhura Palais Royale, Phoenix Triton, Aurum, Capital 45, DSR Tech Park, Mantri Celestia, Sensation Hyderabad One, 9 FiDi and the US Consulate, in eight models. Heights are published for R-One, Encanto, Palais Royale, Triton, Aurum and Capital 45 and estimated for the rest; DSR Tech Park's floors are counted on the builder's picture. Floors built so far come from the builders' videos for R-One (November 2026) and Encanto (October 2026) and are guesses elsewhere: update `NOW` at the top as work goes on. The consulate shows only what is visible from the street and in published photos.
+- `models/findist5.js` adds the rest of the building list: 60 homes, offices, hospitals, hotels, schools and public buildings in 34 small models. Outlines come from
+  Overture Maps and OpenStreetMap, or satellite images where the map had none (`findist5-outlines.js`). Walls use small repeating textures, one tile to a floor and a bay,
+  so the buildings stay light. Colours are by eye from photos. A height is published only where the card shows no "estimated"; West Wave's place on its plot and
+  how far SAS iTower's Block B has risen are guesses.
 - `models/kokapet.js` is SAS Crown and Prestige Beverly Hills in Kokapet, beside the Outer Ring Road. SAS Crown's 235 m is published; the slightly lower
   tops of its towers 2 and 5, the height of Beverly Hills and both clubhouse heights are marked `GUESS`.
 - `models/kit.js` has the geometry helpers they share.
