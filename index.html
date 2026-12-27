@@ -20,6 +20,11 @@ header p{margin:2px 0 0;font-size:14px;color:#10223a}
 .stats{display:flex;gap:20px;flex-wrap:wrap}
 .stat b{display:block;font:600 22px/1.1 Outfit,Inter,sans-serif}
 .stat span{font-size:13px}
+.by{font-size:13px}.by a{color:inherit}.by span a{text-underline-offset:3px}
+.links{display:flex;margin:0 -7px -4px}
+.links a{display:grid;place-items:center;width:32px;height:28px;border-radius:6px}
+.links a:hover{background:rgb(16 34 58/.14)}.by a:focus-visible{outline:3px solid #10223a}
+.links svg{width:18px;height:18px;fill:currentColor}
 main{position:relative;flex:1}
 #map{position:absolute;inset:0;background:#eef2f4}
 .panel{position:absolute;left:12px;top:12px;z-index:2;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px;width:min(260px,calc(100% - 70px));max-height:calc(100% - 24px);overflow-y:auto;box-shadow:0 4px 18px rgb(0 0 0/.18);font-size:14px}
@@ -31,7 +36,6 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#10223a;color:#f
 .ramp{height:10px;border-radius:5px;background:linear-gradient(90deg,#f3efe6,#bfe0f2 20%,#4fb3e8 45%,#2a5c9a 70%,#ff7a1a)}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:3px}
 .note{font-size:12px;color:var(--mute);margin:10px 0 0}
-.by{font-size:13px;margin:10px 0 0}.by a{color:inherit;display:inline-block;padding:3px 0;margin-right:10px;text-underline-offset:3px}.by a:hover{text-decoration-thickness:2px}.by a:focus-visible{outline:3px solid var(--acc)}
 .modes{margin:12px 0 0}
 #load{position:absolute;inset:auto 0 0 0;z-index:3;padding:10px 16px;background:var(--bg);font-size:14px}
 #load[hidden]{display:none}
@@ -60,12 +64,14 @@ select{font:500 14px Inter,sans-serif;min-height:36px;padding:4px 6px;border-rad
 .key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
 .hours{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;margin-top:6px;font-size:12px;color:var(--mute)}
 .hours b{display:block;font-size:14px;color:var(--ink)}
+@media(max-width:1300px){header .long{display:none}header .short{display:inline}}
 /* Phones, upright or sideways: the controls sit under the map instead of on top of it. */
 @media(max-width:600px),(max-height:500px){
 header{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:4px 16px}
 header p,.long{display:none}.short{display:inline}
 h1{font-size:18px}
 .stats{gap:4px 14px}.stat{display:flex;align-items:baseline;gap:4px}.stat b{font-size:15px}.stat span{font-size:12px}
+.by{display:flex;align-items:center;gap:10px;margin:-4px 0 -6px}.links{margin:0}.links a{flex:0 1 40px;height:36px}.by span{flex:none}
 main{display:flex;flex-direction:column;min-height:0}
 #map{position:relative;inset:auto;flex:1;min-height:0}
 .panel{position:static;width:auto;max-height:none;overflow:visible;display:flex;flex-direction:column;gap:8px;border-radius:0;box-shadow:0 -2px 10px rgb(0 0 0/.12);padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -74,7 +80,7 @@ main{display:flex;flex-direction:column;min-height:0}
 #go{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:3px 12px}
 #go::-webkit-scrollbar{display:none}
 #go button{flex:none}
-.panel button{min-height:44px;padding:6px 14px}.by a{padding:10px 0;margin-right:16px}
+.panel button{min-height:44px;padding:6px 14px}
 .modes button{flex:1 0 auto}#bInfo{display:block}
 .info{order:1;max-height:40vh;overflow-y:auto}
 .info:not(.open){display:none}
@@ -100,6 +106,15 @@ main{display:flex;flex-direction:column;min-height:0}
     <div class="stat"><b id="sCount">–</b><span>buildings<span class="long"> in view</span></span></div>
     <div class="stat"><b id="sKnown">–</b><span><span class="long">have a mapped height or floor count</span><span class="short">with height</span></span></div>
   </div>
+  <div class="by"><span>Built by <a href="https://karthikram.vercel.app/" target="_blank" rel="noopener">Karthik Ram</a></span>
+    <div class="links">
+      <a href="https://github.com/karthikramx" target="_blank" rel="me noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></a>
+      <a href="https://linkedin.com/in/karthikramc" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 3.6a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0zM1.2 7.8h3.9V22H1.2zM8.3 7.8H12v1.95h.05C12.6 8.75 13.9 7.4 16.2 7.4c4.2 0 5 2.75 5 6.35V22h-3.9v-7.3c0-1.75 0-4-2.4-4s-2.8 1.9-2.8 3.85V22H8.3z"/></svg></a>
+      <a href="https://x.com/karthikramx" target="_blank" rel="me noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg></a>
+      <a href="https://www.youtube.com/@karthikramx" target="_blank" rel="me noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.5a3 3 0 0 0-2.1-2.1C19.5 3.9 12 3.9 12 3.9s-7.5 0-9.4.5A3 3 0 0 0 .5 6.5 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.5 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.5zM9.6 15.6V8.4l6.3 3.6z"/></svg></a>
+      <a href="https://karthikramx.medium.com/" target="_blank" rel="me noopener" aria-label="Medium" title="Medium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42S14.19 15.54 14.19 12s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75S21.62 15.17 21.62 12s.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg></a>
+    </div>
+  </div>
 </header>
 <main>
   <div id="map" role="region" aria-label="3D map of western Hyderabad"></div>
@@ -111,8 +126,6 @@ main{display:flex;flex-direction:column;min-height:0}
     <div class="ramp"></div>
     <div class="ticks"><span>0 m</span><span>30</span><span>60</span><span>100</span><span>150+ m</span></div>
     <p class="note"><span class="long">Click a building for its details, sunlight and shadows. Drag with right mouse or two fingers to tilt and rotate.</span><span class="short">Tap a building for its details, sunlight and shadows. Slide two fingers up or down to tilt, twist them to rotate.</span> Buildings with no mapped height are drawn at floors × 3.2 m, or 6 m.</p>
-    <p class="by">Built by <a href="https://karthikram.vercel.app/" target="_blank" rel="noopener">Karthik Ram</a><br>
-      <a href="https://github.com/karthikramx" target="_blank" rel="me noopener">GitHub</a><a href="https://linkedin.com/in/karthikramc" target="_blank" rel="me noopener">LinkedIn</a><a href="https://x.com/karthikram5" target="_blank" rel="me noopener">X</a><a href="https://www.youtube.com/@karthikramx" target="_blank" rel="me noopener">YouTube</a><a href="https://karthikramx.medium.com/" target="_blank" rel="me noopener">Medium</a></p>
     </div>
     <div class="go modes"><button id="b3d" aria-pressed="true">3D</button><button id="bSpin" aria-pressed="false">Orbit</button><button id="bInfo" aria-expanded="false" aria-controls="info">Legend</button></div>
   </div>
