@@ -5,17 +5,17 @@ import { SIDES, crane, flush, shell, slabs, turned } from './kit.js';
 import { balconies, circle, edgeTrees, facade, make, mid, pool, sign, status } from './findist.js';
 
 // Every tower is { name, at, turn, r } with r a list of rectangles [x0, z0, x1, z1] measured from `at` before turning.
-const solids = (key, towers, h) => towers.flatMap(t => t.r.map(r => ({ of: t.name ? `${key}-${t.name}` : key, at: t.at, turn: t.turn, r, h: typeof h === 'function' ? h(t) : h })));
-const lengthOf = ([x0, z0, x1, z1], side) => side[0] === 'x' ? z1 - z0 : x1 - x0;
-const grown = ([x0, z0, x1, z1], k) => [x0 - k, z0 - k, x1 + k, z1 + k];
+export const solids = (key, towers, h) => towers.flatMap(t => t.r.map(r => ({ of: t.name ? `${key}-${t.name}` : key, at: t.at, turn: t.turn, r, h: typeof h === 'function' ? h(t) : h })));
+export const lengthOf = ([x0, z0, x1, z1], side) => side[0] === 'x' ? z1 - z0 : x1 - x0;
+export const grown = ([x0, z0, x1, z1], k) => [x0 - k, z0 - k, x1 + k, z1 + k];
 // Is there another rectangle of the same tower against this side?
-const joined = (rects, r, [axis, s]) => {
+export const joined = (rects, r, [axis, s]) => {
   const x = axis === 'x' ? (s > 0 ? r[2] : r[0]) + s * 3 : (r[0] + r[2]) / 2, z = axis === 'z' ? (s > 0 ? r[3] : r[1]) + s * 3 : (r[1] + r[3]) / 2;
   return rects.some(q => q !== r && x > q[0] && x < q[2] && z > q[1] && z < q[3]);
 };
 
 // Flats: floors and piers all round, and on each open side a run of balconies beside a coloured strip, every `bay` metres
-function homes(b, rects, h, floors, { wall = 'white', accent = 'brown', bay = 15, y0 = 0, rail = 'rail', cap = 3, strip = [0.58, 0.72], rise = 1.5, plain = false } = {}) {
+export function homes(b, rects, h, floors, { wall = 'white', accent = 'brown', bay = 15, y0 = 0, rail = 'rail', cap = 3, strip = [0.58, 0.72], rise = 1.5, plain = false } = {}) {
   rects.forEach((r, i) => {
     facade(b, r, h, floors, { y0, wall, piers: 5.2, pier: 1.8, sill: 0.38 });
     if (y0) b.box('slate', r[0] + 2, r[2] - 2, 0, y0, r[1] + 2, r[3] - 2);
@@ -28,17 +28,17 @@ function homes(b, rects, h, floors, { wall = 'white', accent = 'brown', bay = 15
   });
 }
 // The start of a building: a raft with column stubs
-function raft(b, rects) {
+export function raft(b, rects) {
   for (const r of rects) {
     b.box('rawDark', r[0] - 3, r[2] + 3, 0, 0.3, r[1] - 3, r[3] + 3); b.box('raw', r[0], r[2], 0.3, 0.8, r[1], r[3]);
     for (let u = r[0] + 1; u < r[2]; u += 5) for (let v = r[1] + 1; v < r[3]; v += 5) b.box('raw', u - 0.45, u + 0.45, 0.8, 2.8, v - 0.45, v + 0.45);
   }
 }
-function digger(b, x, z, turn) {
+export function digger(b, x, z, turn) {
   b.at({ at: [x, z], turn }); for (const u of [-1.4, 0.8]) b.box('dark', -2, 2, 0, 0.9, u, u + 0.6);
   b.box('crane', -1.8, 1.6, 0.9, 2.2, -1.3, 1.3); b.box('window', 0.2, 1.5, 2.2, 3.2, -1.2, 0); b.box('crane', 1.4, 5.6, 2.8, 3.3, 0.3, 0.8); b.box('crane', 5.2, 5.7, 0.6, 3.2, 0.3, 0.8); b.box('dark', 4.8, 6, 0.1, 0.9, 0, 1.1);
 }
-const tipper = (b, x, z, turn) => { b.at({ at: [x, z], turn }); b.box('screen', -3.4, 1.2, 1, 2.6, -1.2, 1.2); b.box('white', 1.5, 3.3, 0.6, 2.9, -1.2, 1.2); b.box('dark', -3.2, 3, 0.2, 1, -1, 1); };
+export const tipper = (b, x, z, turn) => { b.at({ at: [x, z], turn }); b.box('screen', -3.4, 1.2, 1, 2.6, -1.2, 1.2); b.box('white', 1.5, 3.3, 0.6, 2.9, -1.2, 1.2); b.box('dark', -3.2, 3, 0.2, 1, -1, 1); };
 
 // ---- offices in the north ----
 const VIRTUSA_H = 29, HONEYWELL_H = 25, SATTVA_H = 66; // GUESS: 7, 6 and 16 floors
