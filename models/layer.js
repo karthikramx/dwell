@@ -10,16 +10,17 @@ const rad = Math.PI / 180, MIN_ZOOM = 14;
 const mercatorX = lng => (lng + 180) / 360, mercatorY = lat => (1 - Math.log(Math.tan(Math.PI / 4 + lat * rad / 2)) / Math.PI) / 2;
 
 let shared = null; // one renderer for all the models on a map
-function rendererFor(map, gl) {
+function rendererFor(map, gl, perFrame) {
   if (shared?.gl === gl) return shared.renderer;
   const r = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
   r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
-  shared = { gl, renderer: r }; return r;
+  shared = { gl, renderer: r, waiting: new Set(), done: 0, perFrame }; map.on('render', () => { shared.done = 0; }); return r;
 }
 
 export class ModelLayer {
-  constructor(id, model, { shadowSize = 4096 } = {}) {
-    Object.assign(this, { id, model, shadowSize, type: 'custom', renderingMode: '3d', matrix: null, groups: {}, state: model.states[0] });
+  constructor(id, model, { shadowSize = 4096, shadowsPerFrame = Infinity } = {}) {
+    Object.assign(this, { id, model, shadowSize, shadowsPerFrame, first: false,
+      type: 'custom', renderingMode: '3d', matrix: null, groups: {}, state: model.states[0] });
     const { lat, lon, bearingX: a, bearingZ: b } = model.site;
     this.axes = { ex: Math.sin(a * rad), nx: Math.cos(a * rad), ez: Math.sin(b * rad), nz: Math.cos(b * rad) };
     this.origin = [mercatorX(lon), mercatorY(lat)];
@@ -52,6 +53,8 @@ export class ModelLayer {
   // Show another version of the model, built the first time it is needed.
   setState(state) {
     this.state = state;
+    // Keep one version at a time: with both in memory, phones run out and close the page.
+    for (const k in this.groups) if (k !== state) { this.discard(this.groups[k]); delete this.groups[k]; }
     if (!this.groups[state]) {
       const { group, materials } = this.model.build(THREE, state);
       // The map supplies one combined matrix and no eye position, so use materials without highlights.
@@ -64,18 +67,41 @@ export class ModelLayer {
       group.traverse(o => { if (o.isMesh) o.material = plain[o.material.name]; });
       this.scene.add(this.groups[state] = group);
     }
-    for (const k in this.groups) this.groups[k].visible = k === state;
-    this.stale = true; this.map.triggerRepaint();
+    this.refreshShadows();
   }
 
+  discard(group) {
+    this.scene.remove(group);
+    group.traverse(o => {
+      if (!o.isMesh) return;
+      if (!o.material.map?.userData.shared) o.material.map?.dispose();
+      o.geometry.dispose(); o.material.dispose();
+    });
+  }
+
+  // The selected model skips the line for shadows, and on a phone it alone gets them at full size:
+  // one shadow map of 2048 x 2048 takes 33 MB, and there is one for every model.
+  select(on) {
+    if (on === this.first) return;
+    this.first = on; if (this.shadowsPerFrame === Infinity) return;
+    this.sizeShadows(); this.refreshShadows();
+  }
+  sizeShadows() {
+    const { shadow } = this.sun, size = this.first || this.shadowsPerFrame === Infinity ? this.shadowSize : this.shadowSize / 2;
+    shadow.map?.dispose(); shadow.map = null; shadow.mapSize.set(size, size);
+  }
+
+  // Shadows are drawn again on a coming frame. Models wait in line, so a phone is not asked for all of them at once.
+  refreshShadows() { shared.waiting.add(this); this.map.triggerRepaint(); }
+
   onAdd(map, gl) {
-    this.map = map; this.renderer = rendererFor(map, gl);
+    this.map = map; this.renderer = rendererFor(map, gl, this.shadowsPerFrame);
     this.scene = new THREE.Scene(); this.camera = new THREE.Camera(); this.camera.matrixAutoUpdate = false;
     this.setState(this.state);
     const { reach, centre = [0, 0] } = this.model;
     this.sun = new THREE.DirectionalLight('#fff4e2', 2.8); this.scene.add(this.sun, this.sun.target, new THREE.HemisphereLight('#eef4fa', '#b8ae9c', 2));
     this.sun.target.position.set(centre[0], 0, centre[1]);
-    this.sun.castShadow = true; this.sun.shadow.mapSize.set(this.shadowSize, this.shadowSize); this.sun.shadow.normalBias = 0.12; this.sun.shadow.bias = -0.0004;
+    this.sun.castShadow = true; this.sizeShadows(); this.sun.shadow.normalBias = 0.12; this.sun.shadow.bias = -0.0004;
     Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: 1100 });
     // Neighbours are drawn by the map; here they only cast shadows on the model.
     this.casters = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }));
@@ -91,7 +117,7 @@ export class ModelLayer {
     const { site } = this.model, { az, alt } = sun ?? { az: 255 * rad, alt: 42 * rad }, flat = Math.cos(alt);
     this.sun.position.set(flat * Math.cos(az - site.bearingX * rad), Math.sin(alt), flat * Math.cos(az - site.bearingZ * rad)).multiplyScalar(600).add(this.sun.target.position);
     this.sun.color.set('#ff9a55').lerp(new THREE.Color('#fff4e2'), Math.min(1, alt / rad / 25));
-    this.stale = true; this.map.triggerRepaint();
+    this.refreshShadows();
   }
 
   // Neighbours as listed by sun.js, or null for none.
@@ -103,7 +129,7 @@ export class ModelLayer {
       p.push(ax, b.base, az, bx, b.base, bz, bx, b.h, bz, ax, b.base, az, bx, b.h, bz, ax, b.h, az);
     }
     this.casters.geometry.dispose(); this.casters.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    this.casters.visible = p.length > 0; this.stale = true; this.map.triggerRepaint();
+    this.casters.visible = p.length > 0; this.refreshShadows();
   }
 
   // The first block under a screen point: { distance, part, y, side }, or null. side is false on a roof.
@@ -142,8 +168,10 @@ export class ModelLayer {
 
   // Shadows go in their own pass, because the map narrows the depth range while it draws 3D layers.
   prerender(gl) {
-    if (!this.stale || this.map.getZoom() < MIN_ZOOM) return;
-    this.stale = false;
+    const { waiting, perFrame } = shared;
+    if (!waiting.has(this) || this.map.getZoom() < MIN_ZOOM) return;
+    if (!this.first && shared.done >= perFrame) return this.map.triggerRepaint();
+    waiting.delete(this); shared.done++;
     const r = this.renderer; r.resetState(); gl.depthRange(0, 1);
     r.shadowMap.needsUpdate = true; r.setRenderTarget(this.target); r.render(this.scene, this.camera); r.setRenderTarget(null); r.resetState();
   }
