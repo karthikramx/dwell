@@ -22,7 +22,7 @@ header p{margin:2px 0 0;font-size:14px;color:#10223a}
 .stat span{font-size:13px}
 main{position:relative;flex:1}
 #map{position:absolute;inset:0;background:#eef2f4}
-.panel{position:absolute;left:12px;top:12px;z-index:2;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px;width:min(260px,calc(100% - 70px));box-shadow:0 4px 18px rgb(0 0 0/.18);font-size:14px}
+.panel{position:absolute;left:12px;top:12px;z-index:2;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px;width:min(260px,calc(100% - 70px));max-height:calc(100% - 24px);overflow-y:auto;box-shadow:0 4px 18px rgb(0 0 0/.18);font-size:14px}
 .panel h2{font:600 15px/1.2 Outfit,Inter,sans-serif;margin:0 0 8px}
 .go{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 button{font:500 14px Inter,sans-serif;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -31,6 +31,7 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#10223a;color:#f
 .ramp{height:10px;border-radius:5px;background:linear-gradient(90deg,#f3efe6,#bfe0f2 20%,#4fb3e8 45%,#2a5c9a 70%,#ff7a1a)}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:3px}
 .note{font-size:12px;color:var(--mute);margin:10px 0 0}
+.by{font-size:13px;margin:10px 0 0}.by a{color:inherit;display:inline-block;padding:3px 0;margin-right:10px;text-underline-offset:3px}.by a:hover{text-decoration-thickness:2px}.by a:focus-visible{outline:3px solid var(--acc)}
 .modes{margin:12px 0 0}
 #load{position:absolute;inset:auto 0 0 0;z-index:3;padding:10px 16px;background:var(--bg);font-size:14px}
 #load[hidden]{display:none}
@@ -67,13 +68,13 @@ h1{font-size:18px}
 .stats{gap:4px 14px}.stat{display:flex;align-items:baseline;gap:4px}.stat b{font-size:15px}.stat span{font-size:12px}
 main{display:flex;flex-direction:column;min-height:0}
 #map{position:relative;inset:auto;flex:1;min-height:0}
-.panel{position:static;width:auto;display:flex;flex-direction:column;gap:8px;border-radius:0;box-shadow:0 -2px 10px rgb(0 0 0/.12);padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.panel{position:static;width:auto;max-height:none;overflow:visible;display:flex;flex-direction:column;gap:8px;border-radius:0;box-shadow:0 -2px 10px rgb(0 0 0/.12);padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .panel>h2{display:none}
 .panel .go{margin:0}
 #go{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:3px 12px}
 #go::-webkit-scrollbar{display:none}
 #go button{flex:none}
-.panel button{min-height:44px;padding:6px 14px}
+.panel button{min-height:44px;padding:6px 14px}.by a{padding:10px 0;margin-right:16px}
 .modes button{flex:1 0 auto}#bInfo{display:block}
 .info{order:1;max-height:40vh;overflow-y:auto}
 .info:not(.open){display:none}
@@ -110,6 +111,8 @@ main{display:flex;flex-direction:column;min-height:0}
     <div class="ramp"></div>
     <div class="ticks"><span>0 m</span><span>30</span><span>60</span><span>100</span><span>150+ m</span></div>
     <p class="note"><span class="long">Click a building for its details, sunlight and shadows. Drag with right mouse or two fingers to tilt and rotate.</span><span class="short">Tap a building for its details, sunlight and shadows. Slide two fingers up or down to tilt, twist them to rotate.</span> Buildings with no mapped height are drawn at floors × 3.2 m, or 6 m.</p>
+    <p class="by">Built by <a href="https://karthikram.vercel.app/" target="_blank" rel="noopener">Karthik Ram</a><br>
+      <a href="https://github.com/karthikramx" target="_blank" rel="me noopener">GitHub</a><a href="https://linkedin.com/in/karthikramc" target="_blank" rel="me noopener">LinkedIn</a><a href="https://x.com/karthikram5" target="_blank" rel="me noopener">X</a><a href="https://www.youtube.com/@karthikramx" target="_blank" rel="me noopener">YouTube</a><a href="https://karthikramx.medium.com/" target="_blank" rel="me noopener">Medium</a></p>
     </div>
     <div class="go modes"><button id="b3d" aria-pressed="true">3D</button><button id="bSpin" aria-pressed="false">Orbit</button><button id="bInfo" aria-expanded="false" aria-controls="info">Legend</button></div>
   </div>
