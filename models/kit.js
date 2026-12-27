@@ -45,7 +45,7 @@ export class Batch {
 
 // Placing and drawing groups of buildings.
 export const rad = Math.PI / 180;
-export const turned = ({ at, turn }) => { const c = Math.cos(turn * rad), s = Math.sin(turn * rad); return (x, z) => [at[0] + x * c - z * s, at[1] + x * s + z * c]; };
+export const turned = ({ at, turn = 0 }) => { const c = Math.cos(turn * rad), s = Math.sin(turn * rad); return (x, z) => [at[0] + x * c - z * s, at[1] + x * s + z * c]; };
 export const corners = ([x0, z0, x1, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 export const compass = bearing => COMPASS[Math.round(((bearing % 360) + 360) % 360 / 45) % 8];
@@ -55,7 +55,7 @@ export const SIDES = [['x', 1, 0], ['z', 1, 90], ['x', -1, 180], ['z', -1, 270]]
 export const box = (place, w, d) => corners([-w / 2, -d / 2, w / 2, d / 2]).map(([x, z]) => turned(place)(x, z));
 
 export class Placed extends Batch { // a Batch that can turn and move what is added to it
-  at(place) { const { at: [x, z], turn } = place ?? { at: [0, 0], turn: 0 }; this.c = Math.cos(turn * rad); this.s = Math.sin(turn * rad); this.x = x; this.z = z; return this; }
+  at(place) { const { at: [x, z], turn = 0 } = place ?? { at: [0, 0] }; this.c = Math.cos(turn * rad); this.s = Math.sin(turn * rad); this.x = x; this.z = z; return this; }
   quad(mat, a, b, c, d, n, uv) {
     const P = ([x, y, z]) => [this.x + x * this.c - z * this.s, y, this.z + x * this.s + z * this.c], N = ([x, y, z]) => [x * this.c - z * this.s, y, x * this.s + z * this.c];
     super.quad(mat, P(a), P(b), P(c), P(d), N(n), uv);
