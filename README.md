@@ -13,8 +13,8 @@ The code is open source under the [MIT license](LICENSE). The map data, fonts an
 - Data: Overture Maps release 2026-11-18.0, bbox 78.33,17.40,78.41,17.47 (HITEC City, Madhapur, Kondapur, Gachibowli, Financial District).
   - buildings (z10-14, source-layers `building` and `building_part`, string id in `id`, height in `height`, floors in `num_floors`)
   - base (water, land_use, land_cover) and transportation (`segment`, z10-13) form the basemap.
-- `data/*.txt` are the .pmtiles archives base64-encoded (the Claude artifact host only serves text). Run locally with any static server, e.g. `python3 -m http.server`.
-  On a normal host (Cloudflare R2/Pages), serve the .pmtiles files directly and use `new pmtiles.PMTiles(url)`.
+- `data/*.pmtiles` are read in pieces with HTTP range requests, so a visitor downloads only the tiles in view. Vercel supports this. Any static server works
+  locally, e.g. `python3 -m http.server`; one without range support sends each file whole.
 
 ## Re-extract for another area
 ```
@@ -43,7 +43,11 @@ Results are only as good as the heights: most neighbours are at the 6 m default,
 ## Detailed models
 A few buildings swap their mapped block for a detailed three.js model, drawn in the map's own WebGL context so it hides and is hidden by
 other buildings. Neighbours cast shadows on the models at their mapped heights.
-- `models/layer.js` is the MapLibre custom layer: placement, clicks and shadows. Its header says what a model must provide.
+- `models/layer.js` is the MapLibre custom layer. `City` holds every model in one scene with one sun and one shadow map, which follows the camera, so
+  memory for shadows does not grow with the number of buildings. `ModelLayer` places one model. Its header says what a model must provide.
+- Every model starts as plain blocks made from its `parts()`. `sharpen()` in `index.html` builds the ones nearest to the camera in full, up to `BUDGET`
+  triangles (fewer on phones), and turns the others back into blocks. So `parts()` should have the real heights and rough shape, a model is best kept to
+  neighbours within about 250 m and 60,000 triangles, and heavy work belongs in `build()`.
 - `models/jasmine.js` is Vajras Jasmine County. Click a flat for its block, floor, size and the way it faces. The layout comes from the
   builder's site plan, facades are modelled by eye from photos, and heights assume 3.1 m a floor.
 - `models/google.js` is Google's new campus, with a switch between the building site and the finished design. It follows

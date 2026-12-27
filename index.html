@@ -161,8 +161,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 #load.done{opacity:0;visibility:hidden;pointer-events:none}
 #load strong{font-size:clamp(40px,8vw,112px);font-weight:600;line-height:.95;letter-spacing:-.05em;max-width:9em;text-wrap:balance}
 #load p{color:var(--mute);margin-top:20px;font-size:16px}
-#bar{height:2px;background:var(--line);margin:clamp(28px,6vh,56px) 0 12px}#bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s linear}
-#loadMsg{font-variant-numeric:tabular-nums}
+#bar{height:2px;background:var(--line);margin:clamp(28px,6vh,56px) 0 12px}#bar{overflow:hidden}#bar i{display:block;height:100%;width:30%;background:var(--ink);animation:slide 1.3s ease-in-out infinite alternate}
+@keyframes slide{to{transform:translateX(234%)}}@media(prefers-reduced-motion:reduce){#bar i{width:100%;animation:none}}
 
 @media(max-width:1080px){#go{display:none}}
 /* Phones, upright or sideways */
@@ -307,53 +307,52 @@ import { KOKAPET, KOKAPET_PLACES } from './models/kokapet.js';
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load'), loadMsg = document.getElementById('loadMsg');
 maplibregl.setWorkerUrl(base + 'lib/maplibre-gl-worker.js');
+const small = matchMedia('(max-width:700px),(max-height:500px)');
+const lite = small.matches; // phones get a lighter city
 const files = ['buildings', 'base', 'transportation'];
-const got = {};
 
-// The artifact host serves text files only, so each .pmtiles archive ships base64-encoded
-// as data/<name>.txt and is decoded once in memory. On a normal host, use pmtiles.FetchSource
-// with the .pmtiles file directly (HTTP range requests, nothing loaded up front).
-class OwnFileSource {
-  constructor(name) { this.name = name; this.url = base + 'data/' + name + '.txt'; this.whole = null; }
+// Each data/<name>.pmtiles archive is read in pieces: only the tiles in view are downloaded. A server that ignores the range
+// (such as python3 -m http.server) sends the whole file, which is then kept and used for the other pieces.
+class FileSource {
+  constructor(name) { this.name = name; this.url = `${base}data/${name}.pmtiles`; this.whole = null; this.recent = new Map(); }
   getKey() { return this.url; }
-  async getBytes(offset, length) {
-    if (!this.whole) this.whole = loadB64(this.url, this.name);
-    const buf = await this.whole;
-    return { data: buf.slice(offset, offset + length) };
+  // The map asks for the same tile again at every zoom step, so the last few pieces are kept.
+  getBytes(offset, length) {
+    const key = `${offset}-${offset + length - 1}`, piece = this.recent.get(key) ?? this.fetchBytes(key, offset, length);
+    this.recent.delete(key); this.recent.set(key, piece); piece.catch(() => this.recent.delete(key));
+    if (this.recent.size > (lite ? 12 : 40)) this.recent.delete(this.recent.keys().next().value);
+    return piece.then(data => ({ data: data.slice(0) })); // a copy, as the reader may hand it to a worker
+  }
+  async fetchBytes(key, offset, length) {
+    if (!this.whole) {
+      const r = await fetch(this.url, { headers: { Range: `bytes=${key}` } });
+      if (!r.ok) throw new Error('Could not load ' + this.name);
+      if (r.status === 206) return r.arrayBuffer();
+      this.whole ??= r.arrayBuffer(); this.whole.catch(() => { this.whole = null; });
+    }
+    return (await this.whole).slice(offset, offset + length);
   }
 }
-async function loadB64(url, name) {
+async function loadB64(url) {
   const r = await fetch(url);
-  if (!r.ok) throw new Error('Could not load ' + name);
-  const reader = r.body.getReader(); const parts = []; let n = 0;
-  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); n += value.length; if (name) { got[name] = n; progress(); } }
-  const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
-  const txt = new TextDecoder().decode(all).trim();
-  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(txt).buffer;
-  const bin = atob(txt); const out = new Uint8Array(bin.length);
+  if (!r.ok) throw new Error('Could not load ' + url);
+  const bin = atob((await r.text()).trim()), out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out.buffer;
 }
-// Glyphs (label font) ship the same way.
+// Glyphs (label font) are kept as base64 text.
 maplibregl.addProtocol('glyph', async (params) => {
   const range = params.url.split('/').pop();
   try { return { data: await loadB64(base + 'fonts/' + range + '.txt') }; }
   catch (e) { return { data: new ArrayBuffer(0) }; }
 });
-const DATA_MB = 16; // size of the three files in data/
 let shown = false;
-function progress() {
-  if (shown) return;
-  const mb = Object.values(got).reduce((a, b) => a + b, 0) / 1048576;
-  loadMsg.textContent = `Loading the city, ${mb.toFixed(1)} of ${DATA_MB} MB`;
-  loadEl.querySelector('#bar i').style.width = `${Math.min(100, 100 * mb / DATA_MB)}%`;
-}
 
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', protocol.tile);
 const archives = {};
-for (const f of files) protocol.add(archives[f] = new pmtiles.PMTiles(new OwnFileSource(f)));
-const src = f => 'pmtiles://' + base + 'data/' + f + '.txt';
+for (const f of files) protocol.add(archives[f] = new pmtiles.PMTiles(new FileSource(f)));
+const src = f => 'pmtiles://' + base + 'data/' + f + '.pmtiles';
 
 const H = ['case',
   ['to-boolean', ['feature-state', 'floors']], ['*', ['to-number', ['feature-state', 'floors']], 3.2],
@@ -417,8 +416,6 @@ const style = {
   ]
 };
 
-const small = matchMedia('(max-width:700px),(max-height:500px)');
-const lite = small.matches; // phones get a lighter city
 const map = new maplibregl.Map({
   // Phone screens can be 3x or denser; drawing at 2x keeps the map smooth.
   pixelRatio: small.matches ? Math.min(devicePixelRatio, 2) : undefined,
@@ -558,42 +555,42 @@ document.getElementById('how').textContent = coarse ? 'Tap a building for its de
 
 // Some buildings have a detailed model. It replaces the plain block once it has loaded; if it fails, the block stays.
 const detailed = new Map(); // building id -> its ModelLayer
+let city = null; // the map layer that draws them all
 map.once('load', async () => {
   try {
-    const { ModelLayer } = await import('./models/layer.js');
-    LITE.on = lite;
-    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
+    const { City, ModelLayer } = await import('./models/layer.js');
+    LITE.on = lite; const hide = [];
+    map.addLayer(city = new City('models', { lite })); if (!is3d) map.setLayoutProperty('models', 'visibility', 'none');
+    for (const [, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
       ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, KOKAPET].map(m => [`model-${m.id}`, m])]) {
-      const layer = new ModelLayer(name, model, { shadowSize: (lite ? 2048 : 4096) / (model.coarse ? 2 : 1), lite });
+      const layer = new ModelLayer(model);
       if (future && model.states.includes('done')) layer.state = 'done';
-      map.addLayer(layer); detailed.set(model.id, layer);
-      const hidden = ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]];
-      for (const l of ['3d-building', '3d-building_part']) { const f = map.getFilter(l); map.setFilter(l, f[0] === 'all' ? [...f, hidden] : ['all', f, hidden]); }
-      if (!is3d) map.setLayoutProperty(name, 'visibility', 'none');
+      city.add(layer); detailed.set(model.id, layer); hide.push(model.id, ...model.replaces ?? []);
     }
+    const hidden = ['!', ['in', ['get', 'id'], ['literal', hide]]];
+    for (const l of ['3d-building', '3d-building_part']) { const f = map.getFilter(l); map.setFilter(l, f[0] === 'all' ? [...f, hidden] : ['all', f, hidden]); }
     openShared();
-    if (lite) { map.on('moveend', () => { if (!spin) sharpen(); }); sharpen(); }
+    map.on('moveend', () => { if (!spin) sharpen(); }); sharpen();
   } catch (err) { console.error(err); }
 });
-// Phones close a page that uses too much memory, so there only the models nearest to the camera are drawn in full,
-// up to a number of triangles. The others are plain blocks until the camera comes closer.
+// Only the models nearest to the camera are drawn in full, up to a number of triangles. The others are plain blocks until
+// the camera comes closer, so the map can hold far more buildings than a page has memory for. Phones close a page that uses too much.
+const BUDGET = lite ? 350000 : 1500000, FAR = 4000; // triangles, metres
 let sharpening = 0;
 async function sharpen() {
-  const mine = ++sharpening, c = map.project(map.getCenter()), near = [];
-  for (const layer of detailed.values()) {
-    const p = map.project(Sun.lngLatOf(...layer.toMercator(layer.model.centre ?? [0, 0])));
-    near.push([layer.first ? -1 : Math.hypot(p.x - c.x, p.y - c.y), layer]);
+  const mine = ++sharpening, c = map.getCenter(), at = city.local(Object.values(maplibregl.MercatorCoordinate.fromLngLat(c)));
+  // A model that has its detail keeps it a little longer, so small moves back and forth do not rebuild it.
+  const near = [...detailed.values()].map(l => { const m = city.local(l.toMercator(l.model.centre ?? [0, 0])); return { l, d: l.first ? -1 : Math.hypot(m[0] - at[0], m[1] - at[1]) * (l.detail ? 0.85 : 1) }; }).sort((a, b) => a.d - b.d);
+  const known = l => l.sizes?.[l.state] ?? 60000; let left = BUDGET, used = 0, learned = false; const full = new Set();
+  for (const { l, d } of near) if (l.first || (d < FAR && known(l) <= left)) { full.add(l); left -= known(l); }
+  for (const { l } of near) if (!full.has(l)) l.setDetail(false); // make room first
+  for (const { l } of near) {
+    if (!full.has(l)) continue;
+    if (!l.detail) { await new Promise(done => setTimeout(done, lite ? 60 : 16)); if (mine !== sharpening) return; l.setDetail(true); }
+    if (!l.sizes?.[l.state]) { (l.sizes ??= {})[l.state] = l.size; learned = true; }
+    if ((used += known(l)) > BUDGET) break; // bigger than expected: plan again
   }
-  let left = 350000; const full = new Set(), known = layer => layer.sizes?.[layer.state] ?? 60000;
-  near.sort((a, b) => a[0] - b[0]);
-  for (const [, layer] of near) if (layer.first || known(layer) <= left) { full.add(layer); left -= known(layer); }
-  for (const [, layer] of near) if (!full.has(layer)) layer.setDetail(false); // make room first
-  for (const [, layer] of near) {
-    if (!full.has(layer) || layer.detail) continue;
-    await new Promise(done => setTimeout(done, 60)); if (mine !== sharpening) return;
-    layer.setDetail(true); (layer.sizes ??= {})[layer.state] = layer.size;
-    if ((left += 60000 - layer.size) < 0) return; // bigger than expected: stop here
-  }
+  if (learned) sharpen(); // now that the real sizes are known, more may fit, or fewer
 }
 // The building under a screen point: a map feature, or a model when it is in front.
 function buildingAt(point) {
@@ -611,7 +608,7 @@ function setView(on) {
   if (on === is3d) return;
   is3d = on; b3d.setAttribute('aria-pressed', on); b2d.setAttribute('aria-pressed', !on);
   map.easeTo({ pitch: is3d ? 60 : 0, duration: 800 });
-  for (const l of ['3d-building', '3d-building_part', 'sun-surface', ...[...detailed.values()].map(d => d.id)]) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
+  for (const l of ['3d-building', '3d-building_part', 'sun-surface', 'models']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
 }
 b2d.addEventListener('click', () => setView(false)); b3d.addEventListener('click', () => setView(true));
 document.getElementById('bIn').addEventListener('click', () => { stopSpin(); map.zoomIn(); });
@@ -667,7 +664,7 @@ const hitLayers = ['3d-building', '3d-building_part'];
 const clearMarks = () => { for (const layer of detailed.values()) layer.highlight(null); $('cState').hidden = true; };
 function unpick() {
   if (!picked) return;
-  for (const layer of detailed.values()) layer.select(false);
+  city?.select(null);
   stopSpin(); stopDay();
   map.setFeatureState(sel, { sel: false }); sel = picked = null;
   card.hidden = true; document.body.classList.remove('picked'); map.easeTo({ padding: room(), duration: 300 });
@@ -680,7 +677,7 @@ map.on('click', e => {
   const { f, hit, layer } = buildingAt(e.point);
   if (hit) return pickModel(layer, hit);
   if (!f) return unpick();
-  clearMarks(); for (const layer of detailed.values()) layer.select(false);
+  clearMarks(); city?.select(null);
   stopSpin(); stopDay(); hideSun();
   if (sel) map.setFeatureState(sel, { sel: false });
   sel = { source: 'b', sourceLayer: f.sourceLayer, id: f.id };
@@ -742,7 +739,7 @@ function describeModel(layer, hit) {
 function pickModel(layer, hit) {
   const { model } = layer, d = describeModel(layer, hit);
   const again = picked?.id === d.id; // another part of the same building: the sunlight stays as it is
-  clearMarks(); showCard(d.name, d.rows, d.overture); layer.highlight(d.mark || null); for (const l of detailed.values()) l.select(l === layer);
+  clearMarks(); showCard(d.name, d.rows, d.overture); layer.highlight(d.mark || null); city.select(layer);
   $('cState').hidden = model.states.length < 2; showState(layer);
   if (again) { Object.assign(picked, { hit, walls: d.walls }); if (scene) showFlat(); return; }
   stopSpin(); stopDay(); hideSun();
@@ -760,7 +757,7 @@ function showState({ model, state }) {
 $('cState').addEventListener('click', e => {
   const state = e.target.closest('button')?.dataset.state, layer = picked?.layer;
   if (!state || !layer || layer.state === state) return;
-  layer.setState(state); refreshCard(); if (lite) sharpen();
+  layer.setState(state); refreshCard(); sharpen();
 });
 // Bring the card and the sunlight up to date after a model has changed.
 function refreshCard() {
@@ -789,7 +786,7 @@ $('future').addEventListener('click', async () => {
     layer.setState(want); await new Promise(done => setTimeout(done, 40));
   }
   if (mine !== jump) return;
-  if (lite) sharpen();
+  sharpen();
   button.removeAttribute('aria-busy');
   if (picked) refreshCard();
 });
@@ -813,7 +810,7 @@ const facing = az => ['north', 'north-east', 'east', 'south-east', 'south', 'sou
 
 function hideSun() {
   scene = null; sunLayer.count = 0;
-  for (const layer of detailed.values()) { layer.setSun(null); layer.setNeighbours(null, null); }
+  city?.setSun(null); city?.setNeighbours(null, null);
   if (map.getLayer('sun-ground')) map.setLayoutProperty('sun-ground', 'visibility', 'none');
   map.setLight({ anchor: 'viewport', position: [1.15, 210, 30], intensity: 0.5 });
 }
@@ -843,7 +840,7 @@ async function showSun(forPick, time) {
     const modelled = !!forPick.layer;
     $('sAway').hidden = modelled;
     sunLayer.setPatches(frame, modelled ? [] : scene.fine);
-    for (const [id, layer] of detailed) layer.setNeighbours(frame, all.filter(b => b.id !== id && b.model !== id && Math.hypot(b.cx, b.cy) < 600));
+    city?.setNeighbours(frame, all.filter(b => !b.model && Math.hypot(b.cx, b.cy) < 600)); // the models cast their own
     const near = [...new Map(others.filter(b => Math.hypot(b.cx, b.cy) < 200).map(b => [b.group, b])).values()], guessed = near.filter(b => !b.known).length;
     $('sNote').textContent = (guessed ? `${guessed} of the ${near.length} buildings within 200 m have no mapped height and are drawn 6 m tall, so real shadows may be longer. ` : '')
       + 'Assumes a clear sky. Trees and hills are not included.';
@@ -916,7 +913,7 @@ function setTime() {
   const m = +$('sRange').value, sun = sunAtMinute(m), deg = 180 / Math.PI;
   const state = Sun.shade(scene.fine, scene.own, scene.others, sun), share = Math.round(Sun.summarise(scene.fine, state).shadedShare * 100);
   if (sunLayer.count) sunLayer.setState(state);
-  for (const layer of detailed.values()) layer.setSun(sun);
+  city?.setSun(sun);
   Sun.paintGround(ground, scene.all, sun, GROUND);
   const source = map.getSource('sun-ground'); source.play(); source.pause(); // upload this one frame
   map.setLight({ anchor: 'map', position: [1.5, sun.az * deg, 90 - sun.alt * deg], intensity: 0.25 });
