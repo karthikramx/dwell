@@ -127,12 +127,18 @@ const LAND = { // plots
 
 // ---- drawing ----
 const SIGNS = { HITACHI: '#c8102e', NVIDIA: '#76b900', amazon: '#ffffff', HYATT: '#1c2b4a', 'LUMBINI ELYSEE': '#6d5a35', 'RAJAPUSHPA ETERNA': '#5b3a27', ASBL: '#20242a', CINQ: '#8a6a24', YOO: '#d7332b', AMARIS: '#f3e6cf', 'WESTERN MARINA': '#1f5c56', KEYSTONE: '#b5432f', BROADWAY: '#8a6a24', 'SONGS OF THE SUN': '#f6e3c8', 'MY HOME VYOMA': '#1d3f74' }; // lettering and its colour
-function materials(THREE, signs) {
-  const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, ...o });
+const boards = new Map(); // sign texts -> their texture, shared by all the models that use them
+function board(THREE, signs) {
+  if (boards.has(signs)) return boards.get(signs);
   const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 128 * Object.keys(signs).length }), g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
   Object.entries(signs).forEach(([text, colour], i) => { g.font = `700 ${text.length > 10 ? 84 : 112}px Inter, Arial, sans-serif`; g.fillStyle = colour; g.fillText(text, 512, i * 128 + 66); });
   const lettering = new THREE.CanvasTexture(c); lettering.colorSpace = THREE.SRGBColorSpace;
+  lettering.userData.shared = true; boards.set(signs, lettering); return lettering;
+}
+function materials(THREE, signs) {
+  const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, ...o });
+  const lettering = board(THREE, signs);
   const m = {
     white: M('#f5f3ee'), cream: M('#ece4d3'), pearl: M('#dcdfe0'), grey: M('#a9adb0'), slate: M('#5a6067'), dark: M('#2f3237'), roof: M('#cdc6b9'), glass: M('#567180'), blue: M('#3f7196'), window: M('#5c7280'),
     brown: M('#6a4a38'), granite: M('#8c7a6b'), graniteDark: M('#6b5c50'), gold: M('#c39a4a'), timber: M('#a8773f'), eave: M('#b9d3a6'), green: M('#5f8a3e'), leaf: M('#76b900'), rail: M('#b4c5c9'),

@@ -31,12 +31,16 @@ export class Batch {
     this.add(mat, new T.ShapeGeometry(s, 8), new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, y, 0));
   }
   build() {
-    const T = this.T, grp = new T.Group(); grp.name = this.name;
+    const T = this.T, Attribute = Object.getPrototypeOf(T.Float32BufferAttribute), grp = new T.Group(); // the cut-down three.js does not export BufferAttribute itself
+    grp.name = this.name;
     for (const [k, g] of Object.entries(this.d)) {
       const b = new T.BufferGeometry();
-      b.setAttribute('position', new T.Float32BufferAttribute(g.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(g.n, 3));
+      b.setAttribute('position', new T.Float32BufferAttribute(g.p, 3)); b.setAttribute('normal', new Attribute(Int8Array.from(g.n, v => Math.round(v * 127)), 3, true));
       if (this.m[k].map) b.setAttribute('uv', new T.Float32BufferAttribute(g.u, 2));
-      b.setIndex(g.i); const mesh = new T.Mesh(b, this.m[k]); mesh.name = `${this.name}_${k}`;
+      b.setIndex(g.i); b.computeBoundingSphere(); this.d[k] = null;
+      // The graphics card has its own copy once a mesh is drawn, so the one in main memory can go.
+      for (const a of [...Object.values(b.attributes), b.index]) a.onUpload(function () { this.array = new this.array.constructor(0); });
+      const mesh = new T.Mesh(b, this.m[k]); mesh.name = `${this.name}_${k}`;
       mesh.castShadow = !['clear', 'sign', 'clubSign', 'lawn', 'soil', 'asphalt', 'drive', 'mark'].includes(k); mesh.receiveShadow = true; grp.add(mesh);
     }
     return grp;

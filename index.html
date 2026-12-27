@@ -543,7 +543,7 @@ map.once('load', async () => {
     const { ModelLayer } = await import('./models/layer.js');
     for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
       ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, KOKAPET].map(m => [`model-${m.id}`, m])]) {
-      const layer = new ModelLayer(name, model, { shadowSize: (small.matches ? 2048 : 4096) / (model.coarse ? 2 : 1) });
+      const layer = new ModelLayer(name, model, { shadowSize: (small.matches ? 2048 : 4096) / (model.coarse ? 2 : 1), shadowsPerFrame: small.matches ? 2 : Infinity });
       if (future && model.states.includes('done')) layer.state = 'done';
       map.addLayer(layer); detailed.set(model.id, layer);
       const hidden = ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]];
@@ -625,6 +625,7 @@ const hitLayers = ['3d-building', '3d-building_part'];
 const clearMarks = () => { for (const layer of detailed.values()) layer.highlight(null); $('cState').hidden = true; };
 function unpick() {
   if (!picked) return;
+  for (const layer of detailed.values()) layer.select(false);
   stopSpin(); stopDay();
   map.setFeatureState(sel, { sel: false }); sel = picked = null;
   card.hidden = true; document.body.classList.remove('picked'); map.easeTo({ padding: room(), duration: 300 });
@@ -637,7 +638,7 @@ map.on('click', e => {
   const { f, hit, layer } = buildingAt(e.point);
   if (hit) return pickModel(layer, hit);
   if (!f) return unpick();
-  clearMarks();
+  clearMarks(); for (const layer of detailed.values()) layer.select(false);
   stopSpin(); stopDay(); hideSun();
   if (sel) map.setFeatureState(sel, { sel: false });
   sel = { source: 'b', sourceLayer: f.sourceLayer, id: f.id };
@@ -699,7 +700,7 @@ function describeModel(layer, hit) {
 function pickModel(layer, hit) {
   const { model } = layer, d = describeModel(layer, hit);
   const again = picked?.id === d.id; // another part of the same building: the sunlight stays as it is
-  clearMarks(); showCard(d.name, d.rows, d.overture); layer.highlight(d.mark || null);
+  clearMarks(); showCard(d.name, d.rows, d.overture); layer.highlight(d.mark || null); for (const l of detailed.values()) l.select(l === layer);
   $('cState').hidden = model.states.length < 2; showState(layer);
   if (again) { Object.assign(picked, { hit, walls: d.walls }); if (scene) showFlat(); return; }
   stopSpin(); stopDay(); hideSun();
