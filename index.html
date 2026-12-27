@@ -177,6 +177,7 @@ import JASMINE from './models/jasmine.js';
 import GOOGLE, { HEIGHT as GOOGLE_HEIGHT } from './models/google.js';
 import DESTINO from './models/destino.js';
 import { NORTH, MIDDLE, SOUTH, EAST, VYOMA_SITE, ROADS, PLACES } from './models/findist.js';
+import { OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, MORE_PLACES } from './models/findist2.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load');
@@ -242,6 +243,8 @@ const road = (id, classes, color, w) => ({
 
 const style = {
   version: 8,
+  // Seen when the camera tilts up towards the horizon; the ground fades into it.
+  sky: { 'sky-color': '#8cc9ec', 'horizon-color': '#eaf4fa', 'fog-color': '#e6eef0', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75, 'atmosphere-blend': 0 },
   glyphs: 'glyph://{fontstack}/{range}',
   sources: {
     b: { type: 'vector', url: src('buildings'), promoteId: { building: 'id', building_part: 'id' },
@@ -293,7 +296,7 @@ const map = new maplibregl.Map({
   // Phone screens can be 3x or denser; drawing at 2x keeps the map smooth.
   pixelRatio: small.matches ? Math.min(devicePixelRatio, 2) : undefined,
   container: 'map', style, center: [78.3415, 17.4155], zoom: 15.3, pitch: 60, bearing: 30,
-  maxBounds: [[78.30, 17.37], [78.44, 17.50]], minZoom: 12, maxPitch: 75, attributionControl: false,
+  maxBounds: [[78.30, 17.37], [78.44, 17.50]], minZoom: 12, maxPitch: 85, attributionControl: false,
   canvasContextAttributes: { antialias: true }
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
@@ -335,10 +338,10 @@ go.addEventListener('click', e => {
   map.flyTo({ center, zoom, bearing, pitch: is3d ? 60 : 0, duration: 2200, essential: true });
 });
 
-const goFd = document.getElementById('goFd');
-goFd.insertAdjacentHTML('beforeend', PLACES.map((p, i) => `<option value="${i}">${p[0]}</option>`).join(''));
+const goFd = document.getElementById('goFd'), district = [...PLACES, ...MORE_PLACES].sort((a, b) => a[0].localeCompare(b[0]));
+goFd.insertAdjacentHTML('beforeend', district.map((p, i) => `<option value="${i}">${p[0]}</option>`).join(''));
 goFd.addEventListener('change', () => {
-  const [, of, model, zoom, bearing] = PLACES[goFd.value] ?? [], layer = detailed.get(model?.id); goFd.value = ''; if (!layer) return;
+  const [, of, model, zoom, bearing] = district[goFd.value] ?? [], layer = detailed.get(model?.id); goFd.value = ''; if (!layer) return;
   stopSpin(); pickModel(layer, { part: { of } });
   map.flyTo({ center: picked.at, zoom: zoom - (small.matches ? 0.9 : 0), bearing, pitch: is3d ? 60 : 0, duration: 2200, essential: true });
 });
@@ -348,7 +351,8 @@ const detailed = new Map(); // building id -> its ModelLayer
 map.once('load', async () => {
   try {
     const { ModelLayer } = await import('./models/layer.js');
-    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE]]) {
+    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
+      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE].map(m => [`model-${m.id}`, m])]) {
       const layer = new ModelLayer(name, model, { shadowSize: (small.matches ? 2048 : 4096) / (model.coarse ? 2 : 1) });
       map.addLayer(layer); detailed.set(model.id, layer);
       const hidden = ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]];
@@ -656,13 +660,15 @@ map.on('mousemove', e => {
 
 // Header stats from what is in view.
 function stats() {
-  const fs = map.queryRenderedFeatures({ layers: hitLayers });
+  // Only the ground can be searched, so start just below the horizon (the camera stands 1.5 screen heights from the centre).
+  const { clientWidth: w, clientHeight: h } = map.getCanvas(), horizon = Math.max(0, h * (0.51 - 1.5 * Math.tan((90 - map.getPitch()) * Math.PI / 180)));
+  const fs = map.queryRenderedFeatures([[0, horizon], [w, h]], { layers: hitLayers });
   const seen = new Set(); let tall = 0, known = 0;
   for (const f of fs) {
     if (seen.has(f.id)) continue; seen.add(f.id);
-    const h = f.properties.height;
-    if (h != null || f.properties.num_floors != null) known++;
-    if (h != null) tall = Math.max(tall, +h);
+    const { height, num_floors: floors } = f.properties;
+    if (height != null || floors != null) known++;
+    if (height != null) tall = Math.max(tall, +height);
   }
   document.getElementById('sCount').textContent = seen.size ? fmt(seen.size) : '–';
   document.getElementById('sTall').textContent = tall ? `${Math.round(tall)} m` : '–';

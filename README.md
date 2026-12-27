@@ -43,12 +43,15 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
 - `models/destino.js` is Sunshine Destino with the buildings that shade it: DSR Skymarq, DSR The Twins, Candeur Skyline, Lansum Etania,
   Yashoda Hospitals, Navanaami Eon and The Future Kid's School. Click a flat for the hours of direct sun on each of its open sides. The switch
   shows December 2026 or all towers finished. Sunshine Destino follows the builder's site plan; the towers follow their layout plans and published
-  heights. Floors built so far on Candeur Skyline and the size of the hospital are guesses, marked `GUESS` in the file. The two planned towers of
-  Nova by Raghava, about 350 m west, are not included.
+  heights. Floors built so far on Candeur Skyline and the size of the hospital are guesses, marked `GUESS` in the file.
 - `models/findist.js` holds the Financial District in six models: Raghava Cinq, Jayabheri Orange County, Amazon, Hitachi Vantara and Hyatt (north);
   Nvidia, Rajapushpa Eterna and Lumbini Elysee (middle); ASBL Loft, ASBL Broadway, ASBL Spectra and Songs of the Sun (south); My Home Vyoma; Amaris, Western Marina and Keystone International School (east); and Myscape Road with Yoo Hyderabad. Footprints are measured on satellite
   images and mapped outlines, looks are by eye from photos and renders. Published heights are used for Cinq, Loft, Broadway, Amaris, Western Marina, My Home Vyoma, Yoo and Amazon; the other heights and
   the floors built so far on Cinq, Broadway and Songs of the Sun are marked `GUESS`. Western Marina's floors so far come from the builder's December 2026
   photos. Change `NOW` as they rise. `PLACES` fills the "Financial District buildings" menu.
+- `models/findist2.js` adds seven more models in the same way: Virtusa, Honeywell and Sattva Knowledge Capital (offices); Prestige High Fields; Myscape
+  Isle of Sky, Otomo, Terraza, Weave and Loft (Myscape Road); Vensa One, Myscape Two One Two and Kalyani Trident (centre); Pacifica Hillcrest and
+  Myscape Palma (hillside); Western Springs; and Nova by Raghava. Only Vensa One, Two One Two and Nova have published heights; the rest are estimated
+  from their floors. The position of Two One Two on its plot, and which Western Springs towers are still bare, are guesses.
 - `models/kit.js` has the geometry helpers they share.
 - `lib/three.js` is three.js 0.187.0, cut down to the parts used and minified with esbuild.

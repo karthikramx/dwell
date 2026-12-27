@@ -11,7 +11,7 @@ const NOW = { cinq: 22, // GUESS: tower 2 had 9 floors in April 2026, at about t
   broadway: 4 }; // GUESS: the builder's October 2026 video shows about three floors above ground
 
 // Every building is a list of blocks { of, at, turn, r: [x0, z0, x1, z1], h }, with r measured from `at` before turning.
-const mid = (w, d) => [-w / 2, -d / 2, w / 2, d / 2];
+export const mid = (w, d) => [-w / 2, -d / 2, w / 2, d / 2];
 const LUMBINI = { at: [-110, 126], turn: 29.8, h: 52 }; // GUESS height: ground + 15 floors
 const lumbini = [ // west bar, north and south arms, low club between them
   { at: [-124.1, 114.6], r: mid(17, 75) }, { at: [-83.6, 104], r: mid(37, 18.5) }, { at: [-114, 157.2], r: mid(38, 18.5) },
@@ -126,19 +126,19 @@ const LAND = { // plots
 };
 
 // ---- drawing ----
-const SIGNS = ['HITACHI', 'NVIDIA', 'amazon', 'HYATT', 'LUMBINI ELYSEE', 'RAJAPUSHPA ETERNA', 'ASBL', 'CINQ', 'YOO', 'AMARIS', 'WESTERN MARINA', 'KEYSTONE', 'BROADWAY', 'SONGS OF THE SUN', 'MY HOME VYOMA'];
-function materials(THREE) {
+const SIGNS = { HITACHI: '#c8102e', NVIDIA: '#76b900', amazon: '#ffffff', HYATT: '#1c2b4a', 'LUMBINI ELYSEE': '#6d5a35', 'RAJAPUSHPA ETERNA': '#5b3a27', ASBL: '#20242a', CINQ: '#8a6a24', YOO: '#d7332b', AMARIS: '#f3e6cf', 'WESTERN MARINA': '#1f5c56', KEYSTONE: '#b5432f', BROADWAY: '#8a6a24', 'SONGS OF THE SUN': '#f6e3c8', 'MY HOME VYOMA': '#1d3f74' }; // lettering and its colour
+function materials(THREE, signs) {
   const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, ...o });
-  const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 128 * SIGNS.length }), g = c.getContext('2d');
+  const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 128 * Object.keys(signs).length }), g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  SIGNS.forEach((text, i) => { g.font = `700 ${text.length > 10 ? 84 : 112}px Inter, Arial, sans-serif`; g.fillStyle = ['#c8102e', '#76b900', '#ffffff', '#1c2b4a', '#6d5a35', '#5b3a27', '#20242a', '#8a6a24', '#d7332b', '#f3e6cf', '#1f5c56', '#b5432f', '#8a6a24', '#f6e3c8', '#1d3f74'][i]; g.fillText(text, 512, i * 128 + 66); });
-  const signs = new THREE.CanvasTexture(c); signs.colorSpace = THREE.SRGBColorSpace;
+  Object.entries(signs).forEach(([text, colour], i) => { g.font = `700 ${text.length > 10 ? 84 : 112}px Inter, Arial, sans-serif`; g.fillStyle = colour; g.fillText(text, 512, i * 128 + 66); });
+  const lettering = new THREE.CanvasTexture(c); lettering.colorSpace = THREE.SRGBColorSpace;
   const m = {
     white: M('#f5f3ee'), cream: M('#ece4d3'), pearl: M('#dcdfe0'), grey: M('#a9adb0'), slate: M('#5a6067'), dark: M('#2f3237'), roof: M('#cdc6b9'), glass: M('#567180'), blue: M('#3f7196'), window: M('#5c7280'),
     brown: M('#6a4a38'), granite: M('#8c7a6b'), graniteDark: M('#6b5c50'), gold: M('#c39a4a'), timber: M('#a8773f'), eave: M('#b9d3a6'), green: M('#5f8a3e'), leaf: M('#76b900'), rail: M('#b4c5c9'),
-    raw: M('#b9b5ac'), rawDark: M('#6b6967'), net: M('#2f8f6c'), crane: M('#e8b01f'), pad: M('#4a9a94'), pool: M('#58b4cf'), clay: M('#b0543f'), marble: M('#33463d'), lamp: M('#7d8288'), kerbDark: M('#26282b'), screen: M('#d9b23a'), bus: M('#f0b81c'), sand: M('#cdb191'), terracotta: M('#a9583c'), azure: M('#33588f'),
+    raw: M('#b9b5ac'), rawDark: M('#6b6967'), net: M('#2f8f6c'), crane: M('#e8b01f'), pad: M('#4a9a94'), pool: M('#58b4cf'), clay: M('#b0543f'), marble: M('#33463d'), lamp: M('#7d8288'), kerbDark: M('#26282b'), screen: M('#d9b23a'), bus: M('#f0b81c'), sand: M('#cdb191'), terracotta: M('#a9583c'), azure: M('#33588f'), bronze: M('#8a6748'), tan: M('#d3bd98'), teal: M('#2f6472'),
     soil: M('#b79f7d'), lawn: M('#86a85c'), paver: M('#cbbfae'), drive: M('#5d6166'), mark: M('#f4f2ec'), leafA: M('#4f7f35', { flatShading: true }), leafB: M('#6b9440', { flatShading: true }), trunk: M('#6d5644'),
-    sign: M('#ffffff', { map: signs, transparent: true, alphaTest: 0.4 }),
+    sign: M('#ffffff', { map: lettering, transparent: true, alphaTest: 0.4 }),
   };
   for (const k in m) m[k].name = k;
   return m;
@@ -146,7 +146,7 @@ function materials(THREE) {
 const alongOf = ([x0, z0, x1, z1], side) => side[0] === 'x' ? z1 - z0 : x1 - x0;
 
 // A block with a glazed core, wall-coloured floors and piers. `piers` is their spacing; `out` how far floors stick out.
-function facade(b, r, h, floors, { y0 = 0, wall = 'white', glass = 'window', sill = 0.35, piers = 5, pier = 1.5, out = 0.15, roof = 'roof', sides = SIDES } = {}) {
+export function facade(b, r, h, floors, { y0 = 0, wall = 'white', glass = 'window', sill = 0.35, piers = 5, pier = 1.5, out = 0.15, roof = 'roof', sides = SIDES } = {}) {
   const step = (h - y0) / floors;
   b.box(glass, r[0] + 0.3, r[2] - 0.3, y0, h - 0.2, r[1] + 0.3, r[3] - 0.3);
   slabs(b, wall, r, 1, floors, y0, step, step * sill, flush(out));
@@ -154,15 +154,15 @@ function facade(b, r, h, floors, { y0 = 0, wall = 'white', glass = 'window', sil
   b.box(wall, r[0] - out, r[2] + out, h, h + 1, r[1] - out, r[3] + out); b.box(roof, r[0] + 0.5, r[2] - 0.5, h + 1, h + 1.05, r[1] + 0.5, r[3] - 0.5, false);
 }
 // Balconies on one side, from `a` to `b2` along it (0 to 1)
-function balconies(b, r, side, a, b2, h, floors, { y0 = 0, out = 1.6, slab = 'white', rail = 'rail', skip } = {}) {
+export function balconies(b, r, side, a, b2, h, floors, { y0 = 0, out = 1.6, slab = 'white', rail = 'rail', skip } = {}) {
   const step = (h - y0) / floors;
   for (let i = 1; i < floors; i++) { if (skip?.(i)) continue; const y = y0 + i * step; b.against(slab, r, side, a, b2, 0, out, y - 0.3, y); b.against(rail, r, side, a, b2, out - 0.1, out, y, y + 1.05); }
 }
 // Lettering on a side: `y` is its middle, `size` the height of the strip of the texture it uses
-function sign(b, text, [x0, z0, x1, z1], [axis, s], y, size, along = 0.5, d = 0.6) {
-  const k = SIGNS.indexOf(text), n = axis === 'x' ? [s, 0] : [0, s], right = [n[1], -n[0]], w = size * 4;
+export function sign(b, text, [x0, z0, x1, z1], [axis, s], y, size, along = 0.5, d = 0.6) {
+  const k = b.signs.indexOf(text), count = b.signs.length, n = axis === 'x' ? [s, 0] : [0, s], right = [n[1], -n[0]], w = size * 4;
   const c = axis === 'x' ? [(s > 0 ? x1 : x0) + s * d, z0 + (z1 - z0) * along] : [x0 + (x1 - x0) * along, (s > 0 ? z1 : z0) + s * d], P = (u, v) => [c[0] + right[0] * u * w, y + v * size / 2, c[1] + right[1] * u * w];
-  b.quad('sign', P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), [n[0], 0, n[1]], [0, 1 - (k + 1) / SIGNS.length, 1, 1 - k / SIGNS.length]);
+  b.quad('sign', P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), [n[0], 0, n[1]], [0, 1 - (k + 1) / count, 1, 1 - k / count]);
 }
 // An upright slab across z0 to z1 whose top slopes from ya at x0 to yb at x1
 function wedge(b, mat, x0, x1, z0, z1, ya, yb) {
@@ -170,9 +170,9 @@ function wedge(b, mat, x0, x1, z0, z1, ya, yb) {
   b.quad(mat, [x1, 0, z1], [x1, 0, z0], [x1, yb, z0], [x1, yb, z1], [1, 0, 0]); b.quad(mat, [x0, 0, z0], [x0, 0, z1], [x0, ya, z1], [x0, ya, z0], [-1, 0, 0]);
   const l = Math.hypot(x1 - x0, yb - ya); b.quad(mat, [x0, ya, z1], [x1, yb, z1], [x1, yb, z0], [x0, ya, z0], [(ya - yb) / l, (x1 - x0) / l, 0]);
 }
-const circle = ([x, z], rx, n = 28, rz = rx, turn = 0) => Array.from({ length: n }, (_, i) => turned({ at: [x, z], turn })(rx * Math.cos(i / n * 2 * Math.PI), rz * Math.sin(i / n * 2 * Math.PI)));
-const pool = (b, place, w, d) => { b.at(place); b.box('paver', -w / 2 - 2, w / 2 + 2, 0, 0.35, -d / 2 - 2, d / 2 + 2); b.box('pool', -w / 2, w / 2, 0.3, 0.42, -d / 2, d / 2); };
-function edgeTrees(ring, gap, h, r, skip = () => false) {
+export const circle = ([x, z], rx, n = 28, rz = rx, turn = 0) => Array.from({ length: n }, (_, i) => turned({ at: [x, z], turn })(rx * Math.cos(i / n * 2 * Math.PI), rz * Math.sin(i / n * 2 * Math.PI)));
+export const pool = (b, place, w, d) => { b.at(place); b.box('paver', -w / 2 - 2, w / 2 + 2, 0, 0.35, -d / 2 - 2, d / 2 + 2); b.box('pool', -w / 2, w / 2, 0.3, 0.42, -d / 2, d / 2); };
+export function edgeTrees(ring, gap, h, r, skip = () => false) {
   const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length, cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
   return ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length], n = Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / gap);
     return Array.from({ length: n }, (_, k) => { const t = (k + 0.5) / n, x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, d = Math.hypot(cx - x, cz - z); return [x + (cx - x) / d * 2.5, z + (cz - z) / d * 2.5, h * (0.8 + r() * 0.4)]; }); }).filter(p => !skip(p));
@@ -580,7 +580,7 @@ function buildRoad(b, r) {
 }
 
 // ---- cards ----
-const status = (s, text) => ['Status', s === 'now' ? text : 'As designed, when finished'];
+export const status = (s, text) => ['Status', s === 'now' ? text : 'As designed, when finished'];
 const CARDS = {
   lumbini: { name: 'Lumbini Elysee', rows: () => [['Height', LUMBINI.h, 1], ['Floors', 'Ground + 15'], ['Status', 'Complete'], ['Type', 'apartments']] },
   eterna: { name: 'Rajapushpa Eterna', rows: () => [['Height', ETERNA_H, 1], ['Floors', 'Stilt + 14'], ['Blocks', 'Elan, Tiara and Panache'], ['Homes', '290'], ['Type', 'apartments']] },
@@ -604,19 +604,19 @@ const CARDS = {
   keystone: { name: 'Keystone International School', rows: () => [['Height', KEYSTONE_H, 1], ['Floors', 'about 4'], ['Grounds', 'running track, field and courts'], ['Type', 'school']] },
   myscape: { name: 'Myscape Road', rows: () => [['Length shown', `${(roadBits.reduce((s, k) => s + k.l, 0) / 1000).toFixed(1)} km`], ['Carriageways', '2, with a kerb between them'], ['Runs from', 'ISB Road side to PNP Towers Road'], ['Type', 'road']], sunless: true },
 };
-const spell = (key, part) => !part ? '' : /^Tower/.test(part) ? `, ${part}` : ['loft', 'amaris', 'broadway'].includes(key) ? `, Tower ${part}` : `, ${part} ${key === 'joc' ? 'block' : 'tower'}`;
+const spell = (key, part) => !part ? '' : /^(Tower|Block)/.test(part) ? `, ${part}` : ['loft', 'amaris', 'broadway'].includes(key) ? `, Tower ${part}` : `, ${part} ${key === 'joc' ? 'block' : 'tower'}`;
 
-function make(id, { centre, reach, states = ['now'], stateNames, replaces = '', blocks, draw }) {
+export function make(id, { centre, reach, states = ['now'], stateNames, replaces = '', blocks, draw, cards = CARDS, signs = SIGNS }) {
   const made = {};
   const parts = state => made[state] ??= blocks(state).map(({ of, at, turn, r, h }) => ({ of, ring: corners(r).map(p => turned({ at, turn })(...p)), h, base: 0, turn }));
   return {
     id, site: SITE, centre, reach, states, stateNames, parts, coarse: true, replaces: replaces.split(' ').filter(Boolean),
     build(THREE, state) {
-      const mats = materials(THREE), b = new Placed(THREE, mats, `${id}_${state}`).at(), spots = draw(b, state === 'done', rng(11));
+      const mats = materials(THREE, signs), b = Object.assign(new Placed(THREE, mats, `${id}_${state}`).at(), { signs: Object.keys(signs) }), spots = draw(b, state === 'done', rng(11));
       trees(b.at(), spots); return { group: b.build(), materials: mats };
     },
     describe(state, part) { // `part` needs only `of`: a building, or one tower of it
-      const of = part?.of ?? parts(state)[0].of, [key, tower] = of.split('-', 1).concat(of.includes('-') ? of.slice(of.indexOf('-') + 1) : []), card = CARDS[key];
+      const of = part?.of ?? parts(state)[0].of, [key, tower] = of.split('-', 1).concat(of.includes('-') ? of.slice(of.indexOf('-') + 1) : []), card = cards[key];
       const own = parts(state).filter(p => p.of === of || p.of.startsWith(of + '-')), all = own.flatMap(p => p.ring), middle = k => (Math.min(...all.map(p => p[k])) + Math.max(...all.map(p => p[k]))) / 2;
       return { of, name: card.name + spell(key, tower), rows: card.rows(state, tower), at: [middle(0), middle(1)], bearing: own[0].turn, sunless: card.sunless };
     },
