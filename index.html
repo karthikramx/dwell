@@ -178,6 +178,7 @@ import GOOGLE, { HEIGHT as GOOGLE_HEIGHT } from './models/google.js';
 import DESTINO from './models/destino.js';
 import { NORTH, MIDDLE, SOUTH, EAST, VYOMA_SITE, ROADS, PLACES } from './models/findist.js';
 import { OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, MORE_PLACES } from './models/findist2.js';
+import { THIRD_SET, THIRD_PLACES } from './models/findist3.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load');
@@ -338,7 +339,7 @@ go.addEventListener('click', e => {
   map.flyTo({ center, zoom, bearing, pitch: is3d ? 60 : 0, duration: 2200, essential: true });
 });
 
-const goFd = document.getElementById('goFd'), district = [...PLACES, ...MORE_PLACES].sort((a, b) => a[0].localeCompare(b[0]));
+const goFd = document.getElementById('goFd'), district = [...PLACES, ...MORE_PLACES, ...THIRD_PLACES].sort((a, b) => a[0].localeCompare(b[0]));
 goFd.insertAdjacentHTML('beforeend', district.map((p, i) => `<option value="${i}">${p[0]}</option>`).join(''));
 goFd.addEventListener('change', () => {
   const [, of, model, zoom, bearing] = district[goFd.value] ?? [], layer = detailed.get(model?.id); goFd.value = ''; if (!layer) return;
@@ -352,7 +353,7 @@ map.once('load', async () => {
   try {
     const { ModelLayer } = await import('./models/layer.js');
     for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
-      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE].map(m => [`model-${m.id}`, m])]) {
+      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET].map(m => [`model-${m.id}`, m])]) {
       const layer = new ModelLayer(name, model, { shadowSize: (small.matches ? 2048 : 4096) / (model.coarse ? 2 : 1) });
       map.addLayer(layer); detailed.set(model.id, layer);
       const hidden = ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]];
