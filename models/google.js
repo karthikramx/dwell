@@ -2,7 +2,7 @@
 // 'now' (under construction, about half built) and 'done' (as designed).
 // Shapes follow the architect's published renders and physical models, and construction photos. Sizes are estimates:
 // the plan is fitted inside the mapped OpenStreetMap outline, which follows the ring road round the building.
-import { Batch, rng } from './kit.js';
+import { leafDetail, Batch, rng } from './kit.js';
 
 // Local axes in metres: +X (the long axis) points to bearing 214, +Z to bearing 304.
 const SITE = { lat: 17.4174, lon: 78.34365, bearingX: 214, bearingZ: 304 };
@@ -89,7 +89,7 @@ function trees(b, r, spots) {
   const T = b.T;
   for (const [x, z, h, y = 0] of spots) {
     b.add('trunk', new T.CylinderGeometry(0.15, 0.25, h * 0.5, 5), new T.Matrix4().makeTranslation(x, y + h * 0.25, z));
-    for (let i = 0; i < 3; i++) b.add(r() < 0.5 ? 'leafA' : 'leafB', new T.IcosahedronGeometry(h * (0.2 + r() * 0.1), 1).scale(1, 0.8, 1),
+    for (let i = 0; i < 3; i++) b.add(r() < 0.5 ? 'leafA' : 'leafB', new T.IcosahedronGeometry(h * (0.2 + r() * 0.1), leafDetail()).scale(1, 0.8, 1),
       new T.Matrix4().makeTranslation(x + (r() - 0.5) * h * 0.3, y + h * (0.55 + i * 0.13), z + (r() - 0.5) * h * 0.3));
   }
 }

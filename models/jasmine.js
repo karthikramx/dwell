@@ -4,7 +4,7 @@
 // Local axes, in metres: +X points to bearing 209.6 (SSW), +Z to bearing 299.6 (WNW, the main road), +Y is up.
 // Plan positions were read off the published layout plan, as pixels of a 1211 px wide copy (0.25 m per pixel).
 
-import { Batch, rng } from './kit.js';
+import { leafDetail, Batch, rng } from './kit.js';
 
 export const SITE = { lat: 17.41391, lon: 78.34428, bearingX: 209.6, bearingZ: 299.6, levels: 15, floorHeight: 3.1 };
 
@@ -331,7 +331,7 @@ function buildSite(THREE, mats, roads) {
     b.add('trunk', new THREE.CylinderGeometry(0.12, 0.2, h * 0.5, 5), new THREE.Matrix4().makeTranslation(x, h * 0.25, z));
     const m = leaves[Math.floor(r() * 3)];
     for (let i = 0; i < 3; i++) {
-      const s = h * (0.2 + r() * 0.1), g = new THREE.IcosahedronGeometry(s, 1); g.scale(1, 0.8, 1); g.rotateY(r() * 6);
+      const s = h * (0.2 + r() * 0.1), g = new THREE.IcosahedronGeometry(s, leafDetail()); g.scale(1, 0.8, 1); g.rotateY(r() * 6);
       b.add(m, g, new THREE.Matrix4().makeTranslation(x + (r() - 0.5) * h * 0.3, h * (0.55 + i * 0.13), z + (r() - 0.5) * h * 0.3));
     }
   };
