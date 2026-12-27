@@ -92,7 +92,9 @@ function readTile(data, tx, ty, size, frame, radius, overrides) {
   return out;
 }
 
-export const SIDES = ['Roof', 'North', 'East', 'South', 'West'];
+const COMPASS = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];
+// Names of the roof and four sides. `axis` is the bearing in degrees of the first side, for buildings at an angle to north.
+export const sideNames = (axis = 0) => ['Roof', ...[0, 90, 180, 270].map(d => COMPASS[Math.round((((axis + d) % 360) + 360) % 360 / 45) % 8])];
 
 const within = (ring, x, y) => ring.reduce((odd, a, i) => {
   const b = ring[(i + 1) % ring.length];
@@ -100,7 +102,8 @@ const within = (ring, x, y) => ring.reduce((odd, a, i) => {
 }, false);
 
 // Split the building's walls and roof into about `count` patches. Roof under a part that stands on it is left out.
-export function makePatches(parts, count) {
+export function makePatches(parts, count, axis = 0) {
+  const ca = Math.cos(axis * rad), sa = Math.sin(axis * rad);
   const solids = parts.flatMap(b => {
     // Vector tiles list each outer ring followed by its holes, which wind the other way.
     const polys = []; let outer = 0;
@@ -123,11 +126,14 @@ export function makePatches(parts, count) {
       const b = ring[(j + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
       if (a[2] || len < 0.05 || h <= base) return;
       const nx = dy / len * outer, ny = -dx / len * outer;
-      const side = Math.abs(ny) >= Math.abs(nx) ? (ny > 0 ? 1 : 3) : (nx > 0 ? 2 : 4);
+      const along = nx * sa + ny * ca, across = nx * ca - ny * sa; // against the bearing of the first side
+      const side = Math.abs(along) >= Math.abs(across) ? (along > 0 ? 1 : 3) : (across > 0 ? 2 : 4);
       const cols = Math.ceil(len / step), rows = Math.ceil((h - base) / step);
       for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
         const u0 = c / cols, u1 = (c + 1) / cols, z0 = base + (h - base) * r / rows, z1 = base + (h - base) * (r + 1) / rows;
         const X = u => a[0] + dx * u + nx * OUT, Y = u => a[1] + dy * u + ny * OUT, m = (u0 + u1) / 2;
+        // Leave out a wall that stands against another part of the same building.
+        if (solids.length > 1 && solids.some(o => o.base <= (z0 + z1) / 2 && o.h > (z0 + z1) / 2 && within(o.rings[0], X(m), Y(m)))) continue;
         patches.push({ x: X(m), y: Y(m), z: (z0 + z1) / 2, nx, ny, nz: 0, side, area: len / cols * (z1 - z0),
           tri: [X(u0), Y(u0), z0, X(u1), Y(u1), z0, X(u1), Y(u1), z1, X(u0), Y(u0), z0, X(u1), Y(u1), z1, X(u0), Y(u0), z1] });
       }
@@ -193,7 +199,7 @@ export function shade(patches, own, others, sun) {
 
 // Share of the sun-facing surface that is lit, and lit area per side.
 export function summarise(patches, state) {
-  let lit = 0, shaded = 0; const sides = SIDES.map(() => 0);
+  let lit = 0, shaded = 0; const sides = [0, 0, 0, 0, 0];
   patches.forEach((p, i) => {
     if (state[i] === LIT) { lit += p.area; sides[p.side] += p.area; } else if (state[i] === SHADED) shaded += p.area;
   });
