@@ -151,6 +151,11 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 #scale .maplibregl-ctrl{margin:0;float:none}
 #scale .maplibregl-ctrl-scale{background:none;color:var(--mute);border:1px solid var(--mute);border-top:0;font:11px/10px Geist,system-ui,sans-serif;height:12px;padding:0 5px;text-align:center}
 
+/* Phones only: a nudge towards a bigger screen. Above the loading screen, so it is seen even if the phone gives up. */
+#pocket{position:absolute;z-index:7;top:calc(108px + env(safe-area-inset-top));left:var(--gap);right:var(--gap);max-width:400px;padding:16px}
+#pocket p{color:var(--mute);margin:6px 0 14px}
+#pocket div{display:flex;flex-wrap:wrap;gap:8px}#pocket button{height:44px}
+
 /* While the city downloads */
 #load{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,64px);transition:opacity .7s ease,visibility .7s}
 #load.done{opacity:0;visibility:hidden;pointer-events:none}
@@ -182,6 +187,7 @@ footer .links,footer .wide,#scale{display:none}
 }
 @media(max-height:500px) and (min-width:560px){
 #go{display:none}.find{flex:none;width:320px}#cam{flex-direction:row}#toast{bottom:74px}
+#pocket{top:62px}
 .card{inset:0 0 0 auto;height:auto;width:330px;border-width:0 0 0 1px;border-radius:0;z-index:5}
 .picked #share{display:none}.picked #toast{bottom:12px;left:calc(50% - 165px)}
 }
@@ -270,6 +276,11 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
       </div>
     </div>
   </section>
+  <aside id="pocket" class="float" aria-label="Best on a PC" hidden>
+    <h2>This city won't fit in your pocket</h2>
+    <p>Phone browsers can't handle the awesomeness of this app yet. Open it on a PC for all the towers, sun and shadows.</p>
+    <div><button id="pocketSend" class="main">Send the link to my PC</button><button id="pocketStay">Risk it here</button></div>
+  </aside>
   <div id="load"><strong>Hyderabad's tech belt, in 3D</strong><p>HITEC City, Madhapur, Kondapur, Gachibowli and the Financial District</p><div id="bar"><i></i></div><span id="loadMsg" class="quiet" role="status">Loading the city</span></div>
 </main>
 <footer>
@@ -518,13 +529,20 @@ function openShared() {
   pickModel(layer, of ? { part: { of } } : null);
   if (camera) map.jumpTo({ ...camera, padding: room() });
 }
-document.getElementById('share').addEventListener('click', async () => {
+async function share() {
   const c = map.getCenter(), n = (v, d) => +v.toFixed(d);
   const hash = `at=${[n(c.lng, 5), n(c.lat, 5), n(map.getZoom(), 2), n(map.getBearing(), 1), n(map.getPitch(), 1)]}${picked?.layer ? `&b=${picked.id}` : ''}${future ? '&when=future' : ''}`;
   const url = `${location.origin}${location.pathname}#${hash}`;
   if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ title: document.title, url }).catch(() => {});
   try { await navigator.clipboard.writeText(url); toast('Link to this view copied'); } catch { history.replaceState(null, '', url); toast('Copy the link from the address bar'); }
-});
+}
+document.getElementById('share').addEventListener('click', share);
+// Phones get a note that this runs best on a PC, once a visit.
+const pocket = document.getElementById('pocket'), seen = { get: () => { try { return sessionStorage.pocket; } catch { return null; } }, set: () => { try { sessionStorage.pocket = 1; } catch {} } };
+const closePocket = () => { pocket.hidden = true; seen.set(); };
+if (small.matches && matchMedia('(pointer:coarse)').matches && !seen.get()) pocket.hidden = false;
+document.getElementById('pocketStay').addEventListener('click', closePocket);
+document.getElementById('pocketSend').addEventListener('click', () => { closePocket(); share(); });
 // Once the city is on screen: settle in from a little higher up, then say what to do.
 function arrive() {
   if (!camera && !picked && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
