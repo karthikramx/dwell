@@ -2,7 +2,7 @@
 // 'now' (December 2026) and 'done' (when the towers going up around it are finished).
 // Sunshine Destino follows the builder's site plan, laid over satellite imagery. The towers around it follow their
 // builders' layout plans and published heights. Facades are simplified, and heights marked GUESS are not published.
-import { Batch, rng } from './kit.js';
+import { Placed, SIDES, banded, box, compass, corners, crane, flush, rad, rng, shell, slabs, trees, turned } from './kit.js';
 
 // Local axes in metres: +X points east, +Z south. Blocks are placed by { at: [x, z], turn }, turn in degrees from +X towards +Z.
 const SITE = { lat: 17.4040, lon: 78.3502, bearingX: 90, bearingZ: 180 };
@@ -28,14 +28,7 @@ const BLOCKS = {
 const PLOT = [[-30.9, 138.6], [-39.1, 125.6], [-47.9, 83.6], [-62.9, 51.3], [-107.6, 22.5], [-75.5, -25.2], [-19.9, -21.8], [-16.0, -36.4], [-33.4, -128.9], [-10.1, -133.2], [29.1, -134.1], [65.0, -14.5], [50.3, 14.6]];
 const CLUBS = [{ ring: [[-30.5, 119.6], [-37.0, 104.4], [-31.0, 95.0], [-12.7, 106.8], [-23.7, 124.0]], h: 14 }, { ring: [[49.9, 1.1], [46.2, -6.8], [44.8, -15.7], [60.8, -18.6], [61.9, -8.8], [54.1, 3.3]], h: 10 }];
 
-const rad = Math.PI / 180;
-const turned = ({ at, turn }) => { const c = Math.cos(turn * rad), s = Math.sin(turn * rad); return (x, z) => [at[0] + x * c - z * s, at[1] + x * s + z * c]; };
-const corners = ([x0, z0, x1, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-const compass = bearing => COMPASS[Math.round(((bearing % 360) + 360) % 360 / 45) % 8];
-
 // Sides of a flat with open air in front of them, instead of the corridor or the gap to the next flat.
-const SIDES = [['x', 1, 0], ['z', 1, 90], ['x', -1, 180], ['z', -1, 270]]; // axis, sign, degrees from the block's +X
 function openSides(block, no) {
   const me = block.flats[no], [x0, z0, x1, z1] = me, rest = [...Object.entries(block.flats).filter(([k]) => k !== no).map(([, r]) => r), ...block.core];
   return SIDES.filter(([axis, sign]) => [0.25, 0.5, 0.75].every(t => [1, 4, 5.8].every(out => {
@@ -62,7 +55,6 @@ const ETANIA = [[[45.5, 64.6], [62.4, 61.0], [81.7, 71.9], [66.5, 79.1], [49.6, 
 const YASHODA = { at: [195, 196], turn: 8, size: [62, 200], now: 18, done: 60 }; // GUESS
 const EON = { at: [85.6, -274], turn: 9.6, size: [52, 190], h: 105 };
 
-const box = (place, w, d) => corners([-w / 2, -d / 2, w / 2, d / 2]).map(([x, z]) => turned(place)(x, z));
 const skyWings = (w, d) => [-1, 1].flatMap(i => [-1, 1].map(j => [i < 0 ? -w / 2 : 1, j < 0 ? -d / 2 : d * 0.14, i < 0 ? -1 : w / 2, j < 0 ? -d * 0.14 : d / 2]));
 const candWings = (name, w, d) => name === 'D' ? [[-w / 2, -d / 2, w / 2, -5.7], [5, -5.7, w / 2, 8.3], [-w / 2, 8.3, w / 2, d / 2]] : [[-w / 2, -d / 2, w / 2, d / 2]];
 const candHeight = (floors, state) => state === 'done' ? CAND.top : CAND.lobby + floors * CAND.floor;
@@ -92,27 +84,6 @@ function parts(state) {
   for (const ring of Object.values(SCHOOL)) add('school', ring, 8);
   add('school', ANNEX, 7);
   return partsIn[state] = out;
-}
-
-class Placed extends Batch { // a Batch that can turn and move what is added to it
-  at(place) { const { at: [x, z], turn } = place ?? { at: [0, 0], turn: 0 }; this.c = Math.cos(turn * rad); this.s = Math.sin(turn * rad); this.x = x; this.z = z; return this; }
-  quad(mat, a, b, c, d, n, uv) {
-    const P = ([x, y, z]) => [this.x + x * this.c - z * this.s, y, this.z + x * this.s + z * this.c], N = ([x, y, z]) => [x * this.c - z * this.s, y, x * this.s + z * this.c];
-    super.quad(mat, P(a), P(b), P(c), P(d), N(n), uv);
-  }
-  prism(mat, lid, ring, y0, y1) { // upright walls round a convex ring, with a lid; not turned
-    const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length, cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
-    ring.forEach(([x, z], i) => {
-      const [u, v] = ring[(i + 1) % ring.length], l = Math.hypot(u - x, v - z), nx = (v - z) / l, nz = (x - u) / l, out = nx * ((x + u) / 2 - cx) + nz * ((z + v) / 2 - cz) > 0;
-      const q = [[x, y0, z], [u, y0, v], [u, y1, v], [x, y1, z]]; if (out) q.reverse();
-      super.quad(mat, ...q, out ? [nx, 0, nz] : [-nx, 0, -nz]);
-    });
-    this.flat(lid, ring, y1);
-  }
-  // A box against one side of a rectangle: from `a` to `b` along it (0 to 1), `d0` to `d1` metres out from the wall
-  against(mat, [x0, z0, x1, z1], [axis, sign], a, b, d0, d1, y0, y1) {
-    if (axis === 'x') { const e = sign > 0 ? x1 : x0, l = z1 - z0; this.box(mat, e + sign * d0, e + sign * d1, y0, y1, z0 + l * a, z0 + l * b); } else { const e = sign > 0 ? z1 : z0, l = x1 - x0; this.box(mat, x0 + l * a, x0 + l * b, y0, y1, e + sign * d0, e + sign * d1); }
-  }
 }
 
 function materials(THREE) {
@@ -150,22 +121,6 @@ function buildDestino(b) {
   }
   b.at(); b.flat('paver', PLOT, 0.05);
   CLUBS.forEach(({ ring, h }) => { b.prism('blue', 'roof', ring, 0, h); for (let y = 4; y < h; y += 4) b.prism('white', 'white', ring.map(([x, z]) => { const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length, cz = ring.reduce((s, p) => s + p[1], 0) / ring.length; return [cx + (x - cx) * 1.05, cz + (z - cz) * 1.05]; }), y, y + 0.7); });
-}
-
-// Floor slabs round a rectangle, all the way up. out(i) gives how far the slab of floor i sticks out on [-X, +X, -Z, +Z].
-function slabs(b, mat, [x0, z0, x1, z1], from, to, y0, step, thick, out) {
-  for (let i = from; i <= to; i++) { const [a, c, d, e] = out(i), y = y0 + i * step; b.box(mat, x0 - a, x1 + c, y - thick, y, z0 - d, z1 + e); }
-}
-const flush = v => () => [v, v, v, v];
-// Bare concrete: slabs, dark openings and columns
-function shell(b, r, y0, floors, step, lobby = 0) {
-  const top = y0 + lobby + floors * step;
-  b.box('rawDark', r[0] + 0.9, r[2] - 0.9, y0, top - 0.3, r[1] + 0.9, r[3] - 0.9);
-  slabs(b, 'raw', r, 0, floors, y0 + lobby, step, 0.45, flush(0.2));
-  for (const s of SIDES) { const l = s[0] === 'x' ? r[3] - r[1] : r[2] - r[0], n = Math.max(2, Math.round(l / 5)); for (let k = 0; k <= n; k++) { const w = 0.9 / l, t = k / n * (1 - w); b.against('raw', r, s, t, t + w, -0.9, 0, y0, top); } }
-}
-function crane(b, x, z, h, reach) {
-  b.box('crane', x - 0.8, x + 0.8, 0, h, z - 0.8, z + 0.8); b.box('crane', x - 14, x + reach, h - 1.6, h - 0.6, z - 0.6, z + 0.6); b.box('raw', x - 14, x - 10, h - 4, h - 1.6, z - 1.2, z + 1.2);
 }
 
 function buildSkymarq(b, done) {
@@ -210,10 +165,6 @@ function buildCandeur(b, done) {
   });
   b.at().flat(done ? 'lawn' : 'soil', [[-138, 268], [-111, 112], [-104, 98], [-84, 118], [-78, 150], [-52, 182], [-52, 212], [-92, 224], [-100, 274]], 0.04);
 }
-// Plain neighbours: glass with a light band at every floor
-function banded(b, place, w, d, h, floors, body, band) {
-  const r = [-w / 2, -d / 2, w / 2, d / 2]; b.at(place); b.box(body, r[0], r[2], 0, h, r[1], r[3]); slabs(b, band, r, 1, floors, 0, h / floors, h / floors * 0.36, flush(0.4)); b.box(band, r[0], r[2], h, h + 0.8, r[1], r[3]);
-}
 function gable(b, ring, wall, rise) { // a tiled roof along the longer side of a four-cornered block
   const [p, q, , s] = ring, long = Math.hypot(q[0] - p[0], q[1] - p[1]), wide = Math.hypot(s[0] - p[0], s[1] - p[1]), [m, n] = long > wide ? [q, s] : [s, q], L = Math.max(long, wide) / 2, W = Math.min(long, wide) / 2;
   const at = [0, 1].map(k => ring.reduce((t, c) => t + c[k], 0) / 4); b.at({ at, turn: Math.atan2(m[1] - p[1], m[0] - p[0]) / rad });
@@ -228,14 +179,6 @@ function buildSchool(b) {
   b.at().prism('cream', 'roof', ANNEX, 0, 7); b.flat('turf', TURF, 0.08); b.flat('courtBlue', COURT, 0.08);
   const [[x0, z0], , [x1, z1]] = COURT; for (const x of [x0 + 1, x1 - 6]) b.box('courtRed', x, x + 5, 0.09, 0.12, z0 + 5, z1 - 5);
 }
-function trees(b, spots) {
-  const T = b.T, r = rng(19);
-  for (const [x, z, h] of spots) {
-    b.add('trunk', new T.CylinderGeometry(0.15, 0.25, h * 0.5, 5), new T.Matrix4().makeTranslation(x, h * 0.25, z));
-    for (let i = 0; i < 2; i++) b.add(r() < 0.5 ? 'leafA' : 'leafB', new T.IcosahedronGeometry(h * (0.24 + r() * 0.1), 1), new T.Matrix4().makeTranslation(x + (r() - 0.5) * h * 0.3, h * (0.6 + i * 0.14), z + (r() - 0.5) * h * 0.3));
-  }
-}
-
 function build(THREE, state) {
   const mats = materials(THREE), b = new Placed(THREE, mats, `Destino_${state}`).at(), done = state === 'done', r = rng(5);
   buildDestino(b); buildSkymarq(b, done); buildTwins(b, done); buildCandeur(b, done); buildSchool(b);

@@ -1,0 +1,367 @@
+// The Financial District: homes, offices, a hotel and Myscape Road, in four models so that shadows stay sharp.
+// Footprints are measured on satellite images and mapped outlines, looks are by eye from photos and the builders' renders.
+// Heights and floors marked GUESS are estimates. Metres from SITE: +X is east, +Z is south, +Y is up.
+// "Now" is December 2026: change NOW as work goes on.
+import { Placed, SIDES, compass, corners, crane, flush, rng, shell, slabs, trees, turned } from './kit.js';
+
+const SITE = { lat: 17.4140, lon: 78.3435, bearingX: 90, bearingZ: 180 };
+const NOW = { cinq: 22 }; // GUESS: tower 2 had 9 floors in April 2026, at about two a month
+
+// Every building is a list of blocks { of, at, turn, r: [x0, z0, x1, z1], h }, with r measured from `at` before turning.
+const mid = (w, d) => [-w / 2, -d / 2, w / 2, d / 2];
+const LUMBINI = { at: [-110, 126], turn: 29.8, h: 52 }; // GUESS height: ground + 15 floors
+const lumbini = [ // west bar, north and south arms, low club between them
+  { at: [-124.1, 114.6], r: mid(17, 75) }, { at: [-83.6, 104], r: mid(37, 18.5) }, { at: [-114, 157.2], r: mid(38, 18.5) },
+].map(b => ({ of: 'lumbini', turn: LUMBINI.turn, h: LUMBINI.h, ...b }));
+const lumbiniClub = { of: 'lumbini', at: [-102, 128], turn: LUMBINI.turn, r: mid(24, 26), h: 8 };
+
+const ETERNA_H = 48; // GUESS: stilt + 14 floors
+const ETERNA = [ // five clusters of four wings, in the order they stand along the road
+  [[22, -142], [42, -131], [32, -117], [14, -127]], [[-2.3, -113], [-11, -97], [16.6, -101], [9.7, -86]], [[-20.4, -74.6], [-30.7, -56.6], [5.4, -61.7], [-5.8, -42]],
+  [[-47, -34], [-54.7, -20.5], [-27.2, -22.2], [-35, -9.3]], [[-61.6, 1.8], [-68.5, 16], [-42.7, 14.8], [-48.7, 29.4]]];
+const eterna = ETERNA.flatMap((c, i) => [...c.map(at => ({ at, r: i === 2 ? mid(18, 15.5) : mid(16, 14) })), { at: [0, 1].map(k => c.reduce((s, p) => s + p[k], 0) / 4), r: mid(9, 17), core: true }])
+  .map(b => ({ of: 'eterna', turn: 28.5, h: ETERNA_H + (b.core ? 3 : 0), ...b }));
+const eternaClubs = [{ at: [-7, -6], r: mid(10, 19), h: 17 }, { at: [-14, 21], r: mid(14, 25), h: 12 }].map(b => ({ of: 'eterna', turn: 28.5, ...b }));
+
+const NVIDIA = { of: 'nvidia', at: [-33, -228.5], turn: 28.7, r: mid(48, 45.6), h: 30 }; // GUESS height: 7 floors
+const nvidiaMore = [{ r: [-28.5, -7, -24, 11], h: 24 }, { r: [24, -11, 28.5, 7], h: 24 }].map(b => ({ ...NVIDIA, ...b })); // curved bays, as boxes for clicks
+const nvidiaLow = { of: 'nvidia', at: [10, -204], turn: 28.7, r: mid(16, 17), h: 9 };
+const COURT = { of: 'nvidia', at: [57, -178], turn: 28.7 }; // round garden court on the second plot
+const nvidiaCourt = [{ r: [17, -14, 27, 12], h: 9 }, { r: [-9, 19, 27, 29], h: 9 }].map(b => ({ ...COURT, ...b }));
+
+const JOC_H = 45; // ground + 13 floors
+const JOC = { // mapped outlines: wings round a core, as [west, north, east, south]
+  north: [[-279, -909, -260, -890], [-272, -926, -232, -905], [-243, -911, -224, -892], [-260, -905, -243, -881]],
+  middle: [[-322, -844, -294, -827], [-330, -827, -314, -812], [-302, -829, -286, -814], [-314, -827, -299, -800]],
+  east: [[-263, -847, -234, -829], [-270, -829, -255, -815], [-237, -830, -224, -815], [-255, -829, -237, -805]],
+  south: [[-348, -787, -307, -768], [-356, -768, -335, -749], [-319, -769, -300, -748], [-335, -768, -318, -740]],
+};
+const joc = Object.entries(JOC).flatMap(([name, wings]) => wings.map((r, i) => ({ of: `joc-${name}`, at: [0, 0], turn: 0, r, h: JOC_H - (i ? 3 : 0) })));
+const jocClub = { of: 'jocclub', at: [0, 0], turn: 0, r: [-303, -870, -273, -850], h: 9 };
+
+const CINQ = { h: 202.75, floors: 61, towers: { 'south-west': [-189.4, -681, 8], south: [-136.7, -681, 8], 'south-east': [-78.3, -671, 8], 'north-west': [-187, -772, 27], 'north-east': [-134.4, -756, 27] } };
+const CINQ_STEP = (CINQ.h - 10) / CINQ.floors, cinqHeight = s => s === 'done' ? CINQ.h : 6 + NOW.cinq * CINQ_STEP;
+const cinqWings = [-1, 1].flatMap(i => [-1, 1].map(j => [i < 0 ? -20 : 2.5, j < 0 ? -19 : 3, i < 0 ? -2.5 : 20, j < 0 ? -3 : 19]));
+const cinqCore = [-6, -13, 6, 13];
+const DOME = [-158, -721]; // GUESS: the round clubhouse of the renders, between the two rows
+
+const AMAZON = { turn: 32.2, h: 86, low: 24 };
+const amazon = [{ at: [221.5, -692.5], r: mid(118, 50), h: AMAZON.h }, { at: [253, -612], r: mid(95, 48), h: AMAZON.h }, { at: [242.5, -657], r: mid(32, 34), h: AMAZON.h + 4 }, { at: [180, -672], r: mid(90, 32), h: AMAZON.low }].map(b => ({ of: 'amazon', turn: AMAZON.turn, ...b }));
+
+const HITACHI = { of: 'hitachi', at: [-20.5, -628.5], turn: 24.6, h: 22 }; // GUESS height: 5 floors
+const hitachi = [[-2, -45, 22.5, 45], [-22.5, -45, -19, 45], [-19, -45, -2, -23.5], [-19, -14.5, -2, 11], [-19, 20, -2, 45]].map(r => ({ ...HITACHI, r }));
+
+const HYATT_H = 16; // GUESS: 4 floors
+const hyattRooms = [[-247, -497, 23, 33, 10.5], [-214, -482, 24, 40, 13], [-164, -455, 31, 74, 13], [-244, -601, 32, 30, 16], [-222, -582, 32, 30, 17], [-195, -557, 32, 33, 17]].map(([x, z, turn, w, d]) => ({ at: [x, z], turn, r: mid(w, d), h: HYATT_H }));
+const hyattMain = [{ at: [-128, -502], r: mid(70, 34), h: 10 }, { at: [-159, -515], r: mid(26, 40), h: 14 }, { at: [-99, -527], r: mid(28, 20), h: 9 }].map(b => ({ turn: 31, ...b }));
+const hyatt = [...hyattRooms, ...hyattMain].map(b => ({ of: 'hyatt', ...b }));
+
+const LOFT = { floors: 45, h: 150.35, towers: { A: [-212, 751, 22, 86], B: [-180, 859, 22, 88] } };
+const loft = Object.entries(LOFT.towers).map(([name, [x, z, w, d]]) => ({ of: `loft-${name}`, at: [x, z], turn: -19, r: mid(w, d), h: LOFT.h }));
+const SPECTRA = { floors: 39, h: 130, towers: { 'Tower D': [380.6, 740.5, 26, 101], north: [407.7, 690.7, 24, 50], south: [432.3, 751.8, 25.5, 53], east: [465.8, 718.8, 24, 99] } }; // GUESS height
+const spectra = Object.entries(SPECTRA.towers).map(([name, [x, z, w, d]]) => ({ of: `spectra-${name}`, at: [x, z], turn: -20.5, r: mid(w, d), h: SPECTRA.h }));
+const spectraClub = { of: 'spectra', at: [495, 621], turn: -35, r: mid(60, 32), h: 14 }; // GUESS height
+
+const LAND = { // plots
+  lumbini: [[-112, 70], [-53, 104], [-66, 140], [-90, 180], [-158, 148]],
+  eterna: [[10, -158], [56, -138], [46, -95], [26, -45], [8, 25], [-28, 52], [-84, 27], [-70, -22], [-44, -60], [-20, -112]],
+  cinq: [[-248, -716], [-262, -682], [-190, -645], [-55, -638], [-37, -690], [-92, -742], [-108, -790], [-150, -806], [-224, -800]],
+  loft: [[-250, 728], [-226, 672], [-200, 668], [-164, 789], [-150, 900], [-177, 940]],
+  spectra: [[317, 705], [381, 814], [552, 768], [480, 662], [545, 616], [520, 584], [455, 622], [400, 655]],
+};
+
+// ---- drawing ----
+const SIGNS = ['HITACHI', 'NVIDIA', 'amazon', 'HYATT', 'LUMBINI ELYSEE', 'RAJAPUSHPA ETERNA', 'ASBL', 'CINQ'];
+function materials(THREE) {
+  const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, ...o });
+  const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 }), g = c.getContext('2d');
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  SIGNS.forEach((text, i) => { g.font = `700 ${text.length > 10 ? 84 : 112}px Inter, Arial, sans-serif`; g.fillStyle = ['#c8102e', '#76b900', '#ffffff', '#1c2b4a', '#6d5a35', '#5b3a27', '#20242a', '#8a6a24'][i]; g.fillText(text, 512, i * 128 + 66); });
+  const signs = new THREE.CanvasTexture(c); signs.colorSpace = THREE.SRGBColorSpace;
+  const m = {
+    white: M('#f5f3ee'), cream: M('#ece4d3'), pearl: M('#dcdfe0'), grey: M('#a9adb0'), slate: M('#5a6067'), dark: M('#2f3237'), roof: M('#cdc6b9'), glass: M('#567180'), blue: M('#3f7196'), window: M('#5c7280'),
+    brown: M('#6a4a38'), granite: M('#8c7a6b'), graniteDark: M('#6b5c50'), gold: M('#c39a4a'), timber: M('#a8773f'), eave: M('#b9d3a6'), green: M('#5f8a3e'), leaf: M('#76b900'), rail: M('#b4c5c9'),
+    raw: M('#b9b5ac'), rawDark: M('#6b6967'), net: M('#2f8f6c'), crane: M('#e8b01f'), pad: M('#4a9a94'), pool: M('#58b4cf'), clay: M('#b0543f'), lamp: M('#7d8288'), kerbDark: M('#26282b'),
+    soil: M('#b79f7d'), lawn: M('#86a85c'), paver: M('#cbbfae'), drive: M('#5d6166'), mark: M('#f4f2ec'), leafA: M('#4f7f35', { flatShading: true }), leafB: M('#6b9440', { flatShading: true }), trunk: M('#6d5644'),
+    sign: M('#ffffff', { map: signs, transparent: true, alphaTest: 0.4 }),
+  };
+  for (const k in m) m[k].name = k;
+  return m;
+}
+const alongOf = ([x0, z0, x1, z1], side) => side[0] === 'x' ? z1 - z0 : x1 - x0;
+
+// A block with a glazed core, wall-coloured floors and piers. `piers` is their spacing; `out` how far floors stick out.
+function facade(b, r, h, floors, { y0 = 0, wall = 'white', glass = 'window', sill = 0.35, piers = 5, pier = 1.5, out = 0.15, roof = 'roof', sides = SIDES } = {}) {
+  const step = (h - y0) / floors;
+  b.box(glass, r[0] + 0.3, r[2] - 0.3, y0, h - 0.2, r[1] + 0.3, r[3] - 0.3);
+  slabs(b, wall, r, 1, floors, y0, step, step * sill, flush(out));
+  for (const s of sides) { const l = alongOf(r, s), n = Math.max(1, Math.round(l / piers)); for (let k = 0; k <= n; k++) { const w = Math.min(0.4, pier / l), t = k / n * (1 - w); b.against(wall, r, s, t, t + w, -0.35, out - 0.05, y0, h); } }
+  b.box(wall, r[0] - out, r[2] + out, h, h + 1, r[1] - out, r[3] + out); b.box(roof, r[0] + 0.5, r[2] - 0.5, h + 1, h + 1.05, r[1] + 0.5, r[3] - 0.5, false);
+}
+// Balconies on one side, from `a` to `b2` along it (0 to 1)
+function balconies(b, r, side, a, b2, h, floors, { y0 = 0, out = 1.6, slab = 'white', rail = 'rail', skip } = {}) {
+  const step = (h - y0) / floors;
+  for (let i = 1; i < floors; i++) { if (skip?.(i)) continue; const y = y0 + i * step; b.against(slab, r, side, a, b2, 0, out, y - 0.3, y); b.against(rail, r, side, a, b2, out - 0.1, out, y, y + 1.05); }
+}
+// Lettering on a side: `y` is its middle, `size` the height of the strip of the texture it uses
+function sign(b, text, [x0, z0, x1, z1], [axis, s], y, size, along = 0.5, d = 0.6) {
+  const k = SIGNS.indexOf(text), n = axis === 'x' ? [s, 0] : [0, s], right = [n[1], -n[0]], w = size * 4;
+  const c = axis === 'x' ? [(s > 0 ? x1 : x0) + s * d, z0 + (z1 - z0) * along] : [x0 + (x1 - x0) * along, (s > 0 ? z1 : z0) + s * d], P = (u, v) => [c[0] + right[0] * u * w, y + v * size / 2, c[1] + right[1] * u * w];
+  b.quad('sign', P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), [n[0], 0, n[1]], [0, 1 - (k + 1) / 8, 1, 1 - k / 8]);
+}
+// An upright slab across z0 to z1 whose top slopes from ya at x0 to yb at x1
+function wedge(b, mat, x0, x1, z0, z1, ya, yb) {
+  b.quad(mat, [x0, 0, z1], [x1, 0, z1], [x1, yb, z1], [x0, ya, z1], [0, 0, 1]); b.quad(mat, [x1, 0, z0], [x0, 0, z0], [x0, ya, z0], [x1, yb, z0], [0, 0, -1]);
+  b.quad(mat, [x1, 0, z1], [x1, 0, z0], [x1, yb, z0], [x1, yb, z1], [1, 0, 0]); b.quad(mat, [x0, 0, z0], [x0, 0, z1], [x0, ya, z1], [x0, ya, z0], [-1, 0, 0]);
+  const l = Math.hypot(x1 - x0, yb - ya); b.quad(mat, [x0, ya, z1], [x1, yb, z1], [x1, yb, z0], [x0, ya, z0], [(ya - yb) / l, (x1 - x0) / l, 0]);
+}
+const circle = ([x, z], rx, n = 28, rz = rx, turn = 0) => Array.from({ length: n }, (_, i) => turned({ at: [x, z], turn })(rx * Math.cos(i / n * 2 * Math.PI), rz * Math.sin(i / n * 2 * Math.PI)));
+const pool = (b, place, w, d) => { b.at(place); b.box('paver', -w / 2 - 2, w / 2 + 2, 0, 0.35, -d / 2 - 2, d / 2 + 2); b.box('pool', -w / 2, w / 2, 0.3, 0.42, -d / 2, d / 2); };
+function edgeTrees(ring, gap, h, r, skip = () => false) {
+  const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length, cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+  return ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length], n = Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / gap);
+    return Array.from({ length: n }, (_, k) => { const t = (k + 0.5) / n, x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, d = Math.hypot(cx - x, cz - z); return [x + (cx - x) / d * 2.5, z + (cz - z) / d * 2.5, h * (0.8 + r() * 0.4)]; }); }).filter(p => !skip(p));
+}
+const plot = (b, name, mat) => b.at().flat(mat, LAND[name], 0.05);
+
+function buildLumbini(b, r) {
+  plot(b, 'lumbini', 'paver');
+  const h = LUMBINI.h, floors = 16;
+  lumbini.forEach((k, i) => {
+    b.at(k); facade(b, k.r, h, floors, { piers: 7, pier: 2.4 });
+    const ends = i === 0 ? [SIDES[2], SIDES[3]] : [SIDES[0], i === 1 ? SIDES[3] : SIDES[1]];
+    for (const s of ends) balconies(b, k.r, s, 0.06, 0.94, h, floors, { out: 1.9, rail: 'white' });
+    const [x0, z0, x1, z1] = k.r;
+    b.box('eave', x0 - 2.3, x1 + 2.3, h + 1, h + 1.35, z0 - 2.3, z1 + 2.3); b.box('white', x0 - 2.1, x1 + 2.1, h + 1.35, h + 1.7, z0 - 2.1, z1 + 2.1);
+    for (const t of i ? [0] : [-22, 0, 22]) b.box('white', t && i === 0 ? -5 : -4, 4, h, h + 6, t - 3.5, t + 3.5); // lift cores
+  });
+  b.at(lumbiniClub); facade(b, lumbiniClub.r, lumbiniClub.h, 2, { glass: 'glass', piers: 6, pier: 0.8 }); b.box('lawn', -9, 9, 9.1, 9.3, -10, 10);
+  b.at({ at: [-76, 131], turn: LUMBINI.turn }); b.box('glass', -6, 6, 0, 5, -7, 7); b.box('white', -8, 8, 5, 5.7, -9, 9); sign(b, 'LUMBINI ELYSEE', [-8, -9, 8, 9], SIDES[0], 7, 3); // entrance pavilion
+  return edgeTrees(LAND.lumbini, 9, 5, r);
+}
+function buildEterna(b, r) {
+  plot(b, 'eterna', 'paver');
+  const h = ETERNA_H, floors = 15;
+  for (const k of eterna) {
+    b.at(k); if (k.core) { b.box('pearl', k.r[0], k.r[2], 0, k.h, k.r[1], k.r[3]); continue; }
+    facade(b, k.r, h, floors, { wall: 'white', piers: 4.6, pier: 1.7 });
+    const c = eterna.find(q => q.core && Math.hypot(q.at[0] - k.at[0], q.at[1] - k.at[1]) < 27).at, away = [k.at[0] - c[0], k.at[1] - c[1]], back = turned({ at: [0, 0], turn: -k.turn })(...away); // this wing's outer corner
+    const sx = SIDES.find(s => s[0] === 'x' && s[1] === (Math.sign(back[0]) || 1)), sz = SIDES.find(s => s[0] === 'z' && s[1] === (Math.sign(back[1]) || 1));
+    balconies(b, k.r, sx, 0.3, 0.72, h, floors); balconies(b, k.r, sz, 0.3, 0.72, h, floors);
+    for (const s of [sx, sz]) for (const t of [0.22, 0.76]) b.against('brown', k.r, s, t, t + 0.05, 0, 1.9, 4, h + 3.4); // fins above the roof
+    b.box('pearl', k.r[0] + 3.5, k.r[2] - 3.5, h + 1, h + 3.2, k.r[1] + 3.5, k.r[3] - 3.5);
+  }
+  for (const k of eternaClubs) { b.at(k); facade(b, k.r, k.h, Math.round(k.h / 4), { wall: 'white', glass: 'glass', piers: 5, pier: 0.7 }); }
+  b.at(eternaClubs[0]); { const [x0, z0, x1, z1] = eternaClubs[0].r; b.box('brown', x1, x1 + 2, 0, 18.5, z0, z0 + 1.2); b.box('brown', x1, x1 + 2, 0, 18.5, z1 - 1.2, z1); b.box('brown', x0, x1 + 2, 18, 19.2, z0, z1); sign(b, 'RAJAPUSHPA ETERNA', [x0, z0, x1 + 2, z1], SIDES[0], 16.4, 2.2); }
+  pool(b, { at: [6, -2], turn: 28.5 }, 7, 18);
+  b.at().flat('lawn', [[24, -85], [36, -92], [42, -76], [30, -52], [20, -60]], 0.08); b.flat('clay', circle([36, -72], 7), 0.1);
+  return [...edgeTrees(LAND.eterna, 9, 6, r), [28, -78, 6], [24, -66, 7], [42, -60, 6]];
+}
+function buildNvidia(b, r) {
+  const { h } = NVIDIA, f = NVIDIA.r; b.at(NVIDIA);
+  facade(b, f, h, 7, { wall: 'slate', glass: 'blue', piers: 6, pier: 1.1, sill: 0.3 });
+  for (let i = 1; i < 7; i += 2) for (const s of SIDES) b.against('white', f, s, 0.14, 0.86, 0, 1.3, i * h / 7 - 0.25, i * h / 7 + 0.7); // white balcony bands
+  for (const x of [f[0], f[2] - 5]) for (const z of [f[1], f[3] - 5]) b.box('dark', x - 0.4, x + 5.4, 0, h + 2.6, z - 0.4, z + 5.4); // corner towers
+  for (const z of [-13, 0, 13]) b.box('dark', f[0] + 5, f[2] - 5, h + 1, h + 1.9, z - 4, z + 4); // solar panels between white beams
+  for (const z of [-6.5, 6.5]) b.box('white', f[0] + 2, f[2] - 2, h + 1, h + 2.6, z - 0.8, z + 0.8);
+  const put = turned(NVIDIA);
+  for (const [x, z] of [[-24, 2], [24, -2]]) { const ring = circle(put(x, z), 5.5, 20, 9, NVIDIA.turn); b.at().prism('blue', 'white', ring, 0, 24); for (let y = 4; y <= 24; y += 4) b.prism('white', 'white', circle(put(x, z), 6, 20, 9.5, NVIDIA.turn), y - 0.6, y); }
+  b.at(NVIDIA); sign(b, 'NVIDIA', f, SIDES[3], h - 2.6, 5, 0.3, 1.5); sign(b, 'NVIDIA', f, SIDES[0], h - 2.6, 5, 0.75, 1.5); b.against('leaf', f, SIDES[3], 0.02, 0.09, 0.4, 0.9, h - 5, h - 1);
+  for (const k of [nvidiaLow, ...nvidiaCourt]) { b.at(k); facade(b, k.r, k.h, 2, { wall: 'pearl', glass: 'blue', piers: 5, pier: 0.7 }); }
+  b.at().flat('paver', [[40, -204], [70, -207], [100, -186], [72, -140], [28, -160]], 0.05);
+  for (const [k, m] of [[17, 'lawn'], [12, 'paver'], [8, 'lawn'], [4, 'paver']]) b.prism(m, m, circle(COURT.at, k), 0, 0.2 + (17 - k) * 0.03);
+  const ring = circle([-28, -227], 48, 24); return [...edgeTrees(ring, 10, 7, r, ([x, z]) => z > -205 && x < 0), ...circle(COURT.at, 19, 14).map(p => [...p, 5])].filter(([x, z]) => Math.hypot(x - 10, z + 204) > 14);
+}
+function buildJayabheri(b, r) {
+  const floors = 14;
+  for (const k of joc) {
+    b.at(k); facade(b, k.r, k.h, floors, { wall: 'white', piers: 5.5, pier: 2.4, sill: 0.4 });
+    for (const s of SIDES) { const l = alongOf(k.r, s); for (const t of l > 24 ? [0.12, 0.66] : [0.36]) balconies(b, k.r, s, t, t + 4.4 / l, k.h, floors, { out: 1.3, rail: 'white' }); }
+    const [x0, z0, x1, z1] = k.r, m = 4; b.box('white', x0 + m, x1 - m, k.h + 1, k.h + 3.6, z0 + m, z1 - m); // stepped tops
+  }
+  for (const wings of Object.values(JOC)) { const [x0, z0, x1] = wings[0], x = (x0 + x1) / 2; b.at().box('white', x - 5, x + 5, JOC_H, JOC_H + 6, z0 + 12, z0 + 22); b.box('cream', x - 5.6, x + 5.6, JOC_H + 6, JOC_H + 6.6, z0 + 11.4, z0 + 22.6); }
+  b.at(jocClub); facade(b, jocClub.r, jocClub.h, 2, { wall: 'cream', piers: 6, pier: 0.8 }); pool(b, { at: [-252, -860], turn: 0 }, 26, 14);
+  b.at(); for (const k of [-1, 1]) for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 1.1, x = -298 + k * (13 + 8 * Math.cos(a)), z = -724 + 12 * Math.sin(a) + k * 5; b.box('white', x - 1.2, x + 1.2, 0, 5, z - 1.2, z + 1.2); } // curved gate walls
+  return edgeTrees([[-362, -775], [-330, -855], [-285, -935], [-215, -932], [-212, -812], [-270, -790], [-292, -734], [-345, -735]], 8, 8, r);
+}
+function buildCinq(b, done, r) {
+  plot(b, 'cinq', done ? 'lawn' : 'soil');
+  Object.values(CINQ.towers).forEach(([x, z, turn], i) => {
+    const place = { at: [x, z], turn }, H = CINQ.h, top = H - 8, floors = CINQ.floors, band = [34, 36];
+    b.at(place);
+    if (!done) {
+      const y = cinqHeight('now'); b.box('raw', cinqCore[0], cinqCore[2], 0, y + 4, cinqCore[1], cinqCore[3]);
+      for (const w of cinqWings) { shell(b, w, 0, NOW.cinq, CINQ_STEP, 6); for (const s of SIDES) b.against('net', w, s, 0, 1, 0.3, 0.6, y - 9, y + 2); }
+      crane(b, i % 2 ? 22.5 : -22.5, 0, y + 24, 30); return;
+    }
+    b.box('pearl', cinqCore[0], cinqCore[2], 0, H, cinqCore[1], cinqCore[3]);
+    for (const w of cinqWings) {
+      facade(b, w, top, floors, { wall: 'white', glass: 'window', sill: 0.42, piers: 8.5, pier: 1.6, out: 0.3 });
+      const sx = SIDES[w[0] < 0 ? 2 : 0], sz = SIDES[w[1] < 0 ? 3 : 1]; balconies(b, w, sx, 0.2, 0.8, top, floors, { out: 1.8 }); balconies(b, w, sz, 0.12, 0.6, top, floors, { out: 1.8 });
+      const g = [w[0] - 0.7, w[1] - 0.7, w[2] + 0.7, w[3] + 0.7], y = top / floors;
+      b.box('gold', g[0] - 1.6, g[2] + 1.6, band[0] * y, band[0] * y + 1.2, g[1] - 1.6, g[3] + 1.6); b.box('gold', g[0] - 1.6, g[2] + 1.6, band[1] * y + 1, band[1] * y + 2.2, g[1] - 1.6, g[3] + 1.6); b.box('glass', g[0], g[2], band[0] * y, band[1] * y + 2, g[1], g[3]);
+      b.box('gold', g[0], g[2], top - 4, top + 5, g[1], g[3]); b.box('white', g[0] + 0.5, g[2] - 0.5, top + 5, top + 5.4, g[1] + 0.5, g[3] - 0.5);
+    }
+    b.at().prism('gold', 'pad', circle([x, z], 12), H - 1.4, H); b.at(place); b.box('mark', -4, -2.6, H + 0.04, H + 0.1, -5, 5); b.box('mark', 2.6, 4, H + 0.04, H + 0.1, -5, 5); b.box('mark', -2.6, 2.6, H + 0.04, H + 0.1, -0.7, 0.7);
+  });
+  if (!done) { b.at().box('white', -248, -238, 0, 3, -712, -690); return edgeTrees(LAND.cinq, 14, 5, r, ([, z]) => z < -740); }
+  for (let i = 0; i < 6; i++) { const w = 13 - Math.abs(i - 2) * 1.3; b.at().prism('glass', 'white', circle(DOME, w - 1), i * 4, i * 4 + 4); b.prism('white', 'white', circle(DOME, w), i * 4 + 3, i * 4 + 4); }
+  b.prism('gold', 'gold', circle(DOME, 8), 24, 24.6); pool(b, { at: [-203, -724], turn: 8 }, 26, 9); sign(b.at({ at: [-228, -665], turn: 30 }), 'CINQ', [-6, -1, 6, 1], SIDES[1], 3, 4);
+  b.at({ at: [-75, -712], turn: 20 }).box('clay', -8, 8, 0, 0.12, -14, 14);
+  return edgeTrees(LAND.cinq, 7, 8, r);
+}
+function buildAmazon(b, r) {
+  const { h } = AMAZON;
+  amazon.forEach((k, i) => {
+    b.at(k); const [x0, z0, x1, z1] = k.r;
+    if (i === 3) { facade(b, k.r, k.h, 5, { wall: 'granite', glass: 'dark', piers: 9, pier: 1, sill: 0.45 }); for (const x of [-30, -8, 14]) b.box('pearl', x, x + 12, k.h, k.h + 3, -9, 5); return; }
+    if (i === 2) { b.box('blue', x0, x1, 0, h, z0, z1); slabs(b, 'grey', k.r, 1, 15, 0, h / 15, 0.6, flush(0.2)); b.box('white', x0 - 1.5, x1 + 1.5, h, k.h - 0.4, z0 + 1, z1 - 1); b.box('pad', x0 - 0.8, x1 + 0.8, k.h - 0.4, k.h, z0 + 1.5, z1 - 1.5);
+      b.box('mark', -4, -2.8, k.h + 0.04, k.h + 0.1, -5, 5); b.box('mark', 2.8, 4, k.h + 0.04, k.h + 0.1, -5, 5); b.box('mark', -2.8, 2.8, k.h + 0.04, k.h + 0.1, -0.7, 0.7); return; }
+    facade(b, k.r, h - 4, 15, { wall: 'grey', glass: 'blue', piers: 3, pier: 0.35, sill: 0.22, out: 0.35 });
+    const w = x1 - x0, cut = [x0 + w * 0.46, x0 + w * 0.56]; // granite slabs with sloping tops either side of a glass recess
+    for (const [s, zA, zB] of [[-1, z0 - 1.4, z0 - 0.2], [1, z1 + 0.2, z1 + 1.4]]) {
+      wedge(b, 'granite', x0 - 1, x0 + w * 0.2, zA, zB, h, h - 7); wedge(b, 'granite', cut[1], cut[1] + w * 0.17, zA, zB, h - 8, h); wedge(b, 'granite', x1 - w * 0.13, x1 + 1, zA, zB, h - 6, h);
+      for (let x = x0 + 1; x < x1; x += 2.4) if ((x < x0 + w * 0.2 - 1) || (x > cut[1] && x < cut[1] + w * 0.16) || x > x1 - w * 0.13) b.box('graniteDark', x, x + 0.5, 3, h - 9, s < 0 ? zA - 0.5 : zB, s < 0 ? zA : zB + 0.5);
+    }
+    for (const [xA, xB] of [[x0 - 1.4, x0 - 0.2], [x1 + 0.2, x1 + 1.4]]) { b.box('granite', xA, xB, 0, h - 1, z0 - 1, z0 + 13); b.box('granite', xA, xB, 0, h - 6, z1 - 13, z1 + 1); }
+    b.box('pearl', x0 + 12, x1 - 14, h - 3, h + 1, -14, 12); b.box('dark', x0 + 14, x1 - 30, h + 1, h + 2.4, -9, 7);
+    sign(b, 'amazon', k.r, i ? SIDES[1] : SIDES[3], h - 9, 7, 0.33, 0.8);
+  });
+  return edgeTrees([[128, -686], [184, -754], [294, -686], [264, -640], [316, -608], [284, -556], [195, -612]], 8, 7, r, ([x, z]) => x > 235 && x < 285 && z > -665 && z < -630);
+}
+function buildHitachi(b, r) {
+  const h = HITACHI.h;
+  hitachi.forEach((k, i) => { b.at(k); facade(b, k.r, h, 5, { wall: 'cream', glass: 'glass', sill: 0.5, piers: i === 1 ? 30 : 24, pier: 1.2, out: 0.25 }); }); // long ribbon windows
+  b.at(HITACHI); b.box('cream', 21, 25.5, 0, h + 6, 4, 18); b.box('white', 21, 25.9, h + 6, h + 6.8, 3.6, 18.4); sign(b, 'HITACHI', [21, 4, 25.5, 18], SIDES[0], h + 2, 3.4, 0.5, 0.1); sign(b, 'HITACHI', HITACHI_FRONT, SIDES[1], h - 1, 3.6, 0.5, 0.5);
+  b.box('white', 22.5, 35, 5, 6, -17, 1); for (const x of [26, 34]) for (const z of [-15.5, -0.5]) b.box('cream', x - 0.4, x + 0.4, 0, 5, z - 0.4, z + 0.4); // entrance canopy
+  b.box('lawn', -19, -2, 0, 0.3, -23.5, -14.5); b.box('lawn', -19, -2, 0, 0.3, 11, 20);
+  b.at().flat('lawn', [[30, -652], [40, -648], [8, -580], [-14, -570], [4, -606], [18, -612]], 0.06);
+  return edgeTrees([[-30, -690], [34, -664], [48, -640], [10, -570], [-24, -564], [-72, -592]], 9, 7, r);
+}
+const HITACHI_FRONT = [-22.5, -45, 22.5, 45];
+function buildHyatt(b, r) {
+  hyatt.forEach((k, i) => {
+    b.at(k); const [x0, z0, x1, z1] = k.r, floors = Math.max(2, Math.round(k.h / 4));
+    if (i < 6) {
+      facade(b, k.r, k.h, floors, { wall: 'white', glass: 'glass', piers: 4.6, pier: 0.7, sill: 0.25 });
+      for (const s of [SIDES[1], SIDES[3]]) { balconies(b, k.r, s, 0.03, 0.97, k.h, floors, { out: 1.5 }); const l = x1 - x0, n = Math.round(l / 4.6); for (let j = 0; j < n; j++) for (let y = 0; y < floors; y++) if ((j + y) % 2) b.against('timber', k.r, s, j / n + 0.02, (j + 0.5) / n, 1.2, 1.45, y * k.h / floors + 0.1, (y + 1) * k.h / floors - 0.4); } // timber screens
+      for (const s of [SIDES[0], SIDES[2]]) for (let t = 0; t < 1; t += 0.09) b.against('white', k.r, s, t, t + 0.025, 0, 0.9, 0, k.h);
+      b.box('white', x0 - 2.4, x1 + 2.4, k.h + 1, k.h + 1.5, z0 - 2.4, z1 + 2.4);
+    } else { facade(b, k.r, k.h, floors, { wall: 'white', glass: 'glass', piers: 7, pier: 0.6, sill: 0.3 }); b.box('pearl', x0 + 6, x1 - 8, k.h + 1, k.h + 2.8, z0 + 6, z1 - 9); }
+  });
+  b.at({ at: [-105, -470], turn: 31 }); b.box('white', -14, 14, 6, 7.2, -9, 9); for (const x of [-11, 11]) for (const z of [-6.5, 6.5]) b.box('white', x - 0.7, x + 0.7, 0, 6, z - 0.7, z + 0.7); sign(b, 'HYATT', [-14, -9, 14, 9], SIDES[1], 9, 4, 0.5, 0); // entrance canopy
+  pool(b, { at: [-205, -512], turn: 28 }, 24, 9);
+  const spots = []; while (spots.length < 110) { const x = -285 + r() * 215, z = -625 + r() * 205, off = hyatt.every(k => { const [u, v] = turned({ at: [0, 0], turn: -k.turn })(x - k.at[0], z - k.at[1]); return u < k.r[0] - 5 || u > k.r[2] + 5 || v < k.r[1] - 5 || v > k.r[3] + 5; });
+    if (off && z < -408 + (x + 70) * -0.05 && z < -455 - (-150 - x) * 0.35 + 45 && z > -640 - (x + 285) * -0.36 && Math.hypot(x + 105, z + 470) > 18 && Math.hypot(x + 205, z + 512) > 19) spots.push([x, z, 6 + r() * 5]); }
+  return spots;
+}
+function buildLoft(b, done, r) {
+  plot(b, 'loft', done ? 'lawn' : 'soil');
+  for (const k of loft) {
+    b.at(k); const f = k.r, { floors, h } = LOFT, [x0, z0, x1, z1] = f;
+    if (done) facade(b, f, h, floors, { wall: 'pearl', glass: 'window', piers: 3.6, pier: 0.6, sill: 0.3, out: 0.2 });
+    else { shell(b, f, 0, floors, (h - 5) / floors, 5); const y = 24 * (h - 5) / floors + 5; facade(b, [x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3], y, 24, { wall: 'pearl', glass: 'window', piers: 3.6, pier: 0.6, sill: 0.3, out: 0.2 }); } // GUESS: how far up the facade is
+    for (const s of [SIDES[0], SIDES[2]]) [0.04, 0.29, 0.54, 0.79].forEach((t, j) => balconies(b, f, s, t, t + 0.15, h, floors, { out: 1.9, slab: done ? 'white' : 'raw', rail: done ? 'rail' : 'raw', skip: i => (i + j) % 3 === 0 }));
+    if (done) for (const s of [SIDES[0], SIDES[2]]) { // dark recesses and white fins split the long sides into homes
+      for (const t of [0.235, 0.485, 0.735]) b.against('slate', f, s, t, t + 0.03, 0, 0.5, 0, h + 1.5);
+      for (const t of [0, 0.2, 0.27, 0.45, 0.52, 0.7, 0.77, 0.985]) b.against('white', f, s, t, t + 0.012, 0, 2.1, 0, h + 3);
+    }
+    for (const z of [-27, 0, 27]) b.box(done ? 'grey' : 'raw', -4, 4, h, h + 5, z - 5, z + 5);
+    if (done) { for (const s of [SIDES[1], SIDES[3]]) for (let t = 0; t < 1; t += 0.1) b.against('white', f, s, t, t + 0.03, 0, 1, 0, h + 2); sign(b, 'ASBL', f, SIDES[1], h - 6, 7, 0.5, 1.4); }
+  }
+  if (!done) { b.at(loft[0]); crane(b, 16, -20, LOFT.h + 18, 28); return []; }
+  pool(b, { at: [-191, 803], turn: -19 }, 10, 5); return edgeTrees(LAND.loft, 8, 6, r);
+}
+function buildSpectra(b, r) {
+  plot(b, 'spectra', 'paver');
+  const { floors, h } = SPECTRA;
+  for (const k of spectra) {
+    b.at(k); const f = k.r, [x0, z0, x1, z1] = f, n = Math.round((z1 - z0) / 25);
+    facade(b, f, h, floors, { wall: 'white', piers: 5, pier: 1.8, sill: 0.36 });
+    for (let j = 0; j < n; j++) for (const s of [SIDES[0], SIDES[2]]) { balconies(b, f, s, (j + 0.12) / n, (j + 0.44) / n, h, floors, { out: 1.7 }); b.against('brown', f, s, (j + 0.52) / n, (j + 0.6) / n, 0, 0.7, 0, h + 3); b.against('brown', f, s, (j + 0.84) / n, (j + 0.9) / n, 0, 0.7, 0, h + 3); }
+    for (const s of [SIDES[1], SIDES[3]]) { b.against('brown', f, s, 0.44, 0.56, 0, 0.7, 0, h + 3); for (const t of [0.08, 0.66]) balconies(b, f, s, t, t + 0.26, h, floors, { out: 1.4 }); }
+    for (let j = 0; j < n; j++) { const z = z0 + (j + 0.5) * (z1 - z0) / n; b.box('white', -5, 5, h, h + 5.5, z - 4, z + 4); b.box('brown', -5.5, 5.5, h + 5.5, h + 6, z - 4.5, z + 4.5); }
+    if (k.of === 'spectra-Tower D' || k.of === 'spectra-east') sign(b, 'ASBL', f, SIDES[1], h - 5, 6, 0.5, 1.8);
+  }
+  b.at(spectraClub); facade(b, spectraClub.r, spectraClub.h, 3, { wall: 'white', glass: 'glass', piers: 8, pier: 0.8 }); b.box('lawn', 2, 27, 15.1, 15.4, -12, 12); b.box('pool', -24, -4, 15.1, 15.4, -7, 3);
+  return edgeTrees(LAND.spectra, 8, 6, r);
+}
+
+// Myscape Road: two carriageways with a painted kerb, from the west end by ISB Road to the PNP Towers Road junction.
+// The map data names it "MySpace Road". Width is measured on satellite images.
+const ROAD = [[-1086, 17], [-1010, 53], [-938, 86], [-897, 99], [-751, 128], [-613, 157], [-450, 186], [-280, 219], [-122, 251]], HALF = 9;
+const roadBits = ROAD.slice(1).map((q, i) => { const p = ROAD[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return { of: 'myscape', at: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], turn: Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, r: mid(l, HALF * 2), h: 0.3, l }; });
+// The line `off` metres to the right of the road, joined up at the bends
+const beside = off => ROAD.map((p, i) => { const a = ROAD[Math.max(0, i - 1)], c = ROAD[Math.min(ROAD.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [p[0] - (c[1] - a[1]) / l * off, p[1] + (c[0] - a[0]) / l * off]; });
+function buildRoad(b, r) {
+  const ribbon = (mat, a, c, y) => { const p = beside(a), q = beside(c); b.at(); for (let i = 1; i < p.length; i++) b.quad(mat, [p[i - 1][0], y, p[i - 1][1]], [q[i - 1][0], y, q[i - 1][1]], [q[i][0], y, q[i][1]], [p[i][0], y, p[i][1]], [0, 1, 0]); };
+  for (const s of [-1, 1]) ribbon('paver', Math.min(s * HALF, s * (HALF + 2.6)), Math.max(s * HALF, s * (HALF + 2.6)), 0.12); ribbon('drive', -HALF, HALF, 0.12);
+  for (const s of [-1, 1]) ribbon('mark', s * (HALF - 0.4) - 0.08, s * (HALF - 0.4) + 0.08, 0.16);
+  const spots = []; let far = 0;
+  for (const k of roadBits) {
+    b.at(k); const x0 = -k.l / 2, put = turned(k);
+    for (let x = 0; x < k.l; x += 2) b.box(Math.round((far + x) / 2) % 2 ? 'white' : 'kerbDark', x0 + x, Math.min(k.l / 2, x0 + x + 2), 0, 0.5, -0.8, 0.8, false);
+    for (let x = 1; x < k.l - 3; x += 9) for (const s of [-1, 1]) b.box('mark', x0 + x, x0 + x + 3, 0.14, 0.17, s * 4.7 - 0.08, s * 4.7 + 0.08, false);
+    for (let x = 14; x < k.l - 4; x += 32) { b.box('lamp', x0 + x - 0.12, x0 + x + 0.12, 0, 9.5, -0.12, 0.12); b.box('lamp', x0 + x - 0.1, x0 + x + 0.1, 9.4, 9.6, -2.8, 2.8); for (const s of [-1, 1]) b.box('white', x0 + x - 0.25, x0 + x + 0.25, 9.25, 9.4, s * 2.8 - 0.6, s * 2.8 + 0.6); }
+    for (let x = 5; x < k.l; x += 11) for (const s of [-1, 1]) if (r() < 0.75) spots.push([...put(x0 + x + r() * 3, s * (HALF + 2)), 4 + r() * 2.5]);
+    for (let x = 8; x < k.l - 6; x += 24 + r() * 26) { const s = r() < 0.5 ? -1 : 1, z = s * (r() < 0.5 ? 2.9 : 6.7), c = ['white', 'dark', 'grey', 'clay', 'blue'][Math.floor(r() * 5)]; b.box(c, x0 + x, x0 + x + 4.1, 0.4, 1, z - 0.85, z + 0.85); b.box('window', x0 + x + 0.8, x0 + x + 3.3, 1, 1.55, z - 0.75, z + 0.75); } // cars
+    far += k.l;
+  }
+  const end = roadBits.at(-1); b.at(end); for (let z = -HALF + 1; z < HALF - 1; z += 1.2) if (Math.abs(z) > 1.3) b.box('mark', end.l / 2 - 7, end.l / 2 - 3.5, 0.15, 0.18, z, z + 0.6, false); // zebra crossing
+  return spots;
+}
+
+// ---- cards ----
+const status = (s, text) => ['Status', s === 'now' ? text : 'As designed, when finished'];
+const CARDS = {
+  lumbini: { name: 'Lumbini Elysee', rows: () => [['Height', LUMBINI.h, 1], ['Floors', 'Ground + 15'], ['Status', 'Complete'], ['Type', 'apartments']] },
+  eterna: { name: 'Rajapushpa Eterna', rows: () => [['Height', ETERNA_H, 1], ['Floors', 'Stilt + 14'], ['Blocks', 'Elan, Tiara and Panache'], ['Homes', '290'], ['Type', 'apartments']] },
+  nvidia: { name: 'Nvidia Hyderabad', rows: () => [['Height', NVIDIA.h, 1], ['Floors', 'about 7'], ['Type', 'office']] },
+  joc: { name: 'Jayabheri Orange County', rows: () => [['Height', JOC_H, 1], ['Floors', 'Ground + 13'], ['Blocks', '4'], ['Type', 'apartments']] },
+  jocclub: { name: 'Jayabheri Orange County clubhouse', rows: () => [['Height', jocClub.h, 1], ['Type', 'clubhouse']] },
+  cinq: { name: 'Raghava Cinq', rows: s => [status(s, 'Under construction'), s === 'now' ? ['Height so far', cinqHeight(s), 1] : ['Height', CINQ.h], ['Floors', s === 'now' ? `about ${NOW.cinq} of 61 up` : 'Ground + 61'], ['Towers', '5, with 4 flats a floor'], ['Ready', '2030 to 2031'], ['Type', 'apartments']] },
+  amazon: { name: 'Amazon Hyderabad campus', rows: () => [['Height', AMAZON.h], ['Floors', '15'], ['Type', 'office']] },
+  hitachi: { name: 'Hitachi Vantara', rows: () => [['Height', HITACHI.h, 1], ['Floors', '5'], ['Type', 'office']] },
+  hyatt: { name: 'Hyatt Hyderabad Gachibowli', rows: () => [['Height', HYATT_H, 1], ['Floors', 'about 4'], ['Type', 'hotel']] },
+  loft: { name: 'ASBL Loft', rows: s => [status(s, 'Full height reached January 2026, facade under way'), ['Height', LOFT.h], ['Floors', 'Ground + 45'], ['Towers', '2'], ['Ready', '2029'], ['Type', 'apartments']] },
+  spectra: { name: 'ASBL Spectra', rows: () => [['Height', SPECTRA.h, 1], ['Floors', 'Ground + 39'], ['Towers', '4'], ['Ready', '2026 to 2027'], ['Type', 'apartments']] },
+  myscape: { name: 'Myscape Road', rows: () => [['Length shown', `${(roadBits.reduce((s, k) => s + k.l, 0) / 1000).toFixed(1)} km`], ['Carriageways', '2, with a kerb between them'], ['Runs from', 'ISB Road side to PNP Towers Road'], ['Type', 'road']], sunless: true },
+};
+const spell = (key, part) => !part ? '' : /^Tower/.test(part) ? `, ${part}` : key === 'loft' ? `, Tower ${part}` : `, ${part} ${key === 'joc' ? 'block' : 'tower'}`;
+
+function make(id, { centre, reach, states = ['now'], stateNames, replaces = '', blocks, draw }) {
+  const made = {};
+  const parts = state => made[state] ??= blocks(state).map(({ of, at, turn, r, h }) => ({ of, ring: corners(r).map(p => turned({ at, turn })(...p)), h, base: 0, turn }));
+  return {
+    id, site: SITE, centre, reach, states, stateNames, parts, coarse: true, replaces: replaces.split(' ').filter(Boolean),
+    build(THREE, state) {
+      const mats = materials(THREE), b = new Placed(THREE, mats, `${id}_${state}`).at(), spots = draw(b, state === 'done', rng(11));
+      trees(b.at(), spots); return { group: b.build(), materials: mats };
+    },
+    describe(state, part) { // `part` needs only `of`: a building, or one tower of it
+      const of = part?.of ?? parts(state)[0].of, [key, tower] = of.split('-', 1).concat(of.includes('-') ? of.slice(of.indexOf('-') + 1) : []), card = CARDS[key];
+      const own = parts(state).filter(p => p.of === of || p.of.startsWith(of + '-')), all = own.flatMap(p => p.ring), middle = k => (Math.min(...all.map(p => p[k])) + Math.max(...all.map(p => p[k]))) / 2;
+      return { of, name: card.name + spell(key, tower), rows: card.rows(state), at: [middle(0), middle(1)], bearing: own[0].turn, sunless: card.sunless };
+    },
+  };
+}
+
+export const NORTH = make('fd-north', {
+  centre: [-20, -690], reach: 390, states: ['now', 'done'], stateNames: ['Now', 'Raghava Cinq finished'], replaces: '1eebf8cd-0fd1-4b9b-82d0-afd5310fa878 a6c3431f-e034-4833-93f8-72f255ab4bc8 5212a209-42b9-4b1d-ba63-4791d3544d01 0d8295ae-d2c3-48ed-a295-bc7ccedc79bf 93f3fc18-8226-4715-82e2-c05790ad8c43 1c135ef3-6e09-496d-9cd3-4344267adb0c 720722bb-b503-4c48-a771-6c9e44931a25 22180c65-9e9a-469e-8d1f-d85b587076ba 8ff53e1e-674b-4e7b-a7a7-2cf27132a41e 2c0c6a68-f244-43eb-9676-cf71c5989533 a1d37ce5-dc87-4445-89bf-fbacf38024c0 9368b204-8f5f-466d-8ebe-5cd7445e4ae6 b1a46cb6-a2df-4bfa-b853-375a6f825e7f 8ed93d02-07d3-4b9a-9260-a7704a8274b6 785766d7-5d7c-4658-8ba2-30a11a7e77ff 1e82adea-d3b0-467d-b788-95dd7be538e3 6c4f4137-7217-4609-beca-3f4c0488f772 bd6a2cb8-f43a-4986-b14b-29d6d1c0ce07 eec6bd27-d4f2-45d8-813f-36c35732c126 01e90ed5-79cc-4cae-972d-fb40571bd3bb 93c65111-8dca-49eb-b6ea-b23cc85ab39e 39eb9b1a-72fa-4772-aced-b366c1c96f6e 2f42fae2-6167-46ac-bf4c-94eeb589b122 ba58cc8e-f1ed-4eec-a93c-1bced0b59cf5 9855f4ce-e0df-4fbb-8e4c-6148896657b7 15502154-21e1-4b52-962f-286fb6e790e8 e47de679-f48e-4b06-9c74-c3fa49b78a81 884233ec-cb48-4a4a-b08b-64bd375cdc63 4255fbe1-e769-440a-a3f3-b1750b73a81b cb49b2c8-f568-42f5-ab2c-722e829eed68 d7c1078d-c6af-4cf7-aaa0-12470b2ea4de 36c4aa5b-aac5-486c-9444-03284dbef20b 4718adca-4f1b-43c6-9eb8-40c731dd7621 e71e9c07-872b-413e-ba3e-2870c0f3dae8 463f3796-239e-359e-92eb-f180e49f5906 a15d73ef-4f00-3335-9729-7b834f81c863',
+  blocks: s => [...Object.entries(CINQ.towers).flatMap(([name, [x, z, turn]]) => [...cinqWings, cinqCore].map(r => ({ of: `cinq-${name}`, at: [x, z], turn, r, h: cinqHeight(s) }))),
+    ...s === 'done' ? [{ of: 'cinq', at: DOME, turn: 0, r: mid(22, 22), h: 24 }] : [], ...joc, jocClub, ...amazon, ...hitachi, ...hyatt],
+  draw: (b, done, r) => [...buildCinq(b, done, r), ...buildJayabheri(b, r), ...buildAmazon(b, r), ...buildHitachi(b, r), ...buildHyatt(b, r)],
+});
+export const MIDDLE = make('fd-middle', {
+  centre: [-25, -45], reach: 270, replaces: 'b77cecfd-64a2-498e-8ef6-50dee802f5f2 f061795f-dcb8-4d52-abeb-6862251c6470 6ae19917-828e-4d2c-b1fd-db1a630a0a3b 013cb9e3-8d8c-46b9-a570-922e8b625356 9b8eaa9c-1eef-4bf4-9d8f-77b4e7f60e42 3aca57f2-bb5f-47bf-8702-60db3a146bb2 e391c3fc-c1c4-4da2-93d9-95b488db6e84 794fa746-d42a-4a45-8bfe-e582dc466676 0e84f3e2-a2d7-4c98-ad2b-2d7c3aba5d09 120d8efd-17fe-47df-b978-f93ba1cb220c f3d694bf-1248-444f-b7bc-fc8f6fb11c6a fb4ca559-d105-4340-8954-f69b9052c46b a8aab58c-ea71-4c8a-9246-5e8ddee9e259 a627da7e-c1bf-4d9c-931d-19e7d3cdc87e aaf46d01-a8eb-41a5-acb0-a4f9a0d12b26 510fd40d-0776-467c-ab8e-dff3b844f395 b7ddaa80-0d8e-4a7b-b53c-955efd7c58ae 7a2af7b9-478f-4fa8-b606-e47d3ee3dc8a 0dfa8f98-4c35-4276-93ff-9d10928b1466',
+  blocks: () => [NVIDIA, ...nvidiaMore, nvidiaLow, ...nvidiaCourt, ...eterna, ...eternaClubs, ...lumbini, lumbiniClub],
+  draw: (b, done, r) => [...buildNvidia(b, r), ...buildEterna(b, r), ...buildLumbini(b, r)],
+});
+export const SOUTH = make('fd-south', {
+  centre: [140, 740], reach: 440, states: ['now', 'done'], stateNames: ['Now', 'ASBL Loft finished'], replaces: '1506b482-2025-4ee6-af8b-ceac8a2868c0 4fa7c584-98bb-490d-922b-550e06843f11 db325f95-de73-43df-91f2-2910bdb65b1a 6dd97c07-db71-4681-be5b-29081bf73efc ef8c2f33-7c3b-4745-a6ae-7cb42a659823 3f600b36-5e84-484f-879d-120df409d42e bacc4e1e-f14a-44e3-9b79-87788a8454e1 a1cc843e-d7f0-4c96-a493-3bef6e81271a fba649c0-bf62-464a-89f7-84a118e4a8d6 c9b4e105-3672-4c0d-a319-30112227161d 9f4245b9-fce7-417f-9a43-d6c1312b8035 07710dab-cabd-4f86-bdfb-4b44a58bfd7b 77878824-4053-4c6d-bf02-97246cbab50b 63e8734e-23bf-42cc-9546-9847b83ec953 4f3cc7a4-e49d-4e9b-80bc-2d18fbe13ea3 bc78e8d3-c4d2-47f9-baea-713979d08bd8 b1fdfa0e-0659-403a-9ff8-6a246ea16c33 276db083-90bd-4160-bb65-da904408579c 5e712dc1-e785-4bd7-90a2-e898548ede76 52cb80ac-d942-4251-998f-b34c732fe4b6 58dc2c49-b6a5-43c9-bc26-dcd95315798e 674ad885-aa23-4b15-964e-1895369cf4a5 2e07b115-134a-423a-a839-a3ff2a84bb7a 6591edbd-7e6c-4a6e-81aa-01ec9f52f3c9 41b7ee12-db86-4bc0-8772-0345d17357be 05adbe37-25f9-407b-adb1-33866a3c8bcd f4f3268c-4aa7-47cb-acd4-08cae918860a 1e9fb153-09f0-44f6-8418-4702b33d7f0e 88f0c98c-00a2-4c12-bb79-65e973dd015f 046b7098-9083-47b7-8107-266c7dd275fc bd6fe29b-1c63-4bb9-aa1f-6e1774a52cb4 5a1d86a7-5a63-49b5-a97f-3950daef4d05 df532086-a33d-40d5-abeb-bb2d4f087472 02c1e7ce-b65c-4605-8ec8-8920f7c51e93 dde1eada-30df-40bd-bff4-317204e011bb 7ea44652-33b9-4445-b4e0-3e6f447d70a0',
+  blocks: () => [...loft, ...spectra, spectraClub], draw: (b, done, r) => [...buildLoft(b, done, r), ...buildSpectra(b, r)],
+});
+export const ROADS = make('fd-roads', { centre: [-600, 135], reach: 510, replaces: 'a4ac238c-05b4-494e-a2e1-0023bd0f2c2d 9bed8a33-d54b-4131-8b2e-736f3b08f50d 877568b8-58da-404f-914c-428082e8ef00 36d7028f-8a2f-4542-8b0e-af3c99aef126 9dbfad2e-1942-422f-aa65-6c55a4420096 076c4b7e-fb5c-422b-a2ac-36121cd5245b', blocks: () => roadBits, draw: (b, done, r) => buildRoad(b, r) });
+// For the menu: name, building, model, zoom and bearing
+export const PLACES = [['Lumbini Elysee', 'lumbini', MIDDLE, 17.4, -40], ['Rajapushpa Eterna', 'eterna', MIDDLE, 17.1, -60], ['Nvidia', 'nvidia', MIDDLE, 17.4, 200], ['Hitachi Vantara', 'hitachi', NORTH, 17.5, -50], ['Hyatt', 'hyatt', NORTH, 17.1, 20],
+  ['Jayabheri Orange County', 'joc', NORTH, 17, 30], ['Raghava Cinq', 'cinq', NORTH, 16.5, 20], ['Amazon', 'amazon', NORTH, 16.8, 160], ['ASBL Spectra', 'spectra', SOUTH, 16.7, 40], ['ASBL Loft', 'loft', SOUTH, 16.6, 60], ['Myscape Road', 'myscape', ROADS, 16.2, 100]];
