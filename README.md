@@ -45,9 +45,10 @@ A few buildings swap their mapped block for a detailed three.js model, drawn in 
 other buildings. Neighbours cast shadows on the models at their mapped heights.
 - `models/layer.js` is the MapLibre custom layer. `City` holds every model in one scene with one sun and one shadow map, which follows the camera, so
   memory for shadows does not grow with the number of buildings. `ModelLayer` places one model. Its header says what a model must provide.
-- Every model starts as plain blocks made from its `parts()`. `sharpen()` in `index.html` builds the ones nearest to the camera in full, up to `BUDGET`
-  triangles (fewer on phones), and turns the others back into blocks. So `parts()` should have the real heights and rough shape, a model is best kept to
-  neighbours within about 250 m and 60,000 triangles, and heavy work belongs in `build()`.
+- On a computer every model is built in full before the map appears, and stays that way. On phones and tablets a model starts as plain blocks made from
+  its `parts()`; `sharpen()` in `index.html` builds the ones nearest to the camera in full, up to `BUDGET` triangles, and turns the others back into
+  blocks. So `parts()` should have the real heights and rough shape, a model is best kept to neighbours within about 250 m and 60,000 triangles, and
+  heavy work belongs in `build()`.
 - `models/jasmine.js` is Vajras Jasmine County. Click a flat for its block, floor, size and the way it faces. The layout comes from the
   builder's site plan, facades are modelled by eye from photos, and heights assume 3.1 m a floor.
 - `models/google.js` is Google's new campus, with a switch between the building site and the finished design. It follows

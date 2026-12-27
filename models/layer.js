@@ -17,7 +17,7 @@ const metre = lat => 1 / (40075016.686 * Math.cos(lat * rad));
 // Its frame is metres east (x), up (y) and south (z) of the first model's site.
 export class City {
   constructor(id, { lite = false } = {}) {
-    Object.assign(this, { id, type: 'custom', renderingMode: '3d', lite, models: new Set(), stale: false, focus: null, chosen: null });
+    Object.assign(this, { id, type: 'custom', renderingMode: '3d', lite, models: new Set(), stale: false, paused: false, focus: null, chosen: null });
   }
 
   onAdd(map, gl) {
@@ -85,11 +85,14 @@ export class City {
     this.refreshShadows();
   }
 
-  refreshShadows() { this.stale = this.sun.castShadow; this.map.triggerRepaint(); }
+  refreshShadows() { this.stale = this.sun.castShadow; if (!this.paused) this.map.triggerRepaint(); }
+
+  // While paused nothing is drawn, so that many models can be added without drawing all of them again after each one.
+  pause(on) { this.paused = on; if (!on) this.refreshShadows(); }
 
   // Shadows go in their own pass, because the map narrows the depth range while it draws 3D layers.
   prerender(gl) {
-    if (!this.stale || this.map.getZoom() < MIN_ZOOM) return;
+    if (!this.stale || this.paused || this.map.getZoom() < MIN_ZOOM) return;
     this.stale = false;
     const r = this.renderer; r.resetState(); gl.depthRange(0, 1);
     r.shadowMap.needsUpdate = true; r.setRenderTarget(this.target); r.render(this.scene, this.camera); r.setRenderTarget(null); r.resetState();
@@ -97,7 +100,7 @@ export class City {
 
   render(gl, args) {
     // The map grows its buildings from flat between zoom 14 and 14.6; follow it.
-    const grow = Math.min(1, (this.map.getZoom() - MIN_ZOOM) / 0.6); if (grow <= 0 || !this.origin) return;
+    const grow = Math.min(1, (this.map.getZoom() - MIN_ZOOM) / 0.6); if (grow <= 0 || !this.origin || this.paused) return;
     const s = this.perMetre, el = this.map.getCanvas();
     this.matrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix).multiply(new THREE.Matrix4().set(
       s, 0, 0, this.origin[0], 0, 0, s, this.origin[1], 0, s * grow, 0, 0, 0, 0, 0, 1));
