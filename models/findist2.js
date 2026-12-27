@@ -109,7 +109,7 @@ function buildPrestige(b, r) {
 
 // ---- Myscape Road ----
 const ISLE = { at: [-911, 33], turn: 10, r: [mid(21, 38)], h: 100, floors: 28, lobby: 9 }, OTOMO = { at: [-857, 45], turn: 10.5, h: 90, floors: 25, base: 8, r: [[-12.5, -23, -1.6, 14], [1.6, -23, 12.5, 14]] }; // GUESS heights
-const TERRAZA = [{ name: 'north', at: [-801, 56], turn: 10, r: [mid(42, 51)], core: -1 }, { name: 'south', at: [-811, 167], turn: 11, r: [mid(37, 60)], core: 1 }], TERRAZA_H = 82; // GUESS height: 19 floors
+const TERRAZA = [{ name: 'north', at: [-801, 56], turn: 10, r: [mid(42, 51)], core: -1 }, { name: 'south', at: [-811, 167], turn: 11, r: [mid(37, 60)], core: 1 }], TERRAZA_H = 82; // published for the south tower
 const WEAVE = { at: [-751, 186], turn: 10, r: [mid(49, 76)], h: 40 }, LOFT = { at: [-640, 195], turn: 9.5, h: 68, floors: 20, r: [[-16, -20, -2.4, 17], [2.4, -17, 16, 20]] }; // GUESS heights: about 9, and 20 floors
 const MEA = { at: [-691, 212], turn: 1.5, r: [[-10, -51, 10, -4], [-9, -4, 9, 24], [-10, 25, 10, 50]] }, NEXT = { at: [-753, 66], turn: 10, r: [mid(24, 64)] }; // neighbours, drawn simply. GUESS heights
 
@@ -127,7 +127,7 @@ function buildMyscape(b, r) {
       for (const s of [outer, SIDES[1], SIDES[3]]) { balconies(b, f, s, 0.56, 0.96, top, floors, { y0: base, slab: 'tan' }); b.against('timber', f, s, 0.4, 0.5, 0, 0.6, base, top + 1.4); } });
     for (let i = 1; i < floors; i++) { const y = base + i * step; b.box('tan', -1.8, 1.8, y - 0.3, y, 9, 14.6); if (i % 2) b.box('green', -1.7, 1.7, y, y + 1.2, 13.4, 14.8); b.box('gold', -1.8, 1.8, y - 0.5, y - 0.3, -23.4, -19); }
     b.box('glass', -10, 10, top + 1, h - 1.6, -18, 6); b.box('pool', -8, 8, top + 1, top + 3.2, 7, 15); for (const u of [-12, 11.2]) for (const v of [-22, 14.4]) b.box('tan', u, u + 0.8, top, h - 1.6, v, v + 0.8); b.box('tan', -14, 14, h - 1.6, h, -24.5, 17); b.box('timber', -13, 13, h - 2, h - 1.6, -23.5, 16); }
-  TERRAZA.forEach(t => { // Terraza: dark steel frames, planted terraces cut into one side and stepping down at the top
+  TERRAZA.forEach(t => { // Terraza: dark steel frames, planted terraces cut into one side and stepping down at the top. The south tower is Medicover Hospital, with orange-red panels
     const f = t.r[0], [x0, z0, x1, z1] = f, h = TERRAZA_H, floors = 19, step = h / floors; b.at(t); const s = t.core, u = (a, c) => s < 0 ? [x0 + a, x0 + c] : [x1 - c, x1 - a], w = x1 - x0;
     b.box('slate', ...u(0, 9), 0, h, z0 + 4, z1 - 4); for (let q = 1; q < floors; q++) b.box('grey', ...u(-0.4, 0), q * step, q * step + 2.4, z0 + 7, z1 - 7);
     for (let q = 0; q < floors; q++) {
@@ -137,7 +137,8 @@ function buildMyscape(b, r) {
     }
     for (let k = 0; k <= 5; k++) for (const v of [z0 - 0.6, z1 - 0.4]) { const g = x0 + (w - 1) * k / 5; b.box('dark', g, g + 1, 0, h + 2, v, v + 1); } for (let k = 0; k <= 6; k++) { const v = z0 + (z1 - z0 - 1) * k / 6, [g, c] = u(w - 0.4, w + 0.6); b.box('dark', g, c, 0, h + 2, v, v + 1); }
     b.box('dark', x0, x1, h + 1.2, h + 2, z0 - 0.6, z0 + 0.4); b.box('dark', x0, x1, h + 1.2, h + 2, z1 - 0.4, z1 + 0.6); b.box('pearl', ...u(1, 12), h, h + 4, z0 + 10, z1 - 10);
-    sign(b, 'TERRAZA', f, SIDES[s < 0 ? 1 : 3], 7, 3, 0.5, 1);
+    if (s > 0) for (let q = 1; q < 16; q++) for (let k = 0; k < 5; k++) if ((q * 3 + k * 2) % 7 < 3 && k < 4) for (const v of [z0 - 0.45, z1 + 0.1]) b.box('terracotta', ...u(w - 6 - k * 6, w - 2.4 - k * 6), q * step, q * step + 3.4, v, v + 0.35);
+    sign(b, s > 0 ? 'MEDICOVER' : 'TERRAZA', f, SIDES[s < 0 ? 1 : 3], s > 0 ? h - 4 : 7, s > 0 ? 4.4 : 3, 0.5, 1);
   });
   { const f = WEAVE.r[0], [x0, z0, x1, z1] = f; b.at(WEAVE); // Weave: a columned base, a louvred middle, a planted terrace and a glass box on top, pushed to one side
     b.box('glass', x0 + 3, x1 - 3, 0, 10, z0 + 3, z1 - 3); for (let u = x0; u <= x1 - 1; u += (x1 - x0 - 1.2) / 7) for (const v of [z0, z1 - 1.2]) b.box('pearl', u, u + 1.2, 0, 10, v, v + 1.2); for (let v = z0; v <= z1 - 1; v += (z1 - z0 - 1.2) / 10) for (const u of [x0, x1 - 1.2]) b.box('pearl', u, u + 1.2, 0, 10, v, v + 1.2); b.box('pearl', x0 - 0.6, x1 + 0.6, 10, 11.6, z0 - 0.6, z1 + 0.6);
@@ -286,7 +287,7 @@ function buildNova(b, done, r) { // two white towers of 62 floors, joined at the
 }
 
 // ---- cards ----
-const signs = { virtusa: '#ffffff', Honeywell: '#d8232a', SATTVA: '#3a2c1e', PRESTIGE: '#8a6a24', TERRAZA: '#f3e6cf', WEAVE: '#ffffff', LOFT: '#f3e6cf', VENSA: '#d8232a', KALYANI: '#ffffff', HILLCREST: '#6a4a38', PALMA: '#5a6067', 'WESTERN SPRINGS': '#1f5c56', NOVA: '#8a6a24' };
+const signs = { virtusa: '#ffffff', Honeywell: '#d8232a', SATTVA: '#3a2c1e', PRESTIGE: '#8a6a24', TERRAZA: '#f3e6cf', MEDICOVER: '#ffffff', WEAVE: '#ffffff', LOFT: '#f3e6cf', VENSA: '#d8232a', KALYANI: '#ffffff', HILLCREST: '#6a4a38', PALMA: '#5a6067', 'WESTERN SPRINGS': '#1f5c56', NOVA: '#8a6a24' };
 const row = (h, floors, ...rest) => [['Height', h, 1], ['Floors', floors], ...rest];
 const cards = {
   virtusa: { name: 'Virtusa Hyderabad campus', rows: () => row(VIRTUSA_H, 'about 7', ['Type', 'office']) },
@@ -296,7 +297,8 @@ const cards = {
   prestigeclub: { name: 'Prestige High Fields clubhouse', rows: () => [['Height', highClub[0].h, 1], ['Type', 'clubhouse']] },
   isle: { name: 'Myscape Isle of Sky', rows: () => row(ISLE.h, '28, with one home on each', ['Homes', '28'], ['Built', '2021'], ['Type', 'apartments']) },
   otomo: { name: 'Myscape Otomo', rows: () => row(OTOMO.h, '25', ['Homes', '46, 2 a floor'], ['Status', 'Complete or in its last months of work'], ['Type', 'apartments']) },
-  terraza: { name: 'Myscape Terraza', rows: () => row(TERRAZA_H, 'Ground + 19', ['Towers', '2, one on each side of Myscape Road'], ['Status', 'North tower open, south tower due 2026'], ['Type', 'office']) },
+  terraza: { name: 'Myscape Terraza', rows: () => row(TERRAZA_H, 'Ground + 19', ['Towers', '2, one on each side of Myscape Road'], ['South tower', 'Medicover Hospital'], ['Type', 'office']) },
+  medicover: { name: 'Medicover Hospital', rows: () => [['Height', TERRAZA_H], ['Floors', '24 to 25'], ['Beds', '550'], ['Opened', 'early 2026'], ['Building', 'Myscape Terraza, south tower'], ['Type', 'hospital']] },
   weave: { name: 'Myscape Weave', rows: () => row(WEAVE.h, 'about 9', ['Status', 'Complete'], ['Type', 'office']) },
   myloft: { name: 'Myscape Loft', rows: () => row(LOFT.h, '20', ['Homes', '36'], ['Built', '2023'], ['Type', 'apartments']) },
   mea: { name: 'Myscape Mea', rows: () => row(34, 'about 10', ['Type', 'apartments']) },
@@ -318,7 +320,7 @@ export const OFFICES = make('fd-offices', { ...more, centre: [130, -545], reach:
 export const HIGH_FIELDS = make('fd-prestige', { ...more, centre: [-325, -98], reach: 250, replaces: '9509946a-ba50-490e-9a6a-775bbaf0e1d2 2c8d3281-43d5-4893-b093-2cab6953fcf3 c83b138e-e07a-450c-b5a2-3e6a50be0c60 5b44fd53-cbd8-42fc-b2e2-881a136ed885 aed396e2-d94b-4176-8a17-1e44d9cebc27 0ac56bc4-0290-4c56-afe0-447e0ccc47e8 34b915f8-9712-42e0-8f94-0d2bed163907 b794ecdd-ce38-4da1-adf3-864822d75c95 8b9c7806-9fab-4563-addd-6962e48647c7 5bbb81e0-5b4b-4a75-bb3b-058eb2a4d07d d66c2fc6-be32-4b67-aa7e-d0501e5187da 20d5844e-d20c-4803-9dad-62ae5543568b 10bd470d-c62a-4f82-9a70-d97ed6805955',
   blocks: () => [...solids('prestige', PRESTIGE, HIGH.h), ...highClub], draw: (b, done, r) => buildPrestige(b, r) });
 export const MYSCAPE = make('fd-myscape', { ...more, centre: [-775, 120], reach: 210, replaces: '3a2faf45-b74f-45dd-9c40-d19019ec2961 75b1abfe-6fdb-46b9-b698-f8f5e2b46d6d 51493a44-0b67-4223-b477-2f776caafc69 0b1bed72-7410-4002-80c0-4a6edfdf89e2 b75f5c9d-dab3-4d9e-a6a3-c84eaaf6c18a 4ae97dc2-45d9-4866-bdf5-3049bb06d9b0 94827331-52da-403e-b6c2-2bc3d0ae4056 f80afb6b-5005-4ffe-a732-9423ac7e3946 91e140a0-e5e9-4020-a5d9-3cdfa88a6759 ee08d234-3c98-44f4-9305-ee58815dd536 9416d675-3886-4525-8e31-658b02316d58 a4b09e02-9580-4b3d-9e74-0f64af5b92b7 31e90e94-61be-4888-8506-0f9650c6ce79 8fb5c5e5-4177-411f-a7c8-7dba9366c7c7 b2886a31-62af-4de6-babb-02e193110396 bf467820-7367-450a-8ec8-be7269039938 e0f7d2fe-0eea-417d-bca8-e120a48ad08a 8598aa67-12a6-4698-a280-8962d5fe817b fcd9e95b-50fe-4359-80f2-a2d847c7ce57 0dcefffd-ab9a-4255-87bc-d02fd7b03377 acf6ac47-700a-44b9-9984-88634f38c372 15858536-3eaa-4b85-8ef3-1749a527962e b081c441-317a-4cf1-b428-177047f8299a c7e27dd4-be6a-410b-a7f8-e1218909a72e 976da449-abac-4d87-8bdf-aa922aaa7dbb fbd6a6cb-7826-4aa2-b500-f7b6a1d0e154 c3f50813-fc10-4b63-a69d-74db780b96ed 5f7e06a5-7712-4900-8848-9a88cb9d1cb8 30182d3c-405a-4110-b6f4-5541a5da9d92 e5e79991-4039-459a-9462-696157622c70 32192fbe-717a-4f7a-a912-29ff8d069872',
-  blocks: () => [...solids('isle', [ISLE], ISLE.h), ...solids('otomo', [OTOMO], OTOMO.h), ...solids('terraza', TERRAZA, TERRAZA_H), ...solids('weave', [WEAVE], WEAVE.h), ...solids('myloft', [LOFT], LOFT.h), ...solids('mea', [MEA], 34), ...solids('next', [NEXT], 60)],
+  blocks: () => [...solids('isle', [ISLE], ISLE.h), ...solids('otomo', [OTOMO], OTOMO.h), ...solids('terraza', [TERRAZA[0]], TERRAZA_H), ...solids('medicover', [{ ...TERRAZA[1], name: '' }], TERRAZA_H), ...solids('weave', [WEAVE], WEAVE.h), ...solids('myloft', [LOFT], LOFT.h), ...solids('mea', [MEA], 34), ...solids('next', [NEXT], 60)],
   draw: (b, done, r) => buildMyscape(b, r) });
 export const CENTRE = make('fd-centre', { ...more, centre: [60, 325], reach: 370, states: both, stateNames: ['Now', 'Vensa and Two One Two finished'], replaces: 'd7ecc315-2423-4b10-bc40-18a8494f2eb8 1e880b0d-8981-486d-98eb-e74bb26457bd acc3eac3-5ec7-4e12-8820-33058c02e4b4 8708acf9-15a9-4d29-aa35-6dfd6c9fe9dd 39ef97a1-edbf-4c2e-8ad3-17d1d6361d5d 34b16f70-fcc5-45bb-960e-f397e5123163 f335b69a-3055-4e71-8979-5ca699e97553 d5dba1fb-1b0d-4afe-b88c-08ffa507480e af6a4b21-1ee3-475b-91d0-031bd208ad5b',
   blocks: s => [...vensa(s), ...solids('two', [TWO], s === 'done' ? TWO.h : 3), ...solids('kalyani', [KALYANI], KALYANI.h)], draw: (b, done, r) => [...buildVensa(b, done), ...buildTwo(b, done, r), ...buildKalyani(b, r)] });
@@ -331,6 +333,6 @@ export const NOVA_SITE = make('fd-nova', { ...more, centre: [336, 1000], reach: 
 
 // For the menu: name, building, model, zoom and bearing
 export const MORE_PLACES = [['Virtusa', 'virtusa', OFFICES, 17.3, 30], ['Honeywell', 'honeywell', OFFICES, 17.6, -20], ['Sattva Knowledge Capital', 'sattva', OFFICES, 17, -40], ['Prestige High Fields', 'prestige', HIGH_FIELDS, 16.3, 60],
-  ['Myscape Isle of Sky', 'isle', MYSCAPE, 17.2, 20], ['Myscape Otomo', 'otomo', MYSCAPE, 17.2, 20], ['Myscape Terraza', 'terraza', MYSCAPE, 17, -60], ['Myscape Weave', 'weave', MYSCAPE, 17.4, -30], ['Myscape Loft', 'myloft', MYSCAPE, 17.4, -20],
+  ['Myscape Isle of Sky', 'isle', MYSCAPE, 17.2, 20], ['Myscape Otomo', 'otomo', MYSCAPE, 17.2, 20], ['Myscape Terraza', 'terraza', MYSCAPE, 17, -60], ['Medicover Hospital', 'medicover', MYSCAPE, 17.2, 120], ['Myscape Weave', 'weave', MYSCAPE, 17.4, -30], ['Myscape Loft', 'myloft', MYSCAPE, 17.4, -20],
   ['Vensa One', 'vensa', CENTRE, 17, -20], ['Myscape Two One Two', 'two', CENTRE, 16.5, 60], ['Kalyani Trident Tech Park', 'kalyani', CENTRE, 17, -30], ['Pacifica Hillcrest', 'pacifica', HILLSIDE, 16.5, 30], ['Myscape Palma', 'palma', HILLSIDE, 16.7, 60],
   ['Western Springs', 'springs', WESTERN, 16.4, 20], ['Nova by Raghava', 'nova', NOVA_SITE, 16.3, -40]];

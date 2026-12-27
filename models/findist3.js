@@ -288,7 +288,7 @@ const cards = {
   skytech: { name: 'Prestige Skytech', rows: () => row(SKYTECH.h, '19', ['Towers', '2, on a shared podium'], ['Status', 'In use'], ['Type', 'office']) },
   continental: { name: 'Continental Hospitals', rows: () => row(CONTINENTAL.h, 'about 14 above ground, 18 in all', ['Floor space', '1.4 million sq ft'], ['Beds', '585'], ['Type', 'hospital']) },
   olympus: { name: 'Sumadhura Olympus', rows: () => [['Height', OLYMPUS.h], ['Floors', 'Ground + 44'], ['Towers', '2, with 9 homes a floor'], ['Status', 'Construction complete, October 2026'], ['Type', 'apartments']] },
-  star: { name: 'Star Hospitals, Financial District', rows: () => row(STAR.h, 'about 9', ['Type', 'hospital']) },
+  star: { name: 'Star Hospitals, Financial District', rows: () => row(STAR.h, 'about 9', ['Also here', 'Rainbow Children’s Hospital, since 2023'], ['Type', 'hospital']) },
   hub: { name: 'Financial Hub', rows: () => row(STREET.hub.h, 'about 9', ['Street', 'No 2, PNP Towers Road'], ['Type', 'office']) },
   elemental: { name: 'Elemental #337', rows: () => row(STREET.elemental.h, 'about 10', ['Street', 'No 2, PNP Towers Road'], ['Type', 'office']) },
   vyjayanth: { name: 'Vyjayanth Chalets', rows: () => row(STREET.vyjayanth.h, '10', ['Homes', '60'], ['Built', '2022'], ['Street', 'No 2, PNP Towers Road'], ['Type', 'apartments']) },
@@ -323,6 +323,6 @@ export const BRYANT_SITE = make('fd-bryant', { ...more, centre: [-165, -30], rea
 export const THIRD_SET = [CAMPUS, ISB_ROAD, SKYTECH_SITE, OLYMPUS_SITE, STREET_2, KAIROS_SITE, ELAN_SITE, MIRAI_SITE, KALYANI_B2, BRYANT_SITE];
 // For the menu: name, building, model, zoom and bearing
 export const THIRD_PLACES = [['Microsoft', 'microsoft', CAMPUS, 16, -40], ['ICICI Bank Towers', 'icici', ISB_ROAD, 16.7, 20], ['Sheraton Hyderabad', 'sheraton', ISB_ROAD, 17.2, -50], ['Prestige Skytech', 'skytech', SKYTECH_SITE, 16.5, 50], ['Continental Hospitals', 'continental', SKYTECH_SITE, 17.2, 160],
-  ['Sumadhura Olympus', 'olympus', OLYMPUS_SITE, 16.6, 20], ['Star Hospitals', 'star', OLYMPUS_SITE, 17.6, 160], ['Financial Hub', 'hub', STREET_2, 17.7, -60], ['Elemental #337', 'elemental', STREET_2, 17.6, 70], ['Vyjayanth Chalets', 'vyjayanth', STREET_2, 17.7, 70],
+  ['Sumadhura Olympus', 'olympus', OLYMPUS_SITE, 16.6, 20], ['Star Hospitals and Rainbow Children’s Hospital', 'star', OLYMPUS_SITE, 17.6, 160], ['Financial Hub', 'hub', STREET_2, 17.7, -60], ['Elemental #337', 'elemental', STREET_2, 17.6, 70], ['Vyjayanth Chalets', 'vyjayanth', STREET_2, 17.7, 70],
   ['PNP Towers', 'pnp', STREET_2, 17.8, 150], ['VEDA IIT, Cadence and Ocugen', 'veda', STREET_2, 17.7, 60], ['Myscape Stories', 'stories', STREET_2, 18, 10], ['Kairos by Kurra Infra', 'kairos', KAIROS_SITE, 16.6, 20], ['Myscape Edition', 'edition', KAIROS_SITE, 17, 20],
   ['Elan by Meenakshi', 'elan', ELAN_SITE, 16.3, 40], ['Pavani Mirai', 'mirai', MIRAI_SITE, 16.4, 160], ['Kalyani Tech Park B2', 'kalyanib2', KALYANI_B2, 16.6, 160], ['ASBL Bryant Park', 'bryant', BRYANT_SITE, 15.9, 40]];

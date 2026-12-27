@@ -7,11 +7,12 @@ import { PLACES } from '../models/findist.js';
 import { MORE_PLACES } from '../models/findist2.js';
 import { THIRD_PLACES } from '../models/findist3.js';
 import { FOURTH_PLACES } from '../models/findist4.js';
+import { FIFTH_PLACES } from '../models/findist5.js';
 import { KOKAPET_PLACES } from '../models/kokapet.js';
 
 const SITE = 'https://dwell-pi.vercel.app/';
 const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const all = [['Sunshine Destino', 'destino', DESTINO], ...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...KOKAPET_PLACES].map(([name, of, model]) => {
+const all = [['Sunshine Destino', 'destino', DESTINO], ...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...KOKAPET_PLACES].map(([name, of, model]) => {
   const facts = {};
   for (const [k, v, guess] of model.describe('now', { of }).rows) facts[k] = typeof v === 'number' ? `${Math.round(v)} m${guess ? ' (estimated)' : ''}` : v;
   return { name, facts, link: `./#b=${model.id}/${of}`, type: facts.Type };
@@ -20,10 +21,10 @@ const all = [['Sunshine Destino', 'destino', DESTINO], ...PLACES, ...MORE_PLACES
 
 // A building with no mention of work still to do is taken as finished.
 const rising = b => 'Planned height' in b.facts || 'Height so far' in b.facts || /under way|to come|being finished|under construction|going on|last (work|months)|% complete|due 2/i.test(b.facts.Status ?? '') || (+(b.facts.Ready?.match(/\d{4}$/)?.[0] ?? 0) >= 2027);
-const homes = b => b.type === 'apartments';
+const homes = b => b.type === 'apartments' || b.type === 'villas';
 const sections = [
   ['new-apartments', 'New and under-construction apartments', b => homes(b) && rising(b)],
-  ['apartments', 'Completed apartments', b => homes(b) && !rising(b)],
+  ['apartments', 'Completed apartments and villas', b => homes(b) && !rising(b)],
   ['new-offices', 'Offices under construction', b => /office/.test(b.type) && rising(b)],
   ['offices', 'Offices', b => /office/.test(b.type) && !rising(b)],
   ['places', 'Hotels, hospitals, schools and more', b => !homes(b) && !/office/.test(b.type)]
