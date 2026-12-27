@@ -58,5 +58,7 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
   Kairos by Kurra Infra with Myscape Edition; Elan by Meenakshi; Pavani Mirai; Kalyani Tech Park B2; and ASBL Bryant Park. Olympus, Elan, Mirai, Kalyani B2
   and Bryant Park have published heights; the rest are marked `GUESS`. So are the tower positions at Kairos and the look and footprint of Kalyani B2.
   Bryant Park is only proposed and has no public design: its tower count, height and rough plot are published, and everything else about it is invented.
+- `models/kokapet.js` is SAS Crown and Prestige Beverly Hills in Kokapet, beside the Outer Ring Road. SAS Crown's 235 m is published; the slightly lower
+  tops of its towers 2 and 5, the height of Beverly Hills and both clubhouse heights are marked `GUESS`.
 - `models/kit.js` has the geometry helpers they share.
 - `lib/three.js` is three.js 0.187.0, cut down to the parts used and minified with esbuild.
