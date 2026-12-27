@@ -1,4 +1,12 @@
-# Hyderabad 3D map demo (DWELL)
+# DWELL: Hyderabad's tech belt in 3D
+
+Live at [dwell-pi.vercel.app](https://dwell-pi.vercel.app). A 3D map of HITEC City, Gachibowli and the Financial District, with detailed models of the towers, how they
+will look when finished, and how the sun falls on them. Orchestrated by [Karthik Ram](https://karthikram.vercel.app/).
+
+The code is open source under the [MIT license](LICENSE). The map data, fonts and libraries keep their own terms: see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+- `index.html` is the whole app, with no build step. `buildings.html` and `sitemap.xml` are written by `node tools/build-guide.mjs`: run it after adding or changing a building.
+- "Jump to the future" switches every model that has a `done` state. Shared links look like `#at=lng,lat,zoom,bearing,pitch&b=model/building&when=future`.
 
 - MapLibre GL JS 6.19.0 (ESM, in `lib/`), pmtiles 4.5.0. No API keys.
 - Data: Overture Maps release 2026-11-18.0, bbox 78.33,17.40,78.41,17.47 (HITEC City, Madhapur, Kondapur, Gachibowli, Financial District).
@@ -48,7 +56,7 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
   Nvidia, Rajapushpa Eterna and Lumbini Elysee (middle); ASBL Loft, ASBL Broadway, ASBL Spectra and Songs of the Sun (south); My Home Vyoma; Amaris, Western Marina and Keystone International School (east); and Myscape Road with Yoo Hyderabad. Footprints are measured on satellite
   images and mapped outlines, looks are by eye from photos and renders. Published heights are used for Cinq, Loft, Broadway, Amaris, Western Marina, My Home Vyoma, Yoo and Amazon; the other heights and
   the floors built so far on Cinq, Broadway and Songs of the Sun are marked `GUESS`. Western Marina's floors so far come from the builder's December 2026
-  photos. Change `NOW` as they rise. `PLACES` fills the "Financial District buildings" menu.
+  photos. Change `NOW` as they rise. `PLACES` fills the search box.
 - `models/findist2.js` adds seven more models in the same way: Virtusa, Honeywell and Sattva Knowledge Capital (offices); Prestige High Fields; Myscape
   Isle of Sky, Otomo, Terraza, Weave and Loft (Myscape Road); Vensa One, Myscape Two One Two and Kalyani Trident (centre); Pacifica Hillcrest and
   Myscape Palma (hillside); Western Springs; and Nova by Raghava. Only Vensa One, Two One Two and Nova have published heights; the rest are estimated

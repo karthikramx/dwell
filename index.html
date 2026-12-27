@@ -3,102 +3,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hyderabad 3D map</title>
+<title>Financial District Hyderabad in 3D: apartments, offices and new projects | DWELL</title>
+<meta name="description" content="Explore Hyderabad's Financial District, Gachibowli and HITEC City in 3D. See apartments and offices as they stand today and when finished, with floors, heights, completion dates and sunlight for each.">
 <meta name="claude:search" content="An interactive 3D map of HITEC City, Gachibowli, Madhapur and the Financial District in Hyderabad, with every building extruded by its height. Tilt, rotate and click a building to see its height, floors and footprint area, and how sunlight and the shadows of nearby buildings move across it through the day. A lightweight open-data city model built with MapLibre and Overture Maps building footprints.">
+<link rel="canonical" href="https://dwell-pi.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dwell-pi.vercel.app/">
+<meta property="og:title" content="Hyderabad's tech belt, in 3D">
+<meta property="og:description" content="Fly around the city, see what is still being built, and check how the sun falls on any building.">
+<meta property="og:image" content="https://dwell-pi.vercel.app/preview.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="3D view of the towers in Hyderabad's Financial District">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@karthikramx">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0a0a'/%3E%3Cpath d='M7 24V14h5v10M13.5 24V7h5v17M20 24V11h5v13' fill='%23fff'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"DWELL","url":"https://dwell-pi.vercel.app/","image":"https://dwell-pi.vercel.app/preview.jpg","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Requires WebGL 2","isAccessibleForFree":true,"license":"https://github.com/karthikramx/dwell/blob/main/LICENSE",
+"description":"A 3D map of Hyderabad's Financial District, Gachibowli and HITEC City, showing apartments and offices today and when finished, with sunlight and shadows.",
+"author":{"@type":"Person","name":"Karthik Ram","url":"https://karthikram.vercel.app/","sameAs":["https://github.com/karthikramx","https://linkedin.com/in/karthikramc","https://x.com/karthikramx","https://www.youtube.com/@karthikramx"]},
+"about":{"@type":"Place","name":"Financial District, Hyderabad","address":{"@type":"PostalAddress","addressLocality":"Hyderabad","addressRegion":"Telangana","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":17.4155,"longitude":78.3415}}}
+</script>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#eaf2fb);--mute:light-dark(#4b5d73,#9fb2c8);--sky:#4fb3e8;--acc:#ff7a1a;--line:light-dark(#dbe6f0,#22364f)}
+/* Neutral surfaces and one colour, the sun. Everything that is not the map stays black, white or grey. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#fafafa);--mute:light-dark(#636363,#a1a1a1);--soft:light-dark(#f4f4f5,#262626);--line:light-dark(#e4e4e7,#2e2e2e);
+--sun:#ffcf4a;--shade:light-dark(#2f3f73,#5b6cab);
+--lift:0 1px 2px rgb(0 0 0/.06),0 8px 24px -8px rgb(0 0 0/.16);--foot:36px;--gap:12px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}body{height:100dvh}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
-header{background:var(--sky);color:#10223a;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
-h1{font:600 clamp(22px,3.4vw,34px)/1.05 Outfit,Inter,sans-serif;margin:0}
-header p{margin:2px 0 0;font-size:14px;color:#10223a}
-.stats{display:flex;gap:20px;flex-wrap:wrap}
-.stat b{display:block;font:600 22px/1.1 Outfit,Inter,sans-serif}
-.stat span{font-size:13px}
-.by{font-size:13px}.by a{color:inherit}.by span a{text-underline-offset:3px}
-.links{display:flex;margin:0 -7px -4px}
-.links a{display:grid;place-items:center;width:32px;height:28px;border-radius:6px}
-.links a:hover{background:rgb(16 34 58/.14)}.by a:focus-visible{outline:3px solid #10223a}
-.links svg{width:18px;height:18px;fill:currentColor}
-main{position:relative;flex:1}
-#map{position:absolute;inset:0;background:#eef2f4}
-.panel{position:absolute;left:12px;top:12px;z-index:2;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px;width:min(260px,calc(100% - 70px));max-height:calc(100% - 24px);overflow-y:auto;box-shadow:0 4px 18px rgb(0 0 0/.18);font-size:14px}
-.panel h2{font:600 15px/1.2 Outfit,Inter,sans-serif;margin:0 0 8px}
-.go{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-button{font:500 14px Inter,sans-serif;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button:hover{border-color:var(--sky)}button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-button[aria-pressed=true],button[aria-expanded=true]{background:#10223a;color:#fff;border-color:#10223a}
-.ramp{height:10px;border-radius:5px;background:linear-gradient(90deg,#f3efe6,#bfe0f2 20%,#4fb3e8 45%,#2a5c9a 70%,#ff7a1a)}
-.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:3px}
-.note{font-size:12px;color:var(--mute);margin:10px 0 0}
-.modes{margin:12px 0 0}
-#load{position:absolute;inset:auto 0 0 0;z-index:3;padding:10px 16px;background:var(--bg);font-size:14px}
-#load[hidden]{display:none}
-.short{display:none}#bInfo{display:none}
-.card{position:absolute;right:56px;top:12px;z-index:2;width:320px;max-height:calc(100% - 60px);overflow-y:auto;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px 14px;box-shadow:0 4px 18px rgb(0 0 0/.18);font-size:14px}
-.card[hidden],.card [hidden]{display:none}
-.card h2{font:600 17px/1.25 Outfit,Inter,sans-serif;margin:0;overflow-wrap:anywhere}
-.card h3{font:600 15px/1.2 Outfit,Inter,sans-serif;margin:0}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#cClose{flex:none;width:36px;padding:0;font-size:20px;line-height:1;border-color:transparent}
-.card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0}
-.card dt{color:var(--mute)}.card dd{margin:0;font-weight:500}
-.id{font-size:12px;color:var(--mute);overflow-wrap:anywhere;margin:8px 0 0}
-.tag{display:inline-block;background:#ffe3cc;color:#7a3300;font-size:12px;border-radius:4px;padding:0 6px;margin-left:4px}
-#cState{margin:6px 0}
-#sun{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
-select{font:500 14px Inter,sans-serif;min-height:36px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-#goFd{display:block;width:100%;margin-bottom:12px}
-#sTime{font:600 22px/1.2 Outfit,Inter,sans-serif}
-#sSay{margin:2px 0 8px;min-height:3em}
-#sBars{display:flex;height:34px;margin:0 8px;border-radius:4px;overflow:hidden;background:var(--line)}
-#sBars i{flex:1;background:linear-gradient(#2f3f73 var(--s),#ffcf4a var(--s))}
-#sRange{display:block;width:100%;height:28px;margin:0;accent-color:var(--acc)}
-.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:0 8px}
-.key{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;margin:8px 0}
-.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
-.days{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
-.days button{padding:4px 0;font-size:12px;line-height:1.3}.days span{display:block;font-size:11px;opacity:.8}
-.card #sNoon{margin:6px 0 10px}
-.hours{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;margin:4px 0 10px;font-size:12px}
-.hours th{font-weight:400;color:var(--mute);padding:3px 1px;vertical-align:bottom;line-height:1.2}.hours th:first-child{width:62px;text-align:left;padding-left:5px}
-.hours td{font-size:13px;font-weight:600;padding:3px 1px;border-top:1px solid var(--line)}.hours tbody th{border-top:1px solid var(--line)}
-.days button[aria-pressed=true],.hours tr.on>*{background:light-dark(#10223a,#4fb3e8);color:light-dark(#fff,#10223a)}
-#sun h3{margin-top:10px}#sun>#sBody>h3:first-child{margin-top:0}
-@media(max-width:1300px){header .long{display:none}header .short{display:inline}}
-/* Phones, upright or sideways: the controls sit under the map instead of on top of it. */
-@media(max-width:600px),(max-height:500px){
-header{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:4px 16px}
-header p,.long{display:none}.short{display:inline}
-h1{font-size:18px}
-.stats{gap:4px 14px}.stat{display:flex;align-items:baseline;gap:4px}.stat b{font-size:15px}.stat span{font-size:12px}
-.by{display:flex;align-items:center;gap:10px;margin:-4px 0 -6px}.links{margin:0}.links a{flex:0 1 40px;height:36px}.by span{flex:none}
-main{display:flex;flex-direction:column;min-height:0}
-#map{position:relative;inset:auto;flex:1;min-height:0}
-.panel{position:static;width:auto;max-height:none;overflow:visible;display:flex;flex-direction:column;gap:8px;border-radius:0;box-shadow:0 -2px 10px rgb(0 0 0/.12);padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-.panel>h2{display:none}
-.panel .go{margin:0}
-#go{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:3px 12px}
-#go::-webkit-scrollbar{display:none}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{height:100dvh;margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Geist,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,dl,dd{margin:0}
+h2{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+h3{font-size:14px;font-weight:500;line-height:1.4}
+a{color:inherit}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.quiet{color:var(--mute);font-size:12px}
+.float{background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:var(--lift)}
+button{font:500 14px/1 Geist,system-ui,sans-serif;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 12px;border:0;border-radius:7px;background:none;white-space:nowrap}
+button:hover{background:var(--soft)}
+:is(button,a,select,input):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.icon{width:36px;padding:0}
+.main{background:var(--ink);color:var(--bg)}.main:hover{background:light-dark(#2a2a2a,#dcdcdc)}
+.seg{display:flex;gap:2px;background:var(--soft);border-radius:9px;padding:3px}
+.seg button{flex:1 1 auto;height:30px;color:var(--mute);padding:0 10px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:light-dark(#fff,#404040);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.1)}
+
+main{position:relative;flex:1;min-height:0;overflow:hidden}
+#map{position:absolute;inset:0;background:#f2f3f1}
+
+/* Top: search, areas, share */
+.top{position:absolute;z-index:4;inset:var(--gap) var(--gap) auto;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.top>*{pointer-events:auto}
+.find{position:relative;flex:none;width:340px}
+.bar{display:flex;align-items:center;height:44px;padding:0 6px 0 14px}
+.bar:focus-within{border-color:light-dark(#a1a1aa,#737373)}
+h1{font-size:15px;font-weight:700;letter-spacing:-.02em;padding-right:12px;margin-right:12px;border-right:1px solid var(--line);line-height:20px}
+.bar .i{color:var(--mute)}
+#q{flex:1;height:40px;border:0;background:none;color:var(--ink);font:400 14px Geist,system-ui,sans-serif;padding:0 8px;outline:0}
+#q:focus-visible{outline:0}
+#q::placeholder{color:var(--mute);opacity:1}
+kbd{font:500 12px/20px Geist,system-ui,sans-serif;color:var(--mute);border:1px solid var(--line);border-radius:5px;width:22px;text-align:center;margin-right:4px}
+.find:focus-within kbd{visibility:hidden}
+#list{position:absolute;top:50px;left:0;right:0;max-height:min(420px,calc(100dvh - 130px));overflow-y:auto;padding:4px;overscroll-behavior:contain}
+#list h3{font-size:12px;color:var(--mute);padding:8px 10px 4px}
+.opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;cursor:pointer}
+.opt .i{color:var(--mute)}
+.opt[aria-selected=true]{background:var(--soft)}
+#none{padding:20px 14px;color:var(--mute)}
+#go{display:flex;padding:3px;overflow-x:auto;scrollbar-width:none}#go::-webkit-scrollbar{display:none}
 #go button{flex:none}
-.panel button,.panel select{min-height:44px}.panel button{padding:6px 14px}.panel #goFd{margin:0}
-.modes button{flex:1 0 auto}#bInfo{display:block}
-.info{order:1;max-height:40vh;overflow-y:auto}
-.info:not(.open){display:none}
-#load{inset:0 0 auto 0}
-.card{position:static;width:auto;max-height:52%;flex:none;border-radius:0;box-shadow:0 -2px 10px rgb(0 0 0/.12);padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-.picked .panel{display:none}
-.card button{min-height:44px}#cClose{width:44px}#sRange{height:44px}
-#cInfo{order:1}#sun{border:0;margin:0;padding:0}.card:not([hidden]){display:flex;flex-direction:column}.card>*{flex:none}
-#cInfo{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+#share{margin-left:auto;flex:none;height:44px;padding:0 16px;border-radius:10px;box-shadow:var(--lift)}
+
+/* Bottom middle: the camera */
+#cam{position:absolute;z-index:3;left:50%;bottom:var(--gap);transform:translateX(-50%);display:flex;align-items:center;gap:8px;transition:left .25s ease}
+#dock{display:flex;align-items:center;gap:2px;padding:4px}
+#future{height:46px;padding:0 18px;border-radius:10px;background:var(--sun);color:#0a0a0a;box-shadow:var(--lift)}
+#future:hover{background:#ffd970}#future[aria-pressed=true]{background:var(--ink);color:var(--bg)}#future[aria-pressed=true] .i{transform:scaleX(-1)}
+#future[aria-busy=true]{cursor:progress}
+#dock .seg{margin-right:4px}
+#dock .seg button{width:38px;padding:0}
+#dock>button[aria-pressed=true],#dock>button[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+#needle{transition:none}
+#info{position:absolute;z-index:4;left:50%;bottom:66px;transform:translateX(-50%);width:340px;max-width:calc(100% - 24px);max-height:calc(100% - 140px);overflow-y:auto;padding:16px}
+#info p{color:var(--mute);margin-top:8px}
+.ramp{height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,#f7f6f3,#dfe3e6 8%,#c3cbd3 20%,#97a5b4 40%,#66788c 67%,#36475a)}
+.ticks{position:relative;height:18px;font-size:12px;color:var(--mute);margin-top:4px}
+.ticks span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+#info dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#info dt{color:var(--mute)}#info dd{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+#info .links{display:none}
+#toast{position:absolute;z-index:5;left:50%;bottom:70px;transform:translateX(-50%);padding:9px 14px;background:var(--ink);color:var(--bg);border-radius:9px;box-shadow:var(--lift);width:max-content;max-width:calc(100% - 24px)}
+
+/* Right: the selected building */
+.card{position:absolute;z-index:3;right:var(--gap);top:66px;width:340px;max-height:calc(100% - 78px);overflow-y:auto;padding:14px 16px 16px;overscroll-behavior:contain}
+.picked #cam,.picked #info,.picked #toast{left:calc(50% - 176px)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h2{font-size:18px;overflow-wrap:anywhere}
+#cClose{flex:none;margin-right:-8px}
+#cState{margin:10px 0 0}
+#cInfo dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin-top:10px}
+#cInfo dt{color:var(--mute)}#cInfo dd{text-align:right;font-weight:500}
+.tag{display:inline-block;border:1px solid var(--line);color:var(--mute);font-size:12px;font-weight:400;line-height:18px;border-radius:5px;padding:0 6px;margin-left:4px}
+#sun{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#sDays{margin-top:8px}
+#sDays button{flex:1 1 0;flex-direction:column;gap:3px;height:42px;padding:0;font-size:12px}
+#sDays span{font-size:11px;font-weight:400}
+#sTime{font-size:24px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#sBody>.row{margin-top:12px}
+#sPlay{height:34px}
+#cSpin[aria-pressed=true]{background:var(--soft)}
+/* The day as the path of the sun: as high as the sun stands, dark where other buildings block it. */
+#arc{position:relative;height:92px;margin:10px 0 0;border-bottom:1px solid var(--line);border-radius:2px}
+#arc:has(:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
+#arc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#sSun{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--sun);border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--ink);pointer-events:none}
+#sLine{position:absolute;bottom:0;width:1.5px;margin-left:-.75px;background:var(--ink);pointer-events:none}
+#sRange{position:absolute;inset:0 -10px;width:calc(100% + 20px);height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none;touch-action:pan-y}
+#sRange::-webkit-slider-runnable-track{height:92px}
+#sRange::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:92px}#sRange::-moz-range-thumb{width:20px;height:92px;border:0}
+.ends{display:flex;justify-content:space-between;margin-top:5px}
+#sSay{margin-top:8px;min-height:3em}
+.key{display:flex;flex-wrap:wrap;gap:2px 14px;margin:8px 0 14px}
+.key span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--c)}
+.hours{width:100%;border-collapse:collapse;table-layout:fixed;margin:4px 0 14px;text-align:right;font-variant-numeric:tabular-nums}
+.hours th{font-size:12px;font-weight:400;color:var(--mute);padding:5px 2px;vertical-align:baseline;line-height:1.2}
+.hours th:first-child{width:62px;text-align:left}
+.hours td{padding:5px 2px}.hours tbody>tr>*{border-top:1px solid var(--line)}
+.hours tr.on>*{font-weight:600;color:var(--ink)}
+.hours tr.on th{box-shadow:inset 0 0 0 transparent}.hours tr.on th::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 1px var(--ink);margin-right:6px;vertical-align:1px}
+.id{overflow-wrap:anywhere;margin-top:8px}
+
+footer{flex:none;height:calc(var(--foot) + env(safe-area-inset-bottom));padding:0 max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left));border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;font-size:12px;color:var(--mute);white-space:nowrap}
+footer a{text-decoration:none}footer a:hover{color:var(--ink)}
+.by a{color:var(--ink);font-weight:500}
+.links{display:flex;gap:2px}
+.links a{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;color:var(--mute)}
+.links a:hover{background:var(--soft);color:var(--ink)}
+.links svg{width:14px;height:14px;fill:currentColor}
+.src{margin-left:auto;display:flex;gap:12px}
+#scale .maplibregl-ctrl{margin:0;float:none}
+#scale .maplibregl-ctrl-scale{background:none;color:var(--mute);border:1px solid var(--mute);border-top:0;font:11px/10px Geist,system-ui,sans-serif;height:12px;padding:0 5px;text-align:center}
+
+/* While the city downloads */
+#load{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,64px);transition:opacity .7s ease,visibility .7s}
+#load.done{opacity:0;visibility:hidden;pointer-events:none}
+#load strong{font-size:clamp(40px,8vw,112px);font-weight:600;line-height:.95;letter-spacing:-.05em;max-width:9em;text-wrap:balance}
+#load p{color:var(--mute);margin-top:20px;font-size:16px}
+#bar{height:2px;background:var(--line);margin:clamp(28px,6vh,56px) 0 12px}#bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s linear}
+#loadMsg{font-variant-numeric:tabular-nums}
+
+@media(max-width:1080px){#go{display:none}}
+/* Phones, upright or sideways */
+@media(max-width:700px),(max-height:500px){
+:root{--foot:30px;--gap:10px}
+.top{flex-wrap:wrap;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);inset:max(var(--gap),env(safe-area-inset-top)) var(--gap) auto}
+.find{flex:1;width:auto}kbd{display:none}#q{font-size:16px}
+#share{width:44px;padding:0}#share span{display:none}
+#go{display:flex;order:3;gap:6px;padding:0;margin:0 calc(var(--gap)*-1);padding:0 var(--gap) 10px;background:none;border:0;box-shadow:none;width:calc(100% + var(--gap)*2);flex:none}
+#go button{background:var(--bg);border:1px solid var(--line);box-shadow:0 1px 3px rgb(0 0 0/.1);border-radius:9px;font-size:13px}
+#dock>button{width:44px;height:44px;padding:0}#dock>button span{display:none}#dock .seg button{height:38px;width:40px}
+#cam{flex-direction:column-reverse}#future{height:44px}
+#info{bottom:74px}#toast{bottom:130px}#info .links{display:flex;margin:12px 0 -8px -8px}#info .links a{width:44px;height:44px}#info .links svg{width:18px;height:18px}
+.opt{padding:11px 10px}
+footer .links,footer .wide,#scale{display:none}
+.card{inset:auto 0 0;width:auto;height:46%;max-height:none;border-width:1px 0 0;border-radius:16px 16px 0 0;display:flex;flex-direction:column}
+.card>*{flex:none}
+.card button{min-height:44px}.card .seg button{min-height:40px}.card .icon{width:44px}#cClose{margin:-6px -12px -6px 0}
+#cInfo{order:1;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+#sun{border:0;margin:4px 0 0;padding-top:6px}
+.picked #cam,.picked #info,.picked #go{display:none}.picked #toast{left:50%;bottom:calc(46% + 10px)}
 }
-@media(max-height:500px) and (min-width:601px){.panel{flex-direction:row;align-items:center;flex-wrap:wrap}#go{flex:1;margin:0;padding:3px}.modes{flex:none}.info{flex-basis:100%}
-.picked main{flex-direction:row}.card{width:330px;max-height:100%}}
+@media(max-height:500px) and (min-width:560px){
+#go{display:none}.find{flex:none;width:320px}#cam{flex-direction:row}#toast{bottom:74px}
+.card{inset:0 0 0 auto;height:auto;width:330px;border-width:0 0 0 1px;border-radius:0;z-index:5}
+.picked #share{display:none}.picked #toast{bottom:12px;left:calc(50% - 165px)}
+}
+@media(max-width:389px){footer{font-size:11px;padding-left:10px;padding-right:10px;gap:8px}.src{gap:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>
 // Vercel Web Analytics, which only answers on the deployed site. This is what @vercel/analytics adds, without a build step.
@@ -109,65 +197,87 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
 </script>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Hyderabad's tech belt, in 3D</h1>
-    <p>HITEC City, Madhapur, Kondapur, Gachibowli and the Financial District</p>
-  </div>
-  <div class="stats">
-    <div class="stat"><b id="sTall">–</b><span><span class="long">tallest mapped in view</span><span class="short">tallest</span></span></div>
-    <div class="stat"><b id="sCount">–</b><span>buildings<span class="long"> in view</span></span></div>
-    <div class="stat"><b id="sKnown">–</b><span><span class="long">have a mapped height or floor count</span><span class="short">with height</span></span></div>
-  </div>
-  <div class="by"><span>Built by <a href="https://karthikram.vercel.app/" target="_blank" rel="noopener">Karthik Ram</a></span>
-    <div class="links">
-      <a href="https://github.com/karthikramx" target="_blank" rel="me noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></a>
-      <a href="https://linkedin.com/in/karthikramc" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 3.6a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0zM1.2 7.8h3.9V22H1.2zM8.3 7.8H12v1.95h.05C12.6 8.75 13.9 7.4 16.2 7.4c4.2 0 5 2.75 5 6.35V22h-3.9v-7.3c0-1.75 0-4-2.4-4s-2.8 1.9-2.8 3.85V22H8.3z"/></svg></a>
-      <a href="https://x.com/karthikramx" target="_blank" rel="me noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg></a>
-      <a href="https://www.youtube.com/@karthikramx" target="_blank" rel="me noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.5a3 3 0 0 0-2.1-2.1C19.5 3.9 12 3.9 12 3.9s-7.5 0-9.4.5A3 3 0 0 0 .5 6.5 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.5 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.5zM9.6 15.6V8.4l6.3 3.6z"/></svg></a>
-      <a href="https://karthikramx.medium.com/" target="_blank" rel="me noopener" aria-label="Medium" title="Medium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42S14.19 15.54 14.19 12s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75S21.62 15.17 21.62 12s.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg></a>
-    </div>
-  </div>
-</header>
+<svg hidden>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2v13" /><path d="m16 6-4-4-4 4" /><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+<symbol id="i-orbit" viewBox="0 0 24 24"><path d="M20.341 6.484A10 10 0 0 1 10.266 21.85" /><path d="M3.659 17.516A10 10 0 0 1 13.74 2.152" /><circle cx="12" cy="12" r="3" /><circle cx="19" cy="5" r="2" /><circle cx="5" cy="19" r="2" /></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
+<symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></symbol>
+<symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /><path d="M10 8h4" /><path d="M14 21v-3a2 2 0 0 0-4 0v3" /><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol>
+<symbol id="i-fast-forward" viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 12 18z" /><path d="M2 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 2 18z" /></symbol>
+</svg>
 <main>
   <div id="map" role="region" aria-label="3D map of western Hyderabad"></div>
-  <div class="panel">
-    <h2>Fly to</h2>
-    <div class="go" id="go"></div>
-    <select id="goFd" aria-label="Fly to a building in the Financial District"><option value="">Financial District buildings…</option></select>
-    <div class="info" id="info">
-    <h2>Building height</h2>
-    <div class="ramp"></div>
-    <div class="ticks"><span>0 m</span><span>30</span><span>60</span><span>100</span><span>150+ m</span></div>
-    <p class="note"><span class="long">Click a building for its details, sunlight and shadows. Drag with right mouse or two fingers to tilt and rotate.</span><span class="short">Tap a building for its details, sunlight and shadows. Slide two fingers up or down to tilt, twist them to rotate.</span> Buildings with no mapped height are drawn at floors × 3.2 m, or 6 m.</p>
+  <header class="top">
+    <div class="find" role="search">
+      <div class="bar float"><h1>DWELL<span class="vh">: Hyderabad's tech belt in 3D</span></h1><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="q" type="text" placeholder="Find a building or area" aria-label="Find a building or area" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd aria-hidden="true">/</kbd></div>
+      <div id="list" class="float" role="listbox" aria-label="Buildings and areas" hidden></div>
     </div>
-    <div class="go modes"><button id="b3d" aria-pressed="true">3D</button><button id="bSpin" aria-pressed="false">Orbit</button><button id="bInfo" aria-expanded="false" aria-controls="info">Legend</button></div>
+    <nav id="go" class="float" aria-label="Areas"></nav>
+    <button id="share" class="main" aria-label="Share this view"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg><span>Share</span></button>
+  </header>
+
+  <div id="cam">
+  <div id="dock" class="float" role="toolbar" aria-label="Camera">
+    <div class="seg" role="group" aria-label="View"><button id="b2d" aria-pressed="false">2D</button><button id="b3d" aria-pressed="true">3D</button></div>
+    <button id="bSpin" aria-pressed="false" aria-label="Orbit"><svg class="i" aria-hidden="true"><use href="#i-orbit"/></svg><span>Orbit</span></button>
+    <button id="bOut" class="icon" aria-label="Zoom out" title="Zoom out"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>
+    <button id="bIn" class="icon" aria-label="Zoom in" title="Zoom in"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+    <button id="bNorth" class="icon" aria-label="Face north" title="Face north"><svg class="i" id="needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 7 12h10z" fill="currentColor" stroke="none"/><path d="M12 22.5 7 12h10z" fill="currentColor" stroke="none" opacity=".3"/></svg></button>
+    <button id="bInfo" class="icon" aria-expanded="false" aria-controls="info" aria-label="About this map" title="About this map"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg></button>
   </div>
-  <section class="card" id="card" aria-label="Selected building" hidden>
-    <div class="row"><h2 id="cName"></h2><button id="cClose" aria-label="Close building details">×</button></div>
-    <div class="go" id="cState" role="group" aria-label="Stage of the building" hidden></div>
+  <button id="future" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-fast-forward"/></svg><span>Jump to the future</span></button>
+  </div>
+  <section id="info" class="float" aria-label="About this map" hidden>
+    <h2>Hyderabad's tech belt, in 3D</h2>
+    <p id="how"></p>
+    <h3 style="margin-top:14px">Building height</h3>
+    <div class="ramp"></div>
+    <div class="ticks"><span style="left:0">0 m</span><span style="left:20%">30</span><span style="left:40%">60</span><span style="left:66.7%">100</span><span style="left:100%">150+ m</span></div>
+    <dl><dt>Buildings in view</dt><dd id="sCount">–</dd><dt>Tallest mapped height in view</dt><dd id="sTall">–</dd><dt>With a mapped height or floor count</dt><dd id="sKnown">–</dd></dl>
+    <p class="quiet">The rest are drawn 6 m tall until better data turns up.</p>
+    <p><a href="buildings.html">Read the list of buildings</a><br><a href="https://github.com/karthikramx/dwell" target="_blank" rel="noopener">Get the code, open source</a></p>
+    <div class="links"><a href="https://github.com/karthikramx" target="_blank" rel="me noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></a><a href="https://linkedin.com/in/karthikramc" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 3.6a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0zM1.2 7.8h3.9V22H1.2zM8.3 7.8H12v1.95h.05C12.6 8.75 13.9 7.4 16.2 7.4c4.2 0 5 2.75 5 6.35V22h-3.9v-7.3c0-1.75 0-4-2.4-4s-2.8 1.9-2.8 3.85V22H8.3z"/></svg></a><a href="https://x.com/karthikramx" target="_blank" rel="me noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg></a><a href="https://www.youtube.com/@karthikramx" target="_blank" rel="me noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.5a3 3 0 0 0-2.1-2.1C19.5 3.9 12 3.9 12 3.9s-7.5 0-9.4.5A3 3 0 0 0 .5 6.5 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.5 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.5zM9.6 15.6V8.4l6.3 3.6z"/></svg></a><a href="https://karthikramx.medium.com/" target="_blank" rel="me noopener" aria-label="Medium" title="Medium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42S14.19 15.54 14.19 12s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75S21.62 15.17 21.62 12s.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg></a></div>
+  </section>
+  <div id="toast" role="status" hidden></div>
+
+  <section class="card float" id="card" aria-label="Selected building" hidden>
+    <div class="row"><h2 id="cName"></h2><button id="cClose" class="icon" aria-label="Close building details"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="seg" id="cState" role="group" aria-label="Stage of the building" hidden></div>
     <div id="cInfo"></div>
     <div id="sun">
       <p id="sWait" role="status">Working out the shadows…</p>
       <div id="sBody" hidden>
         <h3>Sunlight</h3>
-        <div class="days" id="sDays" role="group" aria-label="Season"></div>
-        <p class="note" id="sNoon"></p>
-        <div class="row" style="margin-top:6px"><span id="sTime"></span><span class="row"><button id="sPlay" aria-pressed="false">Play day</button><button id="cSpin" aria-pressed="false">Orbit</button></span></div>
+        <div class="seg" id="sDays" role="group" aria-label="Season"></div>
+        <div class="row"><span id="sTime"></span><span class="row"><button id="cSpin" class="icon" aria-pressed="false" aria-label="Orbit this building" title="Orbit this building"><svg class="i" aria-hidden="true"><use href="#i-orbit"/></svg></button><button id="sPlay" class="main" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Play day</span></button></span></div>
+        <div id="arc"><svg id="sBars" viewBox="0 0 100 90" preserveAspectRatio="none" aria-hidden="true"></svg><i id="sLine"></i><i id="sSun"></i>
+          <input type="range" id="sRange" step="5" aria-label="Time of day"></div>
+        <div class="ends quiet"><span id="sFrom"></span><span id="sTo"></span></div>
         <p id="sSay"></p>
-        <div id="sBars" aria-hidden="true"></div>
-        <input type="range" id="sRange" step="5" aria-label="Time of day">
-        <div class="ends"><span id="sFrom"></span><span id="sTo"></span></div>
-        <div class="key" id="sKey"><span style="--c:#ffcf4a">In the sun</span><span style="--c:#2f3f73">Shaded by other buildings</span><span style="--c:#a9b4c6">Facing away from the sun</span></div>
+        <p class="quiet" id="sNoon"></p>
+        <div class="key quiet"><span style="--c:var(--sun)">In the sun</span><span style="--c:var(--shade)">Shaded by other buildings</span><span id="sAway" style="--c:#a9b4c6">Facing away from the sun</span></div>
         <div id="sFlat" hidden><h3>Hours of direct sun on this flat</h3><table class="hours" id="sFlatHours"></table></div>
         <h3>Hours of direct sun<span id="sWhole"> on the whole building</span></h3>
         <table class="hours" id="sHours"></table>
-        <p class="note" id="sNote"></p>
+        <p class="quiet" id="sNote"></p>
       </div>
     </div>
   </section>
-  <div id="load">Loading map data…</div>
+  <div id="load"><strong>Hyderabad's tech belt, in 3D</strong><p>HITEC City, Madhapur, Kondapur, Gachibowli and the Financial District</p><div id="bar"><i></i></div><span id="loadMsg" class="quiet" role="status">Loading the city</span></div>
 </main>
+<footer>
+  <span class="by">Orchestrated by <a href="https://karthikram.vercel.app/" target="_blank" rel="noopener">Karthik Ram</a></span>
+  <div class="links"><a href="https://github.com/karthikramx" target="_blank" rel="me noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></a><a href="https://linkedin.com/in/karthikramc" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 3.6a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0zM1.2 7.8h3.9V22H1.2zM8.3 7.8H12v1.95h.05C12.6 8.75 13.9 7.4 16.2 7.4c4.2 0 5 2.75 5 6.35V22h-3.9v-7.3c0-1.75 0-4-2.4-4s-2.8 1.9-2.8 3.85V22H8.3z"/></svg></a><a href="https://x.com/karthikramx" target="_blank" rel="me noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg></a><a href="https://www.youtube.com/@karthikramx" target="_blank" rel="me noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.5a3 3 0 0 0-2.1-2.1C19.5 3.9 12 3.9 12 3.9s-7.5 0-9.4.5A3 3 0 0 0 .5 6.5 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.5 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.5zM9.6 15.6V8.4l6.3 3.6z"/></svg></a><a href="https://karthikramx.medium.com/" target="_blank" rel="me noopener" aria-label="Medium" title="Medium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42S14.19 15.54 14.19 12s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75S21.62 15.17 21.62 12s.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg></a></div>
+  <a class="wide" href="buildings.html">All buildings</a><a class="wide" href="https://github.com/karthikramx/dwell" target="_blank" rel="noopener">Open source</a>
+  <span class="src"><span id="scale"></span><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></span><span><a href="https://docs.overturemaps.org/attribution" target="_blank" rel="noopener">© Overture<span class="wide"> Maps</span></a></span></span>
+</footer>
 
 <script src="lib/pmtiles.js"></script>
 <script type="module">
@@ -183,7 +293,7 @@ import { FOURTH_PLACES, FOURTH_SET } from './models/findist4.js';
 import { KOKAPET, KOKAPET_PLACES } from './models/kokapet.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
-const loadEl = document.getElementById('load');
+const loadEl = document.getElementById('load'), loadMsg = document.getElementById('loadMsg');
 maplibregl.setWorkerUrl(base + 'lib/maplibre-gl-worker.js');
 const files = ['buildings', 'base', 'transportation'];
 const got = {};
@@ -218,11 +328,13 @@ maplibregl.addProtocol('glyph', async (params) => {
   try { return { data: await loadB64(base + 'fonts/' + range + '.txt') }; }
   catch (e) { return { data: new ArrayBuffer(0) }; }
 });
+const DATA_MB = 16; // size of the three files in data/
 let shown = false;
 function progress() {
   if (shown) return;
   const mb = Object.values(got).reduce((a, b) => a + b, 0) / 1048576;
-  loadEl.textContent = `Loading map data… ${mb.toFixed(1)} of 16 MB`;
+  loadMsg.textContent = `Loading the city, ${mb.toFixed(1)} of ${DATA_MB} MB`;
+  loadEl.querySelector('#bar i').style.width = `${Math.min(100, 100 * mb / DATA_MB)}%`;
 }
 
 const protocol = new pmtiles.Protocol();
@@ -247,45 +359,44 @@ const road = (id, classes, color, w) => ({
 const style = {
   version: 8,
   // Seen when the camera tilts up towards the horizon; the ground fades into it.
-  sky: { 'sky-color': '#8cc9ec', 'horizon-color': '#eaf4fa', 'fog-color': '#e6eef0', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75, 'atmosphere-blend': 0 },
+  sky: { 'sky-color': '#c4d9e8', 'horizon-color': '#f3f6f8', 'fog-color': '#eef0f0', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75, 'atmosphere-blend': 0 },
   glyphs: 'glyph://{fontstack}/{range}',
   sources: {
-    b: { type: 'vector', url: src('buildings'), promoteId: { building: 'id', building_part: 'id' },
-         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, © <a href="https://docs.overturemaps.org/attribution">Overture Maps Foundation</a>' },
+    b: { type: 'vector', url: src('buildings'), promoteId: { building: 'id', building_part: 'id' } },
     base: { type: 'vector', url: src('base') },
     tr: { type: 'vector', url: src('transportation') }
   },
   layers: [
-    { id: 'bg', type: 'background', paint: { 'background-color': '#eef1ec' } },
+    { id: 'bg', type: 'background', paint: { 'background-color': '#f2f3f1' } },
     { id: 'landcover', type: 'fill', source: 'base', 'source-layer': 'land_cover',
-      paint: { 'fill-color': ['match', ['get', 'subtype'], ['forest', 'shrub', 'grass', 'crop', 'wetland'], '#dfe9d2', 'barren', '#ece6da', '#eef1ec'], 'fill-opacity': 0.8 } },
+      paint: { 'fill-color': ['match', ['get', 'subtype'], ['forest', 'shrub', 'grass', 'crop', 'wetland'], '#e6ebe0', 'barren', '#f0ede7', '#f2f3f1'], 'fill-opacity': 0.8 } },
     { id: 'landuse', type: 'fill', source: 'base', 'source-layer': 'land_use',
       paint: { 'fill-color': ['match', ['get', 'subtype'],
-        ['park', 'recreation', 'golf', 'protected', 'horticulture', 'agriculture'], '#cfe3c0',
-        ['education'], '#f1e9d3', ['medical'], '#f6dede', ['residential'], '#eceae4',
-        ['developed', 'commercial', 'industrial'], '#e6e5e9', '#eceae4'], 'fill-opacity': 0.9 } },
+        ['park', 'recreation', 'golf', 'protected', 'horticulture', 'agriculture'], '#dae5d1',
+        ['education'], '#f0ece2', ['medical'], '#f4e9e8', ['residential'], '#efeeeb',
+        ['developed', 'commercial', 'industrial'], '#ebebed', '#efeeeb'], 'fill-opacity': 0.9 } },
     { id: 'water', type: 'fill', source: 'base', 'source-layer': 'water', filter: ['==', ['geometry-type'], 'Polygon'],
-      paint: { 'fill-color': '#a8d4ee' } },
+      paint: { 'fill-color': '#bfd9e6' } },
     { id: 'waterline', type: 'line', source: 'base', 'source-layer': 'water', filter: ['==', ['geometry-type'], 'LineString'],
-      paint: { 'line-color': '#a8d4ee', 'line-width': 1.5 } },
+      paint: { 'line-color': '#bfd9e6', 'line-width': 1.5 } },
     road('r-minor', ['residential', 'living_street', 'unclassified', 'service', 'track'], '#ffffff', 0.8),
     road('r-tert', ['tertiary', 'secondary'], '#ffffff', 1.4),
-    road('r-main', ['primary', 'trunk'], '#fde6b6', 1.9),
-    road('r-mwy', ['motorway'], '#f9c37a', 2.4),
+    road('r-main', ['primary', 'trunk'], '#ffffff', 1.9),
+    road('r-mwy', ['motorway'], '#f3dfb8', 2.4),
     { id: 'rail', type: 'line', source: 'tr', 'source-layer': 'segment', filter: ['==', ['get', 'subtype'], 'rail'],
       paint: { 'line-color': '#a3a9b5', 'line-width': 1.2, 'line-dasharray': [3, 2] } },
     { id: 'footprint', type: 'fill', source: 'b', 'source-layer': 'building', minzoom: 13,
-      paint: { 'fill-color': '#d9d6cf' } },
+      paint: { 'fill-color': '#dddcd8' } },
     { id: 'road-label', type: 'symbol', source: 'tr', 'source-layer': 'segment', minzoom: 14,
       filter: ['all', ['has', '@name'], ['in', ['get', 'class'], ['literal', ['primary', 'trunk', 'motorway', 'secondary', 'tertiary']]]],
       layout: { 'symbol-placement': 'line', 'text-field': ['match', ['get', '@name'], 'MySpace Road', 'Myscape Road', ['get', '@name']], 'text-font': ['Noto Sans Regular'], 'text-size': 12 },
-      paint: { 'text-color': '#4b5d73', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } },
+      paint: { 'text-color': '#636363', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } },
     ...['building', 'building_part'].map(layer => ({
       id: '3d-' + layer, type: 'fill-extrusion', source: 'b', 'source-layer': layer, minzoom: 14,
       filter: layer === 'building' ? ['all', ['!=', ['get', 'has_parts'], true], ['!=', ['get', 'is_underground'], true]] : ['!=', ['get', 'is_underground'], true],
       paint: {
-        'fill-extrusion-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#ff7a1a',
-          ['interpolate', ['linear'], H, 0, '#f3efe6', 12, '#d6e9f3', 30, '#8cc9ec', 60, '#4fb3e8', 100, '#2a5c9a', 150, '#10223a']],
+        'fill-extrusion-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#f5a524',
+          ['interpolate', ['linear'], H, 0, '#f7f6f3', 12, '#dfe3e6', 30, '#c3cbd3', 60, '#97a5b4', 100, '#66788c', 150, '#36475a']],
         'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.6, H],
         'fill-extrusion-base': ['coalesce', ['to-number', ['get', 'min_height']], 0],
         'fill-extrusion-opacity': 0.88
@@ -294,7 +405,7 @@ const style = {
   ]
 };
 
-const small = matchMedia('(max-width:600px),(max-height:500px)');
+const small = matchMedia('(max-width:700px),(max-height:500px)');
 const map = new maplibregl.Map({
   // Phone screens can be 3x or denser; drawing at 2x keeps the map smooth.
   pixelRatio: small.matches ? Math.min(devicePixelRatio, 2) : undefined,
@@ -302,9 +413,7 @@ const map = new maplibregl.Map({
   maxBounds: [[78.30, 17.37], [78.44, 17.50]], minZoom: 12, maxPitch: 85, attributionControl: false,
   canvasContextAttributes: { antialias: true }
 });
-map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), small.matches ? 'top-left' : 'bottom-left');
-map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+document.getElementById('scale').append(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 80 }).onAdd(map));
 window.__map = map;
 
 // Attribute store keyed by building id (stub). Real estate data joins here without re-tiling.
@@ -321,6 +430,13 @@ function applyOverrides() {
   }
 }
 
+// The part of the map that no panel covers, so the selected building sits in the middle of what can be seen.
+function room() {
+  if (card.hidden) return { top: 0, right: 0, bottom: 0, left: 0 };
+  const { width, height } = card.getBoundingClientRect(), sheet = width > map.getContainer().clientWidth * 0.7;
+  return { top: sheet ? 60 : 0, right: sheet ? 0 : width + 12, bottom: sheet ? height : 0, left: 0 };
+}
+
 const JC = JASMINE.site;
 const places = [
   ['Financial District', [78.3415, 17.4155], 15.3, 30],
@@ -332,22 +448,93 @@ const places = [
   ['Madhapur lake', [78.3905, 17.4300], 15.4, 60],
   ['Kondapur', [78.3640, 17.4630], 15.2, 0]
 ];
-const go = document.getElementById('go');
-go.innerHTML = places.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join('');
-go.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const [, center, zoom, bearing, id] = places[+b.dataset.i]; stopSpin();
-  if (is3d && detailed.has(id)) pickModel(detailed.get(id), null);
-  map.flyTo({ center, zoom, bearing, pitch: is3d ? 60 : 0, duration: 2200, essential: true });
-});
-
-const goFd = document.getElementById('goFd'), district = [...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...KOKAPET_PLACES].sort((a, b) => a[0].localeCompare(b[0]));
-goFd.insertAdjacentHTML('beforeend', district.map((p, i) => `<option value="${i}">${p[0]}</option>`).join(''));
-goFd.addEventListener('change', () => {
-  const [, of, model, zoom, bearing] = district[goFd.value] ?? [], layer = detailed.get(model?.id); goFd.value = ''; if (!layer) return;
+const area5 = places.filter(p => ['Financial District', 'HITEC City', 'Gachibowli', 'Madhapur lake', 'Kondapur'].includes(p[0]));
+const flyTo = (center, zoom, bearing) => map.flyTo({ padding: room(), center, zoom, bearing, pitch: is3d ? 60 : 0, duration: 2200, essential: true });
+function goPlace([, center, zoom, bearing, id]) {
+  stopSpin();
+  if (is3d && detailed.has(id)) pickModel(detailed.get(id), null); else unpick();
+  flyTo(center, zoom, bearing);
+}
+function goBuilding([, of, model, zoom, bearing]) {
+  const layer = detailed.get(model.id); if (!layer) return toast('Still loading that building. Try again in a moment.');
   stopSpin(); pickModel(layer, { part: { of } });
-  map.flyTo({ center: picked.at, zoom: zoom - (small.matches ? 0.9 : 0), bearing, pitch: is3d ? 60 : 0, duration: 2200, essential: true });
+  flyTo(picked.at, zoom - (small.matches ? 0.9 : 0), bearing);
+}
+const go = document.getElementById('go');
+go.innerHTML = area5.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join('');
+go.addEventListener('click', e => { const b = e.target.closest('button'); if (b) goPlace(area5[+b.dataset.i]); });
+
+// Search over the areas and every building that has a detailed model.
+const byName = (a, b) => a.name.localeCompare(b.name);
+const entries = [...area5.map(p => ({ name: p[0], area: true, run: () => goPlace(p) })),
+  ...[...places.filter(p => !area5.includes(p)).map(p => ({ name: p[0], run: () => goPlace(p) })),
+    ...[...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...KOKAPET_PLACES].map(p => ({ name: p[0], run: () => goBuilding(p) }))].sort(byName)];
+const q = document.getElementById('q'), list = document.getElementById('list');
+let found = [], at = 0;
+function openList() {
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  found = entries.filter(e => words.every(w => e.name.toLowerCase().includes(w))); at = 0;
+  const group = (title, area) => {
+    const own = found.filter(e => !!e.area === area);
+    return own.length ? `<div role="group" aria-label="${title}"><h3 aria-hidden="true">${title}</h3>${own.map(e => { const i = found.indexOf(e); return `<div class="opt" role="option" id="o${i}" data-i="${i}"><svg class="i" aria-hidden="true"><use href="#i-${area ? 'map-pin' : 'building-2'}"/></svg>${esc(e.name)}</div>`; }).join('')}</div>` : '';
+  };
+  list.innerHTML = group('Areas', true) + group('Buildings', false) || '<p id="none">No building or area by that name. You can still click any building on the map.</p>';
+  list.hidden = false; list.scrollTop = 0; q.setAttribute('aria-expanded', true); mark(0);
+}
+function closeList() { list.hidden = true; q.setAttribute('aria-expanded', false); q.removeAttribute('aria-activedescendant'); }
+function mark(i, scroll) {
+  if (!found.length) return q.removeAttribute('aria-activedescendant');
+  at = (i + found.length) % found.length;
+  for (const o of list.querySelectorAll('.opt')) o.setAttribute('aria-selected', +o.dataset.i === at);
+  q.setAttribute('aria-activedescendant', `o${at}`); if (scroll) document.getElementById(`o${at}`).scrollIntoView({ block: 'nearest' });
+}
+function choose(i) { const e = found[i]; if (!e) return; q.value = ''; closeList(); q.blur(); e.run(); }
+q.addEventListener('focus', openList); q.addEventListener('input', openList); q.addEventListener('blur', closeList);
+q.addEventListener('click', () => { if (list.hidden) openList(); });
+q.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (list.hidden) openList(); else mark(at + (e.key === 'ArrowDown' ? 1 : -1), true); }
+  else if (e.key === 'Enter' && !list.hidden) choose(at);
+  else if (e.key === 'Escape') { e.preventDefault(); q.value = ''; q.blur(); }
 });
+list.addEventListener('mousedown', e => e.preventDefault()); // keeps the focus in the box
+list.addEventListener('mousemove', e => { const o = e.target.closest('.opt'); if (o && +o.dataset.i !== at) mark(+o.dataset.i); });
+list.addEventListener('click', e => { const o = e.target.closest('.opt'); if (o) choose(+o.dataset.i); });
+addEventListener('keydown', e => { if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.target.closest('input')) { e.preventDefault(); q.focus(); } });
+
+let toastTimer;
+function toast(text, ms = 2500) {
+  const el = document.getElementById('toast'); el.textContent = text; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+// A shared link carries the camera, and the building if it has a detailed model:
+// #at=lng,lat,zoom,bearing,pitch&b=model/building&when=future
+const shared = new URLSearchParams(location.hash.slice(1)), sharedAt = shared.get('at')?.split(',').map(Number);
+const camera = sharedAt?.length === 5 && sharedAt.every(Number.isFinite) ? { center: sharedAt.slice(0, 2), zoom: sharedAt[2], bearing: sharedAt[3], pitch: sharedAt[4] } : null;
+let future = shared.get('when') === 'future'; // every building as it will be when finished
+if (camera) map.jumpTo(camera);
+function openShared() {
+  const [id, of] = (shared.get('b') || '').split('/'), layer = detailed.get(id); if (!layer || picked) return;
+  if (layer.model.describe && !layer.model.parts(layer.state).some(p => p.of === of)) return;
+  pickModel(layer, of ? { part: { of } } : null);
+  if (camera) map.jumpTo({ ...camera, padding: room() });
+}
+document.getElementById('share').addEventListener('click', async () => {
+  const c = map.getCenter(), n = (v, d) => +v.toFixed(d);
+  const hash = `at=${[n(c.lng, 5), n(c.lat, 5), n(map.getZoom(), 2), n(map.getBearing(), 1), n(map.getPitch(), 1)]}${picked?.layer ? `&b=${picked.id}` : ''}${future ? '&when=future' : ''}`;
+  const url = `${location.origin}${location.pathname}#${hash}`;
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ title: document.title, url }).catch(() => {});
+  try { await navigator.clipboard.writeText(url); toast('Link to this view copied'); } catch { history.replaceState(null, '', url); toast('Copy the link from the address bar'); }
+});
+// Once the city is on screen: settle in from a little higher up, then say what to do.
+function arrive() {
+  if (!camera && !picked && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    map.jumpTo({ zoom: 14.7, bearing: 12 }); map.easeTo({ zoom: 15.3, bearing: 30, duration: 2600, easing: t => 1 - (1 - t) ** 3 });
+  }
+  if (!picked) toast(`${coarse ? 'Tap' : 'Click'} any building to see its sun and shadows`, 7000);
+}
+const coarse = matchMedia('(pointer:coarse)').matches;
+document.getElementById('how').textContent = coarse ? 'Tap a building for its details, sunlight and shadows. Slide two fingers up or down to tilt, twist them to rotate.'
+  : 'Click a building for its details, sunlight and shadows. Drag with the right mouse button to tilt and rotate.';
 
 // Some buildings have a detailed model. It replaces the plain block once it has loaded; if it fails, the block stays.
 const detailed = new Map(); // building id -> its ModelLayer
@@ -357,11 +544,13 @@ map.once('load', async () => {
     for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
       ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, KOKAPET].map(m => [`model-${m.id}`, m])]) {
       const layer = new ModelLayer(name, model, { shadowSize: (small.matches ? 2048 : 4096) / (model.coarse ? 2 : 1) });
+      if (future && model.states.includes('done')) layer.state = 'done';
       map.addLayer(layer); detailed.set(model.id, layer);
       const hidden = ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]];
       for (const l of ['3d-building', '3d-building_part']) { const f = map.getFilter(l); map.setFilter(l, f[0] === 'all' ? [...f, hidden] : ['all', f, hidden]); }
       if (!is3d) map.setLayoutProperty(name, 'visibility', 'none');
     }
+    openShared();
   } catch (err) { console.error(err); }
 });
 // The building under a screen point: a map feature, or a model when it is in front.
@@ -375,17 +564,24 @@ function buildingAt(point) {
 }
 
 let is3d = true;
-const b3d = document.getElementById('b3d');
-b3d.addEventListener('click', () => {
-  is3d = !is3d; b3d.setAttribute('aria-pressed', is3d);
+const b2d = document.getElementById('b2d'), b3d = document.getElementById('b3d');
+function setView(on) {
+  if (on === is3d) return;
+  is3d = on; b3d.setAttribute('aria-pressed', on); b2d.setAttribute('aria-pressed', !on);
   map.easeTo({ pitch: is3d ? 60 : 0, duration: 800 });
   for (const l of ['3d-building', '3d-building_part', 'sun-surface', ...[...detailed.values()].map(d => d.id)]) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
-});
-const bInfo = document.getElementById('bInfo');
-bInfo.addEventListener('click', () => {
-  const open = document.getElementById('info').classList.toggle('open');
-  bInfo.setAttribute('aria-expanded', open);
-});
+}
+b2d.addEventListener('click', () => setView(false)); b3d.addEventListener('click', () => setView(true));
+document.getElementById('bIn').addEventListener('click', () => { stopSpin(); map.zoomIn(); });
+document.getElementById('bOut').addEventListener('click', () => { stopSpin(); map.zoomOut(); });
+document.getElementById('bNorth').addEventListener('click', () => { stopSpin(); map.easeTo({ bearing: 0, duration: 600 }); });
+const turnNeedle = () => { document.getElementById('needle').style.transform = `rotate(${-map.getBearing()}deg)`; };
+map.on('rotate', turnNeedle); turnNeedle();
+const bInfo = document.getElementById('bInfo'), info = document.getElementById('info');
+function setInfo(open) { info.hidden = !open; bInfo.setAttribute('aria-expanded', open); if (open) document.getElementById('toast').hidden = true; }
+bInfo.addEventListener('click', () => setInfo(info.hidden));
+addEventListener('pointerdown', e => { if (!info.hidden && !info.contains(e.target) && !bInfo.contains(e.target)) setInfo(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !info.hidden) { e.preventDefault(); setInfo(false); bInfo.focus(); } });
 // Orbit turns the camera around the selected building, or around the middle of the map if none is selected.
 let spin = null;
 const spinButtons = [document.getElementById('bSpin'), document.getElementById('cSpin')];
@@ -431,12 +627,12 @@ function unpick() {
   if (!picked) return;
   stopSpin(); stopDay();
   map.setFeatureState(sel, { sel: false }); sel = picked = null;
-  card.hidden = true; document.body.classList.remove('picked'); map.resize();
+  card.hidden = true; document.body.classList.remove('picked'); map.easeTo({ padding: room(), duration: 300 });
   clearMarks();
   hideSun();
 }
 $('cClose').addEventListener('click', unpick);
-addEventListener('keydown', e => { if (e.key === 'Escape') unpick(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) unpick(); });
 map.on('click', e => {
   const { f, hit, layer } = buildingAt(e.point);
   if (hit) return pickModel(layer, hit);
@@ -466,15 +662,15 @@ map.on('click', e => {
   // Bring the building to the middle, close enough to see the shadows on it. Never zoom out.
   const size = Math.max(Math.sqrt(sqm), h ?? (floors || 2) * 3.2, 30);
   const close = Math.max(16, (small.matches ? 17.3 : 18) - Math.log2(size / 30));
-  map.easeTo({ center: e.lngLat, zoom: Math.max(map.getZoom(), close), duration: 900 });
+  map.easeTo({ padding: room(), center: e.lngLat, zoom: Math.max(map.getZoom(), close), duration: 900 });
   showSun(picked);
 });
 
 function showCard(name, rows, id) {
   $('cName').textContent = name;
-  $('cInfo').innerHTML = `<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>${id ? `<p class="id">Overture id ${esc(id)}</p>` : ''}`;
+  $('cInfo').innerHTML = `<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>${id ? `<p class="id quiet">Overture id ${esc(id)}</p>` : ''}`;
 }
-function openCard() { card.hidden = false; card.scrollTop = 0; document.body.classList.add('picked'); map.resize(); }
+function openCard() { card.hidden = false; card.scrollTop = 0; document.body.classList.add('picked'); setInfo(false); $('toast').hidden = true; }
 const FACING = { N: 'north-east', S: 'south-west', E: 'south-east', W: 'north-west' };
 const estimated = m => `${m.toFixed(0)} m <span class="tag">estimated</span>`;
 function describeJasmine({ part: b, side, y }) {
@@ -511,7 +707,7 @@ function pickModel(layer, hit) {
   sel = { source: 'b', sourceLayer: 'building', id: d.id };
   picked = { id: d.id, at: d.at, layer, hit, walls: d.walls, bearing: d.bearing };
   openCard(); $('sun').hidden = !!d.sunless;
-  map.easeTo({ center: picked.at, zoom: Math.max(map.getZoom(), (small.matches ? 16.2 : 17) - (model === GOOGLE ? 0.4 : 0)), duration: 900 });
+  map.easeTo({ padding: room(), center: picked.at, zoom: Math.max(map.getZoom(), (small.matches ? 16.2 : 17) - (model === GOOGLE ? 0.4 : 0)), duration: 900 });
   if (!d.sunless) showSun(picked);
 }
 // Switch a model between its stages, such as today's building site and the finished design.
@@ -521,10 +717,39 @@ function showState({ model, state }) {
 $('cState').addEventListener('click', e => {
   const state = e.target.closest('button')?.dataset.state, layer = picked?.layer;
   if (!state || !layer || layer.state === state) return;
-  stopDay(); layer.setState(state); showState(layer);
-  const d = describeModel(layer, picked.hit); showCard(d.name, d.rows, d.overture);
-  showSun(picked, scene ? +$('sRange').value : undefined);
+  layer.setState(state); refreshCard();
 });
+// Bring the card and the sunlight up to date after a model has changed.
+function refreshCard() {
+  const { layer, hit } = picked; stopDay();
+  if (layer) { showState(layer); const d = describeModel(layer, hit); showCard(d.name, d.rows, d.overture); layer.highlight(d.mark || null); if (d.sunless) return; }
+  showSun(picked, scene ? +$('sRange').value : undefined);
+}
+
+// Jump to the future: every unfinished building as it will look when done, and back again.
+const showFuture = () => { $('future').setAttribute('aria-pressed', future); $('future').querySelector('span').textContent = future ? 'Back to today' : 'Jump to the future'; };
+let jump = 0;
+$('future').addEventListener('click', async () => {
+  future = !future; showFuture(); stopDay();
+  const mine = ++jump, want = future ? 'done' : 'now', button = $('future');
+  if (!is3d) setView(true);
+  const c = map.getCenter(), middle = l => Sun.lngLatOf(...l.toMercator(l.model.centre ?? [0, 0])); // models can share a site, so measure from the middle of each
+  const away = l => { const [lng, lat] = middle(l); return Math.hypot(lng - c.lng, lat - c.lat); };
+  const layers = [...detailed.values()].filter(l => l.model.states.includes('done') && l.state !== want);
+  // All the building work is in the Financial District, so go there when it is out of sight.
+  if (!picked && ![...detailed.values()].some(l => l.model.states.includes('done') && map.getBounds().contains(middle(l)))) goPlace(places[0]);
+  toast(future ? 'Every building as planned when finished. Some looks and heights are estimates.' : 'Back to how it stands today', 5000);
+  button.setAttribute('aria-busy', true);
+  // Nearest first and one per frame, so the towers go up in a wave and the page keeps moving.
+  for (const layer of layers.sort((a, b) => away(a) - away(b))) {
+    if (mine !== jump) return;
+    layer.setState(want); await new Promise(done => setTimeout(done, 40));
+  }
+  if (mine !== jump) return;
+  button.removeAttribute('aria-busy');
+  if (picked) refreshCard();
+});
+showFuture();
 
 // Sunlight on the selected building. Times are Hyderabad's, whatever the viewer's own time zone.
 const IST = 5.5 * 3600000, DAY = 86400000, AREA = 800, GROUND = 350;
@@ -572,7 +797,7 @@ async function showSun(forPick, time) {
     map.setLayoutProperty('sun-ground', 'visibility', 'visible');
     // The model shows sun and shade by itself, so it does not get the coloured patches.
     const modelled = !!forPick.layer;
-    $('sKey').hidden = modelled;
+    $('sAway').hidden = modelled;
     sunLayer.setPatches(frame, modelled ? [] : scene.fine);
     for (const [id, layer] of detailed) layer.setNeighbours(frame, all.filter(b => b.id !== id && b.model !== id && Math.hypot(b.cx, b.cy) < 600));
     const near = [...new Map(others.filter(b => Math.hypot(b.cx, b.cy) < 200).map(b => [b.group, b])).values()], guessed = near.filter(b => !b.known).length;
@@ -609,10 +834,18 @@ function hoursTable(id, names, hoursOf) {
     `<tr${d === day ? ' class="on"' : ''}><th scope="row">${d.name}</th>${(hoursOf(d) ?? names.map(() => undefined)).map(h => `<td>${h === undefined ? '…' : h === null ? '–' : h.toFixed(1)}</td>`).join('')}</tr>`).join('')}</tbody>`;
 }
 const showHours = () => hoursTable('sHours', Sun.sideNames(picked.bearing), d => scene.days.get(d)?.hours);
+// The sun's path over the day, 0 to 90 degrees high, dark from the ground up by the share of the building that is shaded.
+function drawArc(from, to, bars) {
+  const high = m => Math.max(0, sunAtMinute(m).alt * 180 / Math.PI), w = 100 / bars.length;
+  const path = Array.from({ length: 61 }, (_, i) => `${(i / 0.6).toFixed(2)} ${(90 - high(from + (to - from) * i / 60)).toFixed(2)}`).join('L');
+  $('sBars').innerHTML = `<clipPath id="under"><path d="M0 90L${path}L100 90Z"/></clipPath><g clip-path="url(#under)"><path d="M0 0H100V90H0Z" fill="var(--sun)"/><g fill="var(--shade)">${bars.map((b, i) => {
+    const tall = b * high(from + (to - from) * (i + 0.5) / bars.length); return tall ? `<path d="M${i * w} ${90 - tall}h${w + 0.1}V90h-${w + 0.1}z"/>` : '';
+  }).join('')}</g></g><path d="M${path}" fill="none" stroke="var(--ink)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+}
 function setDay(want) {
   const { from, to, bars } = dayFigures(day), range = $('sRange'); range.min = from; range.max = to;
   document.querySelectorAll('#sDays button').forEach((b, i) => b.setAttribute('aria-pressed', DAYS[i] === day));
-  $('sBars').innerHTML = bars.map(b => `<i style="--s:${(b * 100).toFixed(1)}%"></i>`).join('');
+  drawArc(from, to, bars);
   $('sFrom').textContent = clock(from); $('sTo').textContent = clock(to);
   let top = from; for (let m = from; m <= to; m++) if (sunAtMinute(m).alt > sunAtMinute(top).alt) top = m;
   const noon = sunAtMinute(top), high = Math.round(noon.alt * 180 / Math.PI);
@@ -643,16 +876,19 @@ function setTime() {
   Sun.paintGround(ground, scene.all, sun, GROUND);
   const source = map.getSource('sun-ground'); source.play(); source.pause(); // upload this one frame
   map.setLight({ anchor: 'map', position: [1.5, sun.az * deg, 90 - sun.alt * deg], intensity: 0.25 });
+  const { min, max } = $('sRange'), across = `${100 * (m - min) / (max - min)}%`, up = 100 * sun.alt * deg / 90;
+  Object.assign($('sSun').style, { left: across, top: `${100 - up}%` }); Object.assign($('sLine').style, { left: across, height: `${up}%` });
   $('sTime').textContent = clock(m); $('sRange').setAttribute('aria-valuetext', clock(m));
   $('sSay').textContent = `Sun in the ${facing(sun.az)}, ${Math.round(sun.alt * deg)}° up. `
     + (share ? `Other buildings shade ${share}% of the sides facing it.` : 'No other building shades it now.');
 }
-function stopDay() { if (playing) { clearInterval(playing); playing = null; $('sPlay').textContent = 'Play day'; $('sPlay').setAttribute('aria-pressed', false); } }
+function stopDay() { if (playing) { clearInterval(playing); playing = null; showPlay(false); } }
+function showPlay(on) { $('sPlay').querySelector('span').textContent = on ? 'Pause' : 'Play day'; $('sPlay').querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-play'); $('sPlay').setAttribute('aria-pressed', on); }
 $('sPlay').addEventListener('click', () => {
   if (playing) return stopDay();
   const range = $('sRange');
   if (+range.value >= +range.max) range.value = range.min;
-  $('sPlay').textContent = 'Pause'; $('sPlay').setAttribute('aria-pressed', true);
+  showPlay(true);
   playing = setInterval(() => { range.value = +range.value + 5; setTime(); if (+range.value >= +range.max) stopDay(); }, 80);
 });
 $('sRange').addEventListener('input', () => { stopDay(); setTime(); });
@@ -661,10 +897,11 @@ map.on('mousemove', e => {
   map.getCanvas().style.cursor = Object.values(buildingAt(e.point)).some(Boolean) ? 'pointer' : '';
 });
 
-// Header stats from what is in view.
+// Figures in the About panel, from what is in view.
 function stats() {
   // Only the ground can be searched, so start just below the horizon (the camera stands 1.5 screen heights from the centre).
-  const { clientWidth: w, clientHeight: h } = map.getCanvas(), horizon = Math.max(0, h * (0.51 - 1.5 * Math.tan((90 - map.getPitch()) * Math.PI / 180)));
+  const { clientWidth: w, clientHeight: h } = map.getCanvas(), { top, bottom } = map.getPadding();
+  const horizon = Math.max(0, (top - bottom) / 2 + h * (0.51 - 1.5 * Math.tan((90 - map.getPitch()) * Math.PI / 180)));
   const fs = map.queryRenderedFeatures([[0, horizon], [w, h]], { layers: hitLayers });
   const seen = new Set(); let tall = 0, known = 0;
   for (const f of fs) {
@@ -677,8 +914,8 @@ function stats() {
   document.getElementById('sTall').textContent = tall ? `${Math.round(tall)} m` : '–';
   document.getElementById('sKnown').textContent = seen.size ? `${(100 * known / seen.size).toFixed(known * 100 < seen.size * 10 ? 1 : 0)}%` : '–';
 }
-map.on('idle', () => { if (!shown) { shown = true; loadEl.hidden = true; } applyOverrides(); stats(); });
-map.on('error', e => { if (!shown) loadEl.textContent = 'Some map data did not load: ' + (e.error && e.error.message || 'unknown error'); });
+map.on('idle', () => { if (!shown) { shown = true; loadEl.classList.add('done'); arrive(); } applyOverrides(); stats(); });
+map.on('error', e => { if (!shown) loadMsg.textContent = `Some of the map did not load (${e.error?.message || 'unknown error'}). Check your connection and reload the page.`; });
 }
 </script>
 </body>
