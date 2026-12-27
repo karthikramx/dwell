@@ -95,6 +95,13 @@ main{display:flex;flex-direction:column;min-height:0}
 @media(max-height:500px) and (min-width:601px){.panel{flex-direction:row;align-items:center;flex-wrap:wrap}#go{flex:1;margin:0;padding:3px}.modes{flex:none}.info{flex-basis:100%}
 .picked main{flex-direction:row}.card{width:330px;max-height:100%}}
 </style>
+<script>
+// Vercel Web Analytics, which only answers on the deployed site. This is what @vercel/analytics adds, without a build step.
+if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
+  window.va = function () { (window.vaq = window.vaq || []).push(arguments); };
+  document.head.append(Object.assign(document.createElement('script'), { src: '/_vercel/insights/script.js', defer: true }));
+}
+</script>
 </head>
 <body>
 <header>
@@ -162,7 +169,7 @@ import * as Sun from './sun.js';
 import JASMINE from './models/jasmine.js';
 import GOOGLE, { HEIGHT as GOOGLE_HEIGHT } from './models/google.js';
 import DESTINO from './models/destino.js';
-import { NORTH, MIDDLE, SOUTH, ROADS, PLACES } from './models/findist.js';
+import { NORTH, MIDDLE, SOUTH, EAST, ROADS, PLACES } from './models/findist.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load');
@@ -334,7 +341,7 @@ const detailed = new Map(); // building id -> its ModelLayer
 map.once('load', async () => {
   try {
     const { ModelLayer } = await import('./models/layer.js');
-    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH]]) {
+    for (const [name, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST]]) {
       const layer = new ModelLayer(name, model, { shadowSize: (small.matches ? 2048 : 4096) / (model.coarse ? 2 : 1) });
       map.addLayer(layer); detailed.set(model.id, layer);
       const hidden = ['!', ['in', ['get', 'id'], ['literal', [model.id, ...model.replaces ?? []]]]];

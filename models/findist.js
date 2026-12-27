@@ -1,11 +1,13 @@
-// The Financial District: homes, offices, a hotel and Myscape Road, with Yoo Hyderabad on it, in four models so that shadows stay sharp.
+// The Financial District: homes, offices, a hotel and Myscape Road, with Yoo Hyderabad on it, in five models so that shadows stay sharp.
 // Footprints are measured on satellite images and mapped outlines, looks are by eye from photos and the builders' renders.
 // Heights and floors marked GUESS are estimates. Metres from SITE: +X is east, +Z is south, +Y is up.
 // "Now" is December 2026: change NOW as work goes on.
 import { Placed, SIDES, corners, crane, flush, rng, shell, slabs, trees, turned } from './kit.js';
 
 const SITE = { lat: 17.4140, lon: 78.3435, bearingX: 90, bearingZ: 180 };
-const NOW = { cinq: 22 }; // GUESS: tower 2 had 9 floors in April 2026, at about two a month
+const NOW = { cinq: 22, // GUESS: tower 2 had 9 floors in April 2026, at about two a month
+  marina: { 'Tower 1': 0, 'Tower 2': 27, 'Tower 3': 44, 'Tower 4': 29 }, // from the builder's December 2026 photos, which number the floors
+  broadway: 4 }; // GUESS: the builder's October 2026 video shows about three floors above ground
 
 // Every building is a list of blocks { of, at, turn, r: [x0, z0, x1, z1], h }, with r measured from `at` before turning.
 const mid = (w, d) => [-w / 2, -d / 2, w / 2, d / 2];
@@ -64,7 +66,38 @@ const spectraClub = { of: 'spectra', at: [495, 621], turn: -35, r: mid(60, 32), 
 // 201.1 m and 59 floors on Wikipedia, 200.2 m and 52 floors on The Skyscraper Center; the model draws 52 above a tall lobby
 const YOO = { of: 'yoo', at: [-478, 137], turn: 11.5, r: mid(87, 21), h: 201.1, lobby: 10, floors: 52 };
 
+const BROADWAY = { floors: 51, h: 181.93, lobby: 6, towers: { A: [-150, 715.5], B: [-129.6, 787], C: [-109, 854] } };
+const BROADWAY_STEP = (BROADWAY.h - 5 - BROADWAY.lobby) / BROADWAY.floors, broadwayHeight = s => s === 'done' ? BROADWAY.h : BROADWAY.lobby + NOW.broadway * BROADWAY_STEP;
+const broadwayBays = [[-13.5, -27, 13.5, -10.5], [-13.5, -8, 13.5, 8], [-13.5, 10.5, 13.5, 27]], broadwayCore = [-7, -24, 7, 24]; // three pairs of homes along a corridor
+const broadwayClub = { of: 'broadway', at: [-164, 660], turn: -15, r: mid(30, 25), h: 22 }; // GUESS height
+const broadway = s => [...Object.entries(BROADWAY.towers).flatMap(([name, at]) => broadwayBays.map(r => ({ of: `broadway-${name}`, at, turn: -15, r, h: broadwayHeight(s) }))), ...s === 'done' ? [broadwayClub] : []];
+
+const AMARIS = { turn: 28.5, h: 195.6, floors: 51, lobby: 9, towers: { A: [229, -71, 48, 25], B: [332, -14, 46, 24] } };
+const amarisClub = { of: 'amaris', at: [286, -39], turn: AMARIS.turn, r: mid(24, 24), h: 24 }; // GUESS height
+const amaris = s => [...Object.entries(AMARIS.towers).map(([name, [x, z, w, d]]) => ({ of: `amaris-${name}`, at: [x, z], turn: AMARIS.turn, r: mid(w, d), h: s === 'done' ? AMARIS.h : 3 })), ...s === 'done' ? [amarisClub] : []];
+
+const MARINA = { h: 173.6, floors: 46, lobby: 6 }, MARINA_STEP = (MARINA.h - 6 - MARINA.lobby) / MARINA.floors;
+const marinaBig = [[-33, -28, -4.5, -5], [-4, -39, 25, -8], [-30, -3, -3, 19], [8, -5, 36, 19], [-6, -10, 10, 8]]; // four wings, and the core last
+MARINA.towers = {
+  'Tower 1': { at: [493, 471], wings: marinaBig }, 'Tower 2': { at: [490, 388], wings: marinaBig },
+  'Tower 3': { at: [550.5, 346.5], wings: [[-19.5, -16.5, -2, 16.5], [2, -16.5, 19.5, 16.5], [-3, -11, 3, 11]] },
+  'Tower 4': { at: [600.5, 363], wings: [[-16, -18, 16, -2], [-16, 2, 16, 18], [-10, -3, 10, 3]] },
+};
+const marinaHeight = (s, name) => s === 'done' ? MARINA.h : NOW.marina[name] ? MARINA.lobby + NOW.marina[name] * MARINA_STEP : 5;
+const marinaClub = { of: 'marina', at: [581, 421], turn: 28, r: mid(20, 30), h: 11 }; // GUESS height
+const marina = s => [...Object.entries(MARINA.towers).flatMap(([name, t]) => t.wings.map(r => ({ of: `marina-${name}`, at: t.at, turn: 0, r, h: marinaHeight(s, name) }))), ...s === 'done' ? [marinaClub] : []];
+
+const KEYSTONE_H = 16; // GUESS: 4 floors
+const KEYSTONE = { of: 'keystone', turn: -19.5, h: KEYSTONE_H };
+const keystoneWest = [[429, 290], [446, 300], [462, 315], [470, 334], [427, 349], [416, 318]], keystoneHall = [[541, 246], [560, 240.5], [592, 274], [558, 289]];
+const keystone = [{ at: [443, 319], r: mid(40, 44) }, { at: [487, 314.5], r: mid(44, 19) }, { at: [530, 301.5], r: mid(46, 9), h: 12 }, { at: [563, 265], turn: 68, r: mid(43, 28), h: 19 }].map(b => ({ ...KEYSTONE, ...b }));
+const TRACK = { at: [514, 253], turn: -18.6 };
+
 const LAND = { // plots
+  broadway: [[-199, 666], [-150, 636], [-128, 640], [-66, 880], [-78, 905], [-146, 900], [-162, 789]],
+  amaris: [[206, -115], [383, -20], [355, 34], [174, -70]],
+  marina: [[422, 362], [592, 308], [650, 357], [552, 532], [478, 500]],
+  keystone: [[405, 318], [428, 285], [440, 245], [446, 205], [456, 190], [520, 196], [598, 262], [594, 280], [555, 301], [425, 354]],
   yoo: [[-534, 111], [-385, 127], [-395, 180], [-538, 152]],
   lumbini: [[-112, 70], [-53, 104], [-66, 140], [-90, 180], [-158, 148]],
   eterna: [[10, -158], [56, -138], [46, -95], [26, -45], [8, 25], [-28, 52], [-84, 27], [-70, -22], [-44, -60], [-20, -112]],
@@ -74,17 +107,17 @@ const LAND = { // plots
 };
 
 // ---- drawing ----
-const SIGNS = ['HITACHI', 'NVIDIA', 'amazon', 'HYATT', 'LUMBINI ELYSEE', 'RAJAPUSHPA ETERNA', 'ASBL', 'CINQ', 'YOO'];
+const SIGNS = ['HITACHI', 'NVIDIA', 'amazon', 'HYATT', 'LUMBINI ELYSEE', 'RAJAPUSHPA ETERNA', 'ASBL', 'CINQ', 'YOO', 'AMARIS', 'WESTERN MARINA', 'KEYSTONE', 'BROADWAY'];
 function materials(THREE) {
   const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, ...o });
   const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 128 * SIGNS.length }), g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  SIGNS.forEach((text, i) => { g.font = `700 ${text.length > 10 ? 84 : 112}px Inter, Arial, sans-serif`; g.fillStyle = ['#c8102e', '#76b900', '#ffffff', '#1c2b4a', '#6d5a35', '#5b3a27', '#20242a', '#8a6a24', '#d7332b'][i]; g.fillText(text, 512, i * 128 + 66); });
+  SIGNS.forEach((text, i) => { g.font = `700 ${text.length > 10 ? 84 : 112}px Inter, Arial, sans-serif`; g.fillStyle = ['#c8102e', '#76b900', '#ffffff', '#1c2b4a', '#6d5a35', '#5b3a27', '#20242a', '#8a6a24', '#d7332b', '#f3e6cf', '#1f5c56', '#b5432f', '#8a6a24'][i]; g.fillText(text, 512, i * 128 + 66); });
   const signs = new THREE.CanvasTexture(c); signs.colorSpace = THREE.SRGBColorSpace;
   const m = {
     white: M('#f5f3ee'), cream: M('#ece4d3'), pearl: M('#dcdfe0'), grey: M('#a9adb0'), slate: M('#5a6067'), dark: M('#2f3237'), roof: M('#cdc6b9'), glass: M('#567180'), blue: M('#3f7196'), window: M('#5c7280'),
     brown: M('#6a4a38'), granite: M('#8c7a6b'), graniteDark: M('#6b5c50'), gold: M('#c39a4a'), timber: M('#a8773f'), eave: M('#b9d3a6'), green: M('#5f8a3e'), leaf: M('#76b900'), rail: M('#b4c5c9'),
-    raw: M('#b9b5ac'), rawDark: M('#6b6967'), net: M('#2f8f6c'), crane: M('#e8b01f'), pad: M('#4a9a94'), pool: M('#58b4cf'), clay: M('#b0543f'), marble: M('#33463d'), lamp: M('#7d8288'), kerbDark: M('#26282b'),
+    raw: M('#b9b5ac'), rawDark: M('#6b6967'), net: M('#2f8f6c'), crane: M('#e8b01f'), pad: M('#4a9a94'), pool: M('#58b4cf'), clay: M('#b0543f'), marble: M('#33463d'), lamp: M('#7d8288'), kerbDark: M('#26282b'), screen: M('#d9b23a'), bus: M('#f0b81c'),
     soil: M('#b79f7d'), lawn: M('#86a85c'), paver: M('#cbbfae'), drive: M('#5d6166'), mark: M('#f4f2ec'), leafA: M('#4f7f35', { flatShading: true }), leafB: M('#6b9440', { flatShading: true }), trunk: M('#6d5644'),
     sign: M('#ffffff', { map: signs, transparent: true, alphaTest: 0.4 }),
   };
@@ -290,6 +323,115 @@ function buildSpectra(b, r) {
   return edgeTrees(LAND.spectra, 8, 6, r);
 }
 
+// ASBL Broadway: three slim cream towers beside ASBL Loft, with fins and warm strips of light up the walls
+function buildBroadway(b, done, r) {
+  plot(b, 'broadway', done ? 'lawn' : 'soil');
+  const { h, floors, lobby } = BROADWAY, top = h - 5;
+  Object.values(BROADWAY.towers).forEach((at, i) => {
+    b.at({ at, turn: -15 });
+    if (!done) { b.box('raw', -4, 4, 0, broadwayHeight('now') + 3, -20, 20); for (const w of broadwayBays) { shell(b, w, 0, NOW.broadway, BROADWAY_STEP, lobby); const y = broadwayHeight('now'); for (const s of SIDES) { b.against('clay', w, s, 0, 1, 0.1, 0.4, y - 0.4, y + 1.6); b.against('net', w, s, 0, 1, 0.2, 0.4, lobby, lobby + 1.4); } } crane(b, 17, i * 4 - 4, 46 + i * 6, 26); return; }
+    const [cx0, cz0, cx1, cz1] = broadwayCore; b.box('slate', cx0, cx1, 0, h - 1, cz0, cz1);
+    for (const w of broadwayBays) {
+      facade(b, w, top, floors, { wall: 'cream', glass: 'window', piers: 5.4, pier: 1.3, sill: 0.3 });
+      for (const s of [SIDES[0], SIDES[2]]) {
+        balconies(b, w, s, 0.1, 0.42, top, floors, { out: 1.7, slab: 'cream' }); balconies(b, w, s, 0.58, 0.9, top, floors, { out: 1.7, slab: 'cream' });
+        for (const t of [0, 0.45, 0.94]) b.against('white', w, s, t, t + 0.06, 0, 2.2, 0, h + (t === 0.45 ? 3 : 1)); b.against('gold', w, s, 0.515, 0.545, 0, 1.9, 0, h);
+      }
+    }
+    for (const w of [broadwayBays[0], broadwayBays[2]]) { const s = SIDES[w[1] < 0 ? 3 : 1]; for (const t of [0.02, 0.3, 0.64, 0.92]) b.against('white', w, s, t, t + 0.06, 0, 1.4, 0, h + 1); b.against('dark', w, s, 0.44, 0.56, 0, 0.4, 0, top); b.against('gold', w, s, 0.49, 0.51, 0.4, 0.7, 0, top); }
+    for (const z of [-18, 0, 18]) { b.box('cream', -5, 5, top, h, z - 5, z + 5); b.box('gold', -5.6, 5.6, h - 0.5, h, z - 5.6, z + 5.6); }
+    sign(b, 'BROADWAY', broadwayBays[0], SIDES[3], top - 7, 4.5, 0.5, 1.6);
+  });
+  if (!done) return edgeTrees(LAND.broadway, 16, 5, r, ([, z]) => z < 860);
+  b.at(broadwayClub); const c = broadwayClub.r; // clubhouse: glass below, timber above, a planted roof
+  facade(b, c, 9, 2, { wall: 'white', glass: 'glass', piers: 7, pier: 0.6, sill: 0.2 }); b.box('slate', c[0] - 3, c[2] + 3, 9.5, 10.2, c[1] - 3, c[3] + 3); b.box('dark', c[0] + 1, c[2] - 1, 10.2, 17, c[1] + 1, c[3] - 1);
+  for (const s of SIDES) for (let t = 0.05; t < 0.95; t += 0.15) b.against('timber', c, s, t, t + 0.12, -1, -0.5, 10.4, 16.6); b.box('slate', c[0] - 2, c[2] + 2, 17, 17.6, c[1] - 2, c[3] + 2); b.box('green', c[0], c[2], 17.6, 19, c[1], c[3]); b.box('slate', c[0] + 3, c[2] - 3, 21.4, 22, c[1] + 3, c[3] - 3); for (const x of [-9, 9]) for (const z of [-7, 7]) b.box('dark', x - 0.4, x + 0.4, 19, 21.4, z - 0.4, z + 0.4);
+  b.at({ at: [-92, 892], turn: -15 }).box('clay', -8, 8, 0, 0.14, -7, 7); return edgeTrees(LAND.broadway, 8, 7, r);
+}
+// Amaris: two towers of stacked white and grey boxes, split by a dark recess with a fin up the middle
+function buildAmaris(b, done, r) {
+  plot(b, 'amaris', done ? 'lawn' : 'soil');
+  const { h, floors, lobby } = AMARIS, top = h - 7, step = (top - lobby) / floors;
+  Object.values(AMARIS.towers).forEach(([x, z, w, d], i) => {
+    b.at({ at: [x, z], turn: AMARIS.turn }); const f = mid(w, d), [x0, z0, x1, z1] = f;
+    if (!done) { // filings from May 2026 put it at basement level
+      b.box('rawDark', x0 - 3, x1 + 3, 0, 0.35, z0 - 3, z1 + 3); b.box(i ? 'raw' : 'clay', x0, x1, 0.35, 0.9, z0, z1); b.box('raw', -5, 5, 0.9, 3, -5, 5);
+      for (let u = x0 + 2; u <= x1 - 1; u += 5.5) for (let v = z0 + 1.5; v <= z1 - 1; v += 5.5) b.box('raw', u - 0.5, u + 0.5, 0.9, 2.6, v - 0.5, v + 0.5);
+      crane(b, i ? x1 + 7 : 8, z0 - 7, 48 - i * 6, 30); return;
+    }
+    const halves = [[x0, z0, -4, z1], [4, z0, x1, z1]];
+    b.box('dark', -4, 4, 0, top + 3, z0 + 3, z1 - 3); b.box('glass', x0 + 2, x1 - 2, 0, lobby, z0 + 2, z1 - 2); for (let u = x0 + 1; u <= x1 - 1; u += (w - 2) / 6) for (const v of [z0 + 1, z1 - 1]) b.box('pearl', u - 0.8, u + 0.8, 0, lobby, v - 0.8, v + 0.8);
+    for (const v of [z0 + 1.4, z1 - 1.4]) b.box('white', -0.7, 0.7, 0, h, v - 2.6, v + 2.6); // the fin
+    halves.forEach((k, j) => {
+      facade(b, k, top, floors, { y0: lobby, wall: 'pearl', glass: 'window', piers: 5.5, pier: 1.8, sill: 0.36 }); b.box('white', k[0], k[2], lobby - 0.8, lobby, k[1], k[3]);
+      const outer = SIDES[j ? 0 : 2];
+      for (let n = 0, y = 0; y < floors; n++) { // boxes of three to six floors, pushed out by turns
+        const tall = Math.min(floors - y, 3 + (n * 7 + j * 2 + i) % 4), a = lobby + y * step, c = a + tall * step, left = (n + j) % 2, mat = (n + i + j) % 3 ? 'white' : 'slate';
+        for (const s of [SIDES[1], SIDES[3]]) { const t = left ? 0.02 : 0.5; b.against(mat, k, s, t, t + 0.04, 0, 2.2, a, c); b.against(mat, k, s, t + 0.42, t + 0.46, 0, 2.2, a, c); for (let q = 0; q <= tall; q++) b.against(mat, k, s, t, t + 0.46, 0, 2.2, a + q * step - 0.3, a + q * step + (q < tall && q % 2 ? 1 : 0)); b.against('slate', k, s, left ? 0.56 : 0.06, left ? 0.94 : 0.44, 0, 0.35, a + step * 0.2, c - step * 0.4); }
+        const t = left ? 0.05 : 0.45; for (let q = 0; q <= tall; q++) b.against(mat, k, outer, t, t + 0.5, 0, 2, a + q * step - 0.3, a + q * step + (q < tall ? 0.9 : 0)); y += tall;
+      }
+      b.box(j ? 'slate' : 'white', k[0] + 1, k[2] - 1, top + 1, h - (j ? 0 : 3), k[1] + 2, k[3] - 2);
+    });
+    sign(b, 'AMARIS', [x0, z0, x1, z1], SIDES[1], lobby - 2.6, 3.4, 0.5, 2.6);
+  });
+  if (!done) return [];
+  for (let i = 0; i < 5; i++) { const c = turned(amarisClub)(Math.sin(i * 1.9) * 1.6, Math.cos(i * 1.4) * 1.4), y = 5 + i * 4; b.at().prism('glass', 'paver', circle(amarisClub.at, 10, 28, 9.5, AMARIS.turn), i * 4 + (i ? 1 : 0), y); b.prism('brown', 'lawn', circle(c, 13 - i * 0.6, 32, 11.6 - i * 0.4, AMARIS.turn + i * 14), y - 0.4, y + 2.4); } // brick clubhouse in shifting layers
+  b.at(amarisClub).box('pool', -6, 3, 23.4, 23.8, -3.5, 3.5); pool(b, { at: [359, 1], turn: AMARIS.turn }, 8, 22);
+  return edgeTrees(LAND.amaris, 7, 8, r);
+}
+// Western Marina: four towers with white fins, stepped tops and planted lower floors
+function buildMarina(b, done, r) {
+  plot(b, 'marina', done ? 'lawn' : 'soil');
+  const { h, floors, lobby } = MARINA, top = h - 6;
+  for (const [name, { at, wings }] of Object.entries(MARINA.towers)) {
+    b.at({ at, turn: 0 }); const core = wings.at(-1), homes = wings.slice(0, -1), y = marinaHeight('now', name), up = NOW.marina[name];
+    if (!done) {
+      if (!up) { for (const w of homes) { b.box('raw', w[0], w[2], 0, 1, w[1], w[3]); for (let u = w[0] + 1; u < w[2]; u += 5) for (let v = w[1] + 1; v < w[3]; v += 5) b.box('raw', u - 0.5, u + 0.5, 1, 4, v - 0.5, v + 0.5); } b.box('clay', homes[1][0], homes[1][2], 4, 4.5, homes[1][1], homes[1][3]); crane(b, 2, 4, 34, 32); continue; }
+      b.box('raw', core[0], core[2], 0, y + 3, core[1], core[3]);
+      for (const w of homes) { shell(b, w, 0, up, MARINA_STEP, lobby); for (const s of SIDES) { b.against('raw', w, s, 0.36, 0.64, -0.3, 0.3, 0, y - 6); b.against('screen', w, s, 0, 1, 0.3, 0.6, y - 8, y + 2.5); } }
+      crane(b, core[2] + 1.5, core[1] - 1, y + 22, 26); continue;
+    }
+    b.box('dark', core[0], core[2], 0, h, core[1], core[3]);
+    homes.forEach((w, i) => {
+      facade(b, w, top, floors, { wall: 'pearl', glass: 'dark', piers: 7, pier: 0.7, sill: 0.26 }); const inner = p => p[0] === 'x' ? (p[1] > 0) === ((w[0] + w[2]) / 2 < (core[0] + core[2]) / 2) : (p[1] > 0) === ((w[1] + w[3]) / 2 < (core[1] + core[3]) / 2);
+      for (const s of SIDES) {
+        for (const t of [0, 0.95]) b.against('white', w, s, t, t + 0.05, 0, 1.9, 0, h + 3 - (i % 2) * 3); // fins, spiked above the roof
+        if (inner(s)) continue;
+        balconies(b, w, s, 0.06, 0.36, top, floors, { y0: 0, out: 1.6 }); balconies(b, w, s, 0.64, 0.94, top, floors, { out: 1.6 });
+        b.against('white', w, s, 0.4, 0.6, 0, 1.1, 0, top + 2); for (let q = 11; q < floors; q += 4) { const v = q * top / floors; b.against('dark', w, s, 0.42, 0.58, 1.1, 1.2, v, v + 0.9); b.against('white', w, s, 0.38, 0.62, 1.1, 2.4, v - 0.7, v); }
+        for (let q = 1; q < 9; q++) { const v = q * top / floors, d = q % 3 * 0.5; b.against('timber', w, s, 0.02, 0.98, 0, 2.2 + d, v - 0.4, v); if (q % 2) b.against('green', w, s, 0.05, 0.95, 1.5 + d, 2.2 + d, v, v + 1); }
+      }
+      b.box('green', w[0] + 1, w[2] - 1, top + 1, top + 2, w[1] + 1, w[3] - 1); b.box('white', w[0] + 4, w[2] - 4, top + 1, h - (i % 2) * 2, w[1] + 5, w[3] - 5);
+    });
+    sign(b, 'WESTERN MARINA', homes[0], SIDES[1], top - 4, 3.5, 0.5, 2.6);
+  }
+  if (!done) return edgeTrees(LAND.marina, 18, 5, r, ([x]) => x < 600);
+  for (const [c, rx, rz] of [[[577, 414], 13, 10], [[585, 430], 11, 9]]) { b.at().prism('blue', 'white', circle(c, rx, 28, rz, 28), 0, 10); for (const y of [5, 11]) b.prism('white', y > 5 ? 'lawn' : 'white', circle(c, rx + 1.4, 28, rz + 1.4, 28), y - 1.2, y); } // curved glass clubhouse
+  b.at().flat('paver', circle([505, 426], 17, 28, 11), 0.08); b.prism('white', 'pool', circle([505, 426], 6, 20, 4), 0, 0.7); pool(b, { at: [545, 432], turn: 25 }, 11, 26);
+  b.at({ at: [557, 388], turn: 0 }).box('blue', -7, 7, 0, 0.14, -13, 13); b.box('mark', -7, 7, 0.14, 0.18, -0.1, 0.1);
+  return edgeTrees(LAND.marina, 7, 8, r);
+}
+// Keystone International School: a curved west block, a long block and a covered bridge round a running track, and a hall with a barrel roof
+function buildKeystone(b, r) {
+  plot(b, 'keystone', 'paver');
+  const sized = (ring, k) => { const c = [0, 1].map(i => ring.reduce((s, p) => s + p[i], 0) / ring.length); return ring.map(p => p.map((v, i) => c[i] + (v - c[i]) * k)); };
+  const ringed = (ring, h, floors) => { b.at().prism('glass', 'roof', sized(ring, 0.96), 0, h); for (let i = 0; i <= floors; i++) { const y = i * h / floors; b.prism('cream', i === floors ? 'roof' : 'cream', ring, i === 0 ? 0 : y - 1.1, y + (i === floors ? 1 : 0.8)); } };
+  ringed(keystoneWest, KEYSTONE_H, 4); ringed(keystoneHall, 9, 2);
+  b.at(keystone[1]); facade(b, keystone[1].r, KEYSTONE_H, 4, { wall: 'cream', glass: 'glass', piers: 6.5, pier: 1.2, sill: 0.45 }); balconies(b, keystone[1].r, SIDES[3], 0.05, 0.95, KEYSTONE_H, 4, { out: 2.4, slab: 'white' });
+  b.at(keystone[2]); { const [x0, z0, x1, z1] = keystone[2].r; for (const y of [5, 11]) b.box('white', x0, x1, y - 0.6, y, z0, z1); b.box('glass', x0, x1, 5, 10.4, z0 + 3, z1 - 0.5); b.box('cream', x0, x1, 5, 6, z0, z0 + 0.3); for (let x = x0 + 2; x < x1; x += 8) for (const z of [z0 + 0.6, z1 - 0.6]) b.box('white', x - 0.4, x + 0.4, 0, 10.4, z - 0.4, z + 0.4); b.box('white', -7, 1, 0, 14, z0 - 1, z1 + 1); }
+  b.at(keystone[3]); { const f = keystone[3].r, [x0, z0, x1, z1] = f, n = 10, arc = i => [z0 - 1 + (z1 - z0 + 2) * i / n, 15 + 4 * Math.sin(Math.PI * i / n)]; facade(b, f, 14, 3, { wall: 'white', glass: 'blue', piers: 6, pier: 2, sill: 0.4 });
+    for (let i = 0; i < n; i++) { const [za, ya] = arc(i), [zb, yb] = arc(i + 1), l = Math.hypot(zb - za, yb - ya); b.quad('clay', [x0 - 1, ya, za], [x0 - 1, yb, zb], [x1 + 1, yb, zb], [x1 + 1, ya, za], [0, (zb - za) / l, (ya - yb) / l]); for (const [x, s] of [[x0, -1], [x1, 1]]) { const q = [[x, 14, za], [x, 14, zb], [x, yb, zb], [x, ya, za]]; b.quad('white', ...(s < 0 ? q : q.reverse()), [s, 0, 0]); } } } // barrel roof
+  const oval = (w, l) => { const put = turned(TRACK), k = w / 2, m = l / 2 - k; return Array.from({ length: 40 }, (_, i) => { const a = i / 39.99 * 2 * Math.PI; return put(k * Math.cos(a), k * Math.sin(a) + (Math.sin(a) >= 0 ? m : -m)); }); };
+  b.at().prism('clay', 'clay', oval(46, 84), 0, 0.12); b.prism('green', 'green', oval(32, 70), 0, 0.2); b.at(TRACK);
+  for (const z of [-28, 0, 28]) b.box('mark', -13, 13, 0.2, 0.24, z - 0.12, z + 0.12, false); for (const x of [-13, 13]) b.box('mark', x - 0.12, x + 0.12, 0.2, 0.24, -28, 28, false); for (const x of [17.5, 19, 20.5]) for (const s of [-1, 1]) b.box('mark', s * x - 0.06, s * x + 0.06, 0.12, 0.16, -19, 19, false);
+  for (const z of [-28, 28]) { b.box('white', -3.6, 3.6, 2.3, 2.45, z - 0.07, z + 0.07); for (const x of [-3.6, 3.6]) b.box('white', x - 0.07, x + 0.07, 0, 2.4, z - 0.07, z + 0.07); }
+  for (let i = 0; i < 4; i++) b.box('pearl', -26 - i, -25 - i, 0, 0.6 + i * 0.6, -18, 18); // seats beside the track
+  b.at({ at: [463, 222], turn: 20 }); b.box('clay', -11, 11, 0, 0.14, -15, 15); b.box('mark', -9, 9, 0.14, 0.18, -0.1, 0.1); b.box('mark', -0.1, 0.1, 0.14, 0.18, -13, 13);
+  for (let i = 0; i < 6; i++) { b.at({ at: [436 + i * 4.2, 264 + i * 0.8], turn: 12 }); b.box('bus', -1.2, 1.2, 0.5, 2.9, -4.5, 4.5); b.box('window', -1.25, 1.25, 1.6, 2.3, -4, 4.55); } // school buses
+  sign(b.at(keystone[1]), 'KEYSTONE', keystone[1].r, SIDES[3], KEYSTONE_H - 1.2, 3, 0.5, 2.5);
+  return edgeTrees(LAND.keystone, 8, 6, r, ([x, z]) => x > 555 || (z > 296 && x > 480) || (z > 280 && x < 440));
+}
+
 // Yoo Hyderabad: one slab of a tower with white balcony bands, broken by recesses that step from floor to floor
 function buildYoo(b, done, r) {
   plot(b, 'yoo', done ? 'lawn' : 'soil');
@@ -361,9 +503,14 @@ const CARDS = {
   yoo: { name: 'Yoo Hyderabad by Myscape', rows: s => [status(s, 'Under construction, structure at or near full height'), ['Height', YOO.h], ['Floors', '52 to 59, sources differ'], ['Homes', '99'], ['Ready', '2027'], ['Type', 'apartments']] },
   loft: { name: 'ASBL Loft', rows: s => [status(s, 'Full height reached January 2026, facade under way'), ['Height', LOFT.h], ['Floors', 'Ground + 45'], ['Towers', '2'], ['Ready', '2029'], ['Type', 'apartments']] },
   spectra: { name: 'ASBL Spectra', rows: () => [['Height', SPECTRA.h, 1], ['Floors', 'Ground + 39'], ['Towers', '4'], ['Ready', '2026 to 2027'], ['Type', 'apartments']] },
+  broadway: { name: 'ASBL Broadway', rows: s => [status(s, 'Under construction'), s === 'now' ? ['Height so far', broadwayHeight(s), 1] : ['Height', BROADWAY.h], ['Floors', s === 'now' ? `about ${NOW.broadway} of 51 up` : 'Ground + 50'], ['Towers', '3'], ['Ready', '2029 to 2030'], ['Type', 'apartments']] },
+  amaris: { name: 'Amaris by Kurra Infra', rows: s => [status(s, 'Under construction, at basement level'), [s === 'now' ? 'Planned height' : 'Height', AMARIS.h], ['Floors', 'Ground + 50'], ['Towers', '2'], ['Homes', '194'], ['Ready', '2030'], ['Type', 'apartments']] },
+  marina: { name: 'Western Marina', rows: (s, tower) => [status(s, 'Under construction'), s === 'now' && NOW.marina[tower] ? ['Height so far', marinaHeight(s, tower), 1] : [s === 'now' ? 'Planned height' : 'Height', MARINA.h],
+    ['Floors', s === 'done' ? '46' : !tower ? '27, 44 and 29 of 46 up, Tower 1 at ground level' : NOW.marina[tower] ? `${NOW.marina[tower]} of 46 up` : '46 planned, now at ground level'], ['Towers', '4'], ['Homes', '450'], ['Ready', '2027'], ['Type', 'apartments']] },
+  keystone: { name: 'Keystone International School', rows: () => [['Height', KEYSTONE_H, 1], ['Floors', 'about 4'], ['Grounds', 'running track, field and courts'], ['Type', 'school']] },
   myscape: { name: 'Myscape Road', rows: () => [['Length shown', `${(roadBits.reduce((s, k) => s + k.l, 0) / 1000).toFixed(1)} km`], ['Carriageways', '2, with a kerb between them'], ['Runs from', 'ISB Road side to PNP Towers Road'], ['Type', 'road']], sunless: true },
 };
-const spell = (key, part) => !part ? '' : /^Tower/.test(part) ? `, ${part}` : key === 'loft' ? `, Tower ${part}` : `, ${part} ${key === 'joc' ? 'block' : 'tower'}`;
+const spell = (key, part) => !part ? '' : /^Tower/.test(part) ? `, ${part}` : ['loft', 'amaris', 'broadway'].includes(key) ? `, Tower ${part}` : `, ${part} ${key === 'joc' ? 'block' : 'tower'}`;
 
 function make(id, { centre, reach, states = ['now'], stateNames, replaces = '', blocks, draw }) {
   const made = {};
@@ -377,7 +524,7 @@ function make(id, { centre, reach, states = ['now'], stateNames, replaces = '', 
     describe(state, part) { // `part` needs only `of`: a building, or one tower of it
       const of = part?.of ?? parts(state)[0].of, [key, tower] = of.split('-', 1).concat(of.includes('-') ? of.slice(of.indexOf('-') + 1) : []), card = CARDS[key];
       const own = parts(state).filter(p => p.of === of || p.of.startsWith(of + '-')), all = own.flatMap(p => p.ring), middle = k => (Math.min(...all.map(p => p[k])) + Math.max(...all.map(p => p[k]))) / 2;
-      return { of, name: card.name + spell(key, tower), rows: card.rows(state), at: [middle(0), middle(1)], bearing: own[0].turn, sunless: card.sunless };
+      return { of, name: card.name + spell(key, tower), rows: card.rows(state, tower), at: [middle(0), middle(1)], bearing: own[0].turn, sunless: card.sunless };
     },
   };
 }
@@ -394,11 +541,15 @@ export const MIDDLE = make('fd-middle', {
   draw: (b, done, r) => [...buildNvidia(b, r), ...buildEterna(b, r), ...buildLumbini(b, r)],
 });
 export const SOUTH = make('fd-south', {
-  centre: [140, 740], reach: 440, states: ['now', 'done'], stateNames: ['Now', 'ASBL Loft finished'], replaces: '1506b482-2025-4ee6-af8b-ceac8a2868c0 4fa7c584-98bb-490d-922b-550e06843f11 db325f95-de73-43df-91f2-2910bdb65b1a 6dd97c07-db71-4681-be5b-29081bf73efc ef8c2f33-7c3b-4745-a6ae-7cb42a659823 3f600b36-5e84-484f-879d-120df409d42e bacc4e1e-f14a-44e3-9b79-87788a8454e1 a1cc843e-d7f0-4c96-a493-3bef6e81271a fba649c0-bf62-464a-89f7-84a118e4a8d6 c9b4e105-3672-4c0d-a319-30112227161d 9f4245b9-fce7-417f-9a43-d6c1312b8035 07710dab-cabd-4f86-bdfb-4b44a58bfd7b 77878824-4053-4c6d-bf02-97246cbab50b 63e8734e-23bf-42cc-9546-9847b83ec953 4f3cc7a4-e49d-4e9b-80bc-2d18fbe13ea3 bc78e8d3-c4d2-47f9-baea-713979d08bd8 b1fdfa0e-0659-403a-9ff8-6a246ea16c33 276db083-90bd-4160-bb65-da904408579c 5e712dc1-e785-4bd7-90a2-e898548ede76 52cb80ac-d942-4251-998f-b34c732fe4b6 58dc2c49-b6a5-43c9-bc26-dcd95315798e 674ad885-aa23-4b15-964e-1895369cf4a5 2e07b115-134a-423a-a839-a3ff2a84bb7a 6591edbd-7e6c-4a6e-81aa-01ec9f52f3c9 41b7ee12-db86-4bc0-8772-0345d17357be 05adbe37-25f9-407b-adb1-33866a3c8bcd f4f3268c-4aa7-47cb-acd4-08cae918860a 1e9fb153-09f0-44f6-8418-4702b33d7f0e 88f0c98c-00a2-4c12-bb79-65e973dd015f 046b7098-9083-47b7-8107-266c7dd275fc bd6fe29b-1c63-4bb9-aa1f-6e1774a52cb4 5a1d86a7-5a63-49b5-a97f-3950daef4d05 df532086-a33d-40d5-abeb-bb2d4f087472 02c1e7ce-b65c-4605-8ec8-8920f7c51e93 dde1eada-30df-40bd-bff4-317204e011bb 7ea44652-33b9-4445-b4e0-3e6f447d70a0',
-  blocks: () => [...loft, ...spectra, spectraClub], draw: (b, done, r) => [...buildLoft(b, done, r), ...buildSpectra(b, r)],
+  centre: [140, 740], reach: 440, states: ['now', 'done'], stateNames: ['Now', 'Loft and Broadway finished'], replaces: '1506b482-2025-4ee6-af8b-ceac8a2868c0 4fa7c584-98bb-490d-922b-550e06843f11 db325f95-de73-43df-91f2-2910bdb65b1a 6dd97c07-db71-4681-be5b-29081bf73efc ef8c2f33-7c3b-4745-a6ae-7cb42a659823 3f600b36-5e84-484f-879d-120df409d42e bacc4e1e-f14a-44e3-9b79-87788a8454e1 a1cc843e-d7f0-4c96-a493-3bef6e81271a fba649c0-bf62-464a-89f7-84a118e4a8d6 c9b4e105-3672-4c0d-a319-30112227161d 9f4245b9-fce7-417f-9a43-d6c1312b8035 07710dab-cabd-4f86-bdfb-4b44a58bfd7b 77878824-4053-4c6d-bf02-97246cbab50b 63e8734e-23bf-42cc-9546-9847b83ec953 4f3cc7a4-e49d-4e9b-80bc-2d18fbe13ea3 bc78e8d3-c4d2-47f9-baea-713979d08bd8 b1fdfa0e-0659-403a-9ff8-6a246ea16c33 276db083-90bd-4160-bb65-da904408579c 5e712dc1-e785-4bd7-90a2-e898548ede76 52cb80ac-d942-4251-998f-b34c732fe4b6 58dc2c49-b6a5-43c9-bc26-dcd95315798e 674ad885-aa23-4b15-964e-1895369cf4a5 2e07b115-134a-423a-a839-a3ff2a84bb7a 6591edbd-7e6c-4a6e-81aa-01ec9f52f3c9 41b7ee12-db86-4bc0-8772-0345d17357be 05adbe37-25f9-407b-adb1-33866a3c8bcd f4f3268c-4aa7-47cb-acd4-08cae918860a 1e9fb153-09f0-44f6-8418-4702b33d7f0e 88f0c98c-00a2-4c12-bb79-65e973dd015f 046b7098-9083-47b7-8107-266c7dd275fc bd6fe29b-1c63-4bb9-aa1f-6e1774a52cb4 5a1d86a7-5a63-49b5-a97f-3950daef4d05 df532086-a33d-40d5-abeb-bb2d4f087472 02c1e7ce-b65c-4605-8ec8-8920f7c51e93 dde1eada-30df-40bd-bff4-317204e011bb 7ea44652-33b9-4445-b4e0-3e6f447d70a0',
+  blocks: s => [...loft, ...broadway(s), ...spectra, spectraClub], draw: (b, done, r) => [...buildLoft(b, done, r), ...buildBroadway(b, done, r), ...buildSpectra(b, r)],
+});
+export const EAST = make('fd-east', {
+  centre: [412, 208], reach: 380, states: ['now', 'done'], stateNames: ['Now', 'Amaris and Marina finished'], replaces: '93cd71f6-956b-457c-85cd-f0bfff796a6a 34e64475-16ff-46f4-b064-dc3e3686ff23 56d1ea7a-066c-48f1-a6bf-73931c121af8 acfa67f6-3a36-4ad8-b8f2-664a1dbaeb19 91a84b73-88b6-4dd3-bfa0-c4737783b7ba d4968855-b695-4d3a-a36a-680136286146 73987b95-3fe9-4937-8c2e-59abceb145df 2ef267fc-d53c-440c-a3ef-173e8743ec10 147965d3-ac42-4c51-a341-623d033177b0 952fd40d-97de-452c-b906-5c57a3cdb77d d91ee6c6-7bca-4321-a3d4-602b28a91bb4 47b811c4-8792-4aaf-aa25-88c2a91da151 233d1953-7d2e-44f4-a925-72d2d5a30862 d595be30-dd5d-4667-9e49-739632ff0e09 03ca05cc-88d4-4dc0-9720-cbe6afda2a2f 9a91d1ee-58a3-4304-8dc3-f9db82d2a7c1 b072edab-1b3c-4877-82f6-d33a0c9ce9f7 64b56d28-8445-4ed4-abfe-9a0cf9d038a2 3ca97f6f-d02c-4aa0-a940-d5278e16de64 c25a8f85-e8c0-4151-9036-c7bf2d427501 3b4e9b26-aca5-41db-a35d-11df28f8f344 0e62e281-635b-42a4-a7c3-3f6106e2e5d2 795603a5-5f1e-4d8b-b534-f6c6b91febd3 32c0cfb0-8f32-4a1d-a4a7-c4a8cc58d02f d046c863-ad76-4620-9a15-d960dcc75288 9ff3bb88-6358-495d-a8ef-46357efd80b4 3a4a3cb1-3bb4-4cf4-b9d4-9ac5f332fb4b 54e54265-f3de-4cc8-b721-12a9c5be1f75 3cf5fc09-d4d1-4297-b26b-eafabe06cfe5 5928f3e9-a3fd-440d-9387-268d38e23e74 c8aa09d2-60f3-41b4-bdf0-616605af1143 55eb2a79-e140-4bbc-abbe-08d9e50b1d24',
+  blocks: s => [...amaris(s), ...marina(s), ...keystone], draw: (b, done, r) => [...buildAmaris(b, done, r), ...buildMarina(b, done, r), ...buildKeystone(b, r)],
 });
 export const ROADS = make('fd-roads', { centre: [-600, 135], reach: 510, replaces: 'a4ac238c-05b4-494e-a2e1-0023bd0f2c2d 9bed8a33-d54b-4131-8b2e-736f3b08f50d 877568b8-58da-404f-914c-428082e8ef00 36d7028f-8a2f-4542-8b0e-af3c99aef126 9dbfad2e-1942-422f-aa65-6c55a4420096 076c4b7e-fb5c-422b-a2ac-36121cd5245b 7939717a-6087-4320-a9bd-130098689b52 b8d2f97b-01ef-409e-b02e-f8ed7c937df3 3288a3ed-2785-40fe-9118-cc95722034da 0813482b-4bfe-46d0-9771-ccdf4a0b82e5 297ec2a1-f27d-4ae3-a37f-142ed0310a29 cf209710-c72f-4b8e-9ef4-ae532c6144b6 8f7cf9ec-28b8-47e6-9f28-1f3158dc4892 adc0a167-a653-405c-b859-77996a3ae23b 94f66a56-9c83-4075-a7a5-ce10a4aa7f26 419e3a64-da96-431c-8a17-280fa6e18ddf 953e1691-dbe4-48fa-8879-014406aa6b74 94e7a517-122e-438b-976d-1c9e67f4445d 0dddfe12-89dc-4dad-b435-ddb2b709c2a5 8d9397a4-c53b-4941-82b5-0e712778d0ec',
   states: ['now', 'done'], stateNames: ['Now', 'Yoo Hyderabad finished'], blocks: () => [...roadBits, YOO], draw: (b, done, r) => [...buildRoad(b, r), ...buildYoo(b, done, r)] });
 // For the menu: name, building, model, zoom and bearing
 export const PLACES = [['Lumbini Elysee', 'lumbini', MIDDLE, 17.4, -40], ['Rajapushpa Eterna', 'eterna', MIDDLE, 17.1, -60], ['Nvidia', 'nvidia', MIDDLE, 17.4, 200], ['Hitachi Vantara', 'hitachi', NORTH, 17.5, -50], ['Hyatt', 'hyatt', NORTH, 17.1, 20],
-  ['Jayabheri Orange County', 'joc', NORTH, 17, 30], ['Raghava Cinq', 'cinq', NORTH, 16.5, 20], ['Amazon', 'amazon', NORTH, 16.8, 160], ['ASBL Spectra', 'spectra', SOUTH, 16.7, 40], ['ASBL Loft', 'loft', SOUTH, 16.6, 60], ['Yoo Hyderabad', 'yoo', ROADS, 16.5, 20], ['Myscape Road', 'myscape', ROADS, 16.2, 100]];
+  ['Jayabheri Orange County', 'joc', NORTH, 17, 30], ['Raghava Cinq', 'cinq', NORTH, 16.5, 20], ['Amazon', 'amazon', NORTH, 16.8, 160], ['ASBL Spectra', 'spectra', SOUTH, 16.7, 40], ['ASBL Loft', 'loft', SOUTH, 16.6, 60], ['ASBL Broadway', 'broadway', SOUTH, 16.6, -110], ['Amaris', 'amaris', EAST, 16.6, 20], ['Western Marina', 'marina', EAST, 16.6, -30], ['Keystone International School', 'keystone', EAST, 17.3, 190], ['Yoo Hyderabad', 'yoo', ROADS, 16.5, 20], ['Myscape Road', 'myscape', ROADS, 16.2, 100]];
