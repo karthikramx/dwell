@@ -1,31 +1,127 @@
-// Draws a detailed building model inside the MapLibre map, sharing its WebGL context and depth buffer.
+// Draws detailed building models inside the MapLibre map, sharing its WebGL context and depth buffer.
 // A model is { id, site: { lat, lon, bearingX, bearingZ }, reach, states, parts(state), build(THREE, state) }:
 // +X points to bearingX, +Z to bearingZ (90 degrees further round), +Y is up, in metres. parts() lists convex
 // blocks { ring: [[x, z], ...], h, base = 0 } that stand in for the model in clicks and shadow sums.
 // A model of several buildings also names the building of each block in `of`, lists the mapped buildings it stands in for
-// in `replaces`, and has describe(state, part, side, y) for the card. `centre` moves the area with fine shadows.
+// in `replaces`, and has describe(state, part, side, y) for the card. `centre` is the middle of its buildings, from which the distance to the camera is measured,
+// and `reach` how far they extend from there. parts() is also what is drawn while the model is far away.
 import * as THREE from '../lib/three.js';
 import { buildBlocks } from './kit.js';
 
 const rad = Math.PI / 180, MIN_ZOOM = 14;
 const mercatorX = lng => (lng + 180) / 360, mercatorY = lat => (1 - Math.log(Math.tan(Math.PI / 4 + lat * rad / 2)) / Math.PI) / 2;
 
-let shared = null; // one renderer for all the models on a map
-function rendererFor(map, gl) {
-  if (shared?.gl === gl) return shared.renderer;
-  const r = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
-  r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
-  shared = { gl, renderer: r }; return r;
+const metre = lat => 1 / (40075016.686 * Math.cos(lat * rad));
+
+// The one map layer that holds every model: a single scene, sun and shadow map, however many models there are.
+// Its frame is metres east (x), up (y) and south (z) of the first model's site.
+export class City {
+  constructor(id, { lite = false } = {}) {
+    Object.assign(this, { id, type: 'custom', renderingMode: '3d', lite, models: new Set(), stale: false, focus: null, chosen: null });
+  }
+
+  onAdd(map, gl) {
+    this.map = map; this.scene = new THREE.Scene(); this.camera = new THREE.Camera(); this.camera.matrixAutoUpdate = false;
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+    r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
+    this.sun = new THREE.DirectionalLight('#fff4e2', 2.8); this.scene.add(this.sun, this.sun.target, new THREE.HemisphereLight('#eef4fa', '#b8ae9c', 2));
+    this.sun.shadow.mapSize.setScalar(this.lite ? 2048 : 4096); this.sun.castShadow = !this.lite;
+    // Buildings that the map draws; here they only cast shadows on the models.
+    this.casters = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }));
+    this.casters.castShadow = true; this.casters.frustumCulled = false; this.casters.visible = false; this.scene.add(this.casters);
+    this.target = new THREE.WebGLRenderTarget(1, 1);
+    this.setSun(null); map.on('move', () => this.aim());
+  }
+
+  add(model) {
+    const { lat, lon } = model.model.site;
+    if (!this.origin) { this.origin = [mercatorX(lon), mercatorY(lat)]; this.perMetre = metre(lat); }
+    this.models.add(model); model.join(this);
+  }
+
+  local([mx, my]) { return [(mx - this.origin[0]) / this.perMetre, (my - this.origin[1]) / this.perMetre]; }
+
+  // Sun as given by sun.js, or null for a fixed afternoon light.
+  setSun(sun) {
+    const { az, alt } = sun ?? { az: 255 * rad, alt: 42 * rad }, flat = Math.cos(alt);
+    this.towards = new THREE.Vector3(flat * Math.sin(az), Math.sin(alt), -flat * Math.cos(az));
+    this.sun.color.set('#ff9a55').lerp(new THREE.Color('#fff4e2'), Math.min(1, alt / rad / 25));
+    this.focus = null; this.aim();
+  }
+
+  // The mapped buildings listed by sun.js that shade the models, or null for none.
+  setNeighbours(frame, buildings) {
+    const p = [], at = (x, y) => this.local([frame.mx + x * frame.perMetre, frame.my - y * frame.perMetre]);
+    for (const b of buildings ?? []) for (let i = 0; i < b.edges.length; i += 4) {
+      const [ax, az] = at(b.edges[i], b.edges[i + 1]), [bx, bz] = at(b.edges[i + 2], b.edges[i + 3]);
+      p.push(ax, b.base, az, bx, b.base, bz, bx, b.h, bz, ax, b.base, az, bx, b.h, bz, ax, b.h, az);
+    }
+    this.casters.geometry.dispose(); this.casters.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    this.casters.visible = p.length > 0; this.refreshShadows();
+  }
+
+  // The selected model, or null. On a phone there are shadows only while one is selected, to save memory.
+  select(model) {
+    if (model === this.chosen) return;
+    this.chosen?.select(false); this.chosen = model; model?.select(true);
+    if (this.lite) { this.sun.castShadow = !!model; if (!model) { this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } }
+    this.focus = null; this.aim();
+  }
+
+  // Point the shadow map at what is on screen. The closer the camera, the smaller the area and the finer the shadows.
+  aim() {
+    if (!this.origin || !this.sun.castShadow || this.map.getZoom() < MIN_ZOOM) return;
+    const c = this.map.getCenter(), at = this.local([mercatorX(c.lng), mercatorY(c.lat)]);
+    let half = Math.min(1800, Math.max(260, 1500 * 2 ** (15.3 - this.map.getZoom())));
+    if (this.lite) { const { model } = this.chosen, m = this.local(this.chosen.toMercator(model.centre ?? [0, 0])); at[0] = m[0]; at[1] = m[1]; half = model.reach; }
+    const f = this.focus;
+    // Moving a little keeps the shadows as they are: drawing them again takes a moment.
+    if (f && half / f.half < 1.3 && f.half / half < 1.5 && Math.hypot(at[0] - f.at[0], at[1] - f.at[1]) < f.half * 0.25) return;
+    this.focus = { at, half };
+    const far = half + 700, texel = 2 * half / this.sun.shadow.mapSize.x, cam = this.sun.shadow.camera;
+    this.sun.target.position.set(at[0], 0, at[1]); this.sun.position.copy(this.towards).multiplyScalar(far).add(this.sun.target.position);
+    Object.assign(cam, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 2 * far }); cam.updateProjectionMatrix();
+    this.sun.shadow.normalBias = Math.max(0.12, texel * 0.8); this.sun.shadow.bias = -0.4 / (2 * far);
+    this.refreshShadows();
+  }
+
+  refreshShadows() { this.stale = this.sun.castShadow; this.map.triggerRepaint(); }
+
+  // Shadows go in their own pass, because the map narrows the depth range while it draws 3D layers.
+  prerender(gl) {
+    if (!this.stale || this.map.getZoom() < MIN_ZOOM) return;
+    this.stale = false;
+    const r = this.renderer; r.resetState(); gl.depthRange(0, 1);
+    r.shadowMap.needsUpdate = true; r.setRenderTarget(this.target); r.render(this.scene, this.camera); r.setRenderTarget(null); r.resetState();
+  }
+
+  render(gl, args) {
+    // The map grows its buildings from flat between zoom 14 and 14.6; follow it.
+    const grow = Math.min(1, (this.map.getZoom() - MIN_ZOOM) / 0.6); if (grow <= 0 || !this.origin) return;
+    const s = this.perMetre, el = this.map.getCanvas();
+    this.matrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix).multiply(new THREE.Matrix4().set(
+      s, 0, 0, this.origin[0], 0, 0, s, this.origin[1], 0, s * grow, 0, 0, 0, 0, 0, 1));
+    this.camera.projectionMatrix.copy(this.matrix); this.camera.projectionMatrixInverse.copy(this.matrix).invert();
+    const r = this.renderer; r.resetState(); r.setViewport(0, 0, el.width, el.height); r.render(this.scene, this.camera); r.resetState();
+  }
 }
 
+// One model in the city. It starts as plain blocks; index.html asks for the detail of the ones near the camera.
 export class ModelLayer {
-  constructor(id, model, { shadowSize = 4096, lite = false } = {}) {
-    Object.assign(this, { id, model, shadowSize, lite, first: false, detail: !lite, stale: false,
-      type: 'custom', renderingMode: '3d', matrix: null, groups: {}, state: model.states[0] });
+  constructor(model) {
+    Object.assign(this, { model, first: false, detail: false, groups: {}, state: model.states[0] });
     const { lat, lon, bearingX: a, bearingZ: b } = model.site;
     this.axes = { ex: Math.sin(a * rad), nx: Math.cos(a * rad), ez: Math.sin(b * rad), nz: Math.cos(b * rad) };
     this.origin = [mercatorX(lon), mercatorY(lat)];
-    this.perMetre = 1 / (40075016.686 * Math.cos(lat * rad)); // Mercator units per metre here
+    this.perMetre = metre(lat); // Mercator units per metre here
+  }
+
+  join(city) {
+    this.city = city; this.holder = new THREE.Group();
+    const { ex, nx, ez, nz } = this.axes, k = this.perMetre / city.perMetre, [x, z] = city.local(this.origin);
+    this.holder.matrixAutoUpdate = false; this.holder.matrix.set(ex * k, 0, ez * k, x, 0, k, 0, 0, -nx * k, 0, -nz * k, z, 0, 0, 0, 1); this.holder.matrixWorldNeedsUpdate = true;
+    this.mark = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ff7a1a', transparent: true, opacity: 0.5, depthWrite: false }));
+    this.mark.visible = false; this.holder.add(this.mark); city.scene.add(this.holder); this.setState(this.state);
   }
 
   fromMercator(mx, my) {
@@ -65,9 +161,9 @@ export class ModelLayer {
         m.dispose();
       }
       group.traverse(o => { if (o.isMesh) o.material = plain[o.material.name]; });
-      this.scene.add(this.groups[state] = group);
+      this.holder.add(this.groups[state] = group);
     }
-    this.refreshShadows();
+    this.city.refreshShadows();
   }
 
   // How many triangles the version on screen has.
@@ -75,7 +171,7 @@ export class ModelLayer {
 
   discardAll(except) { for (const k in this.groups) if (k !== except) { this.discard(this.groups[k]); delete this.groups[k]; } }
   discard(group) {
-    this.scene.remove(group);
+    this.holder.remove(group);
     group.traverse(o => {
       if (!o.isMesh) return;
       if (!o.material.map?.userData.shared) o.material.map?.dispose();
@@ -83,62 +179,15 @@ export class ModelLayer {
     });
   }
 
-  // On a phone only the selected model casts shadows: a shadow map takes 8 MB or more, and every model would have one.
-  select(on) {
-    if (on === this.first) return;
-    this.first = on; if (!this.lite) return;
-    this.sun.castShadow = on; if (!on) { this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
-    this.setDetail(on || this.detail); this.refreshShadows();
-  }
+  // The selected model always has its detail.
+  select(on) { this.first = on; if (on) this.setDetail(true); }
 
-  // On a phone models start as plain blocks, and index.html asks for the detail of the ones nearest to the camera.
   setDetail(on) { if (on !== this.detail) { this.detail = on; this.discardAll(); this.setState(this.state); } }
-
-  refreshShadows() { this.stale = this.sun?.castShadow ?? false; this.map.triggerRepaint(); }
-
-  onAdd(map, gl) {
-    this.map = map; this.renderer = rendererFor(map, gl);
-    this.scene = new THREE.Scene(); this.camera = new THREE.Camera(); this.camera.matrixAutoUpdate = false;
-    this.setState(this.state);
-    const { reach, centre = [0, 0] } = this.model;
-    this.sun = new THREE.DirectionalLight('#fff4e2', 2.8); this.scene.add(this.sun, this.sun.target, new THREE.HemisphereLight('#eef4fa', '#b8ae9c', 2));
-    this.sun.target.position.set(centre[0], 0, centre[1]);
-    this.sun.castShadow = !this.lite; this.sun.shadow.mapSize.set(this.shadowSize, this.shadowSize); this.sun.shadow.normalBias = 0.12; this.sun.shadow.bias = -0.0004;
-    Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: 1100 });
-    // Neighbours are drawn by the map; here they only cast shadows on the model.
-    this.casters = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }));
-    this.casters.castShadow = true; this.casters.frustumCulled = false; this.scene.add(this.casters);
-    this.mark = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ff7a1a', transparent: true, opacity: 0.5, depthWrite: false }));
-    this.mark.visible = false; this.scene.add(this.mark);
-    this.target = new THREE.WebGLRenderTarget(1, 1);
-    this.setSun(null);
-  }
-
-  // Sun as given by sun.js, or null for a fixed afternoon light.
-  setSun(sun) {
-    const { site } = this.model, { az, alt } = sun ?? { az: 255 * rad, alt: 42 * rad }, flat = Math.cos(alt);
-    this.sun.position.set(flat * Math.cos(az - site.bearingX * rad), Math.sin(alt), flat * Math.cos(az - site.bearingZ * rad)).multiplyScalar(600).add(this.sun.target.position);
-    this.sun.color.set('#ff9a55').lerp(new THREE.Color('#fff4e2'), Math.min(1, alt / rad / 25));
-    this.refreshShadows();
-  }
-
-  // Neighbours as listed by sun.js, or null for none.
-  setNeighbours(frame, buildings) {
-    if (!this.sun.castShadow) buildings = null;
-    const p = [];
-    for (const b of buildings ?? []) for (let i = 0; i < b.edges.length; i += 4) {
-      const [ax, az] = this.fromMercator(frame.mx + b.edges[i] * frame.perMetre, frame.my - b.edges[i + 1] * frame.perMetre);
-      const [bx, bz] = this.fromMercator(frame.mx + b.edges[i + 2] * frame.perMetre, frame.my - b.edges[i + 3] * frame.perMetre);
-      p.push(ax, b.base, az, bx, b.base, bz, bx, b.h, bz, ax, b.base, az, bx, b.h, bz, ax, b.h, az);
-    }
-    this.casters.geometry.dispose(); this.casters.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    this.casters.visible = p.length > 0; this.refreshShadows();
-  }
 
   // The first block under a screen point: { distance, part, y, side }, or null. side is false on a roof.
   pick(point) {
-    if (!this.matrix || this.map.getZoom() < MIN_ZOOM) return null;
-    const el = this.map.getCanvas(), nx = point.x / el.clientWidth * 2 - 1, ny = 1 - point.y / el.clientHeight * 2, inv = this.matrix.clone().invert();
+    const { map, matrix } = this.city; if (!matrix || map.getZoom() < MIN_ZOOM) return null;
+    const el = map.getCanvas(), nx = point.x / el.clientWidth * 2 - 1, ny = 1 - point.y / el.clientHeight * 2, inv = matrix.clone().multiply(this.holder.matrix).invert();
     const a = new THREE.Vector3(nx, ny, -1).applyMatrix4(inv), d = new THREE.Vector3(nx, ny, 1).applyMatrix4(inv).sub(a).normalize();
     this.eye = a; let best = null;
     for (const part of this.model.parts(this.state)) {
@@ -166,24 +215,6 @@ export class ModelLayer {
   highlight(b) {
     this.mark.visible = !!b;
     if (b) { this.mark.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2); this.mark.rotation.y = -(b.turn ?? 0) * rad; this.mark.scale.set(b.x1 - b.x0 + 1.2, b.y1 - b.y0, b.z1 - b.z0 + 1.2); }
-    this.map.triggerRepaint();
-  }
-
-  // Shadows go in their own pass, because the map narrows the depth range while it draws 3D layers.
-  prerender(gl) {
-    if (!this.stale || this.map.getZoom() < MIN_ZOOM) return;
-    this.stale = false;
-    const r = this.renderer; r.resetState(); gl.depthRange(0, 1);
-    r.shadowMap.needsUpdate = true; r.setRenderTarget(this.target); r.render(this.scene, this.camera); r.setRenderTarget(null); r.resetState();
-  }
-
-  render(gl, args) {
-    // The map grows its buildings from flat between zoom 14 and 14.6; follow it.
-    const grow = Math.min(1, (this.map.getZoom() - MIN_ZOOM) / 0.6); if (grow <= 0) return;
-    const s = this.perMetre, [originX, originY] = this.origin, { ex, nx, ez, nz } = this.axes, el = this.map.getCanvas();
-    this.matrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix).multiply(new THREE.Matrix4().set(
-      ex * s, 0, ez * s, originX, -nx * s, 0, -nz * s, originY, 0, s * grow, 0, 0, 0, 0, 0, 1));
-    this.camera.projectionMatrix.copy(this.matrix); this.camera.projectionMatrixInverse.copy(this.matrix).invert();
-    const r = this.renderer; r.resetState(); r.setViewport(0, 0, el.width, el.height); r.render(this.scene, this.camera); r.resetState();
+    this.city.map.triggerRepaint();
   }
 }
