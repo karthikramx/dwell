@@ -25,6 +25,7 @@ button,select,input{font:500 14px/1 Geist,system-ui,sans-serif;color:var(--ink)}
 button{cursor:pointer;height:36px;padding:0 12px;border:0;border-radius:7px;background:none;white-space:nowrap}button:hover{background:var(--soft)}
 :is(button,a,select,input,summary):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 header{flex:none;display:flex;align-items:center;gap:20px;height:56px;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+#back{background:var(--ink);color:var(--bg)}.inside header>:is(.home,nav){display:none}.inside #share{background:none;color:var(--ink);border:1px solid var(--line)}
 header a{text-decoration:none}header nav{display:flex;gap:18px;color:var(--mute)}header nav a:hover,header nav [aria-current]{color:var(--ink)}
 .home{font-weight:700;font-size:15px;letter-spacing:-.02em}
 #share{margin-left:auto;background:var(--ink);color:var(--bg)}
@@ -71,14 +72,14 @@ aside{border:0;overflow:visible;padding-top:16px}
 </style>
 <script>
 // Vercel Web Analytics, as on the 3D map.
-if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
+if (parent === window && !['localhost', '127.0.0.1', ''].includes(location.hostname)) {
   window.va = function () { (window.vaq = window.vaq || []).push(arguments); };
   document.head.append(Object.assign(document.createElement('script'), { src: '/_vercel/insights/script.js', defer: true }));
 }
 </script>
 </head>
 <body>
-<header><a class="home" href="./">DWELL</a><nav aria-label="Pages"><a href="./">3D map</a><a href="area.html" aria-current="page">Area count</a><a class="wide" href="buildings.html">All buildings</a></nav><button id="share">Copy link</button></header>
+<header><button id="back" hidden>Back to the 3D map</button><a class="home" href="./">DWELL</a><nav aria-label="Pages"><a href="./">3D map</a><a href="area.html" aria-current="page">Area count</a><a class="wide" href="buildings.html">All buildings</a></nav><button id="share">Copy link</button></header>
 <main>
   <div id="place"><div id="map" role="region" aria-label="Map of the Financial District with the chosen circle"></div><div id="hint">Tap the map to move the circle</div>
     <div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> <a href="https://docs.overturemaps.org/attribution" target="_blank" rel="noopener">© Overture Maps</a></div></div>
@@ -189,6 +190,15 @@ function open(i) {
   const lines = [`${place(i)}. ${STAGE[i.stage]}${i.year ? `, due ${i.year}` : ''}`, homesLine(i), i.floors && `Floors: ${i.floors}`, i.note].filter(Boolean);
   popup = new maplibregl.Popup({ offset: 12, maxWidth: '280px' }).setLngLat([i.lon, i.lat])
     .setHTML(`<strong>${esc(i.name)}</strong>${lines.map(l => `<div>${esc(l)}</div>`).join('')}<div style="display:flex;gap:14px;margin-top:8px">${i.link ? `<a href="${esc(i.link)}">See it in 3D</a>` : ''}${i.source ? `<a href="${esc(i.source)}" target="_blank" rel="noopener">Source of the count</a>` : ''}</div>`).addTo(map);
+}
+
+// Opened over the 3D map (index.html), the way back and "See it in 3D" speak to that page, which is still loaded.
+if (parent !== window) {
+  document.body.classList.add('inside'); $('back').hidden = false;
+  const tell = area => parent.postMessage({ area }, location.origin);
+  $('back').addEventListener('click', () => tell(''));
+  addEventListener('keydown', e => { if (e.key === 'Escape') tell(''); });
+  $('map').addEventListener('click', e => { const to = e.target.closest('a')?.getAttribute('href')?.split('#b=')[1]; if (to) { e.preventDefault(); tell(to); } });
 }
 
 // ---- Panel ----
