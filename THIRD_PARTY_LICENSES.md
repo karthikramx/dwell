@@ -4,7 +4,7 @@ The MIT license in `LICENSE` covers the code written for this project. It does n
 
 | What | Where | Terms |
 | --- | --- | --- |
-| Map data: buildings, roads, water and land use, from [Overture Maps](https://docs.overturemaps.org/attribution) with © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | `data/` | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Keep the credit visible, and share changes to the data under the same license |
+| Map data: buildings, roads, water and land use, and the positions of some schools and hospitals, from [Overture Maps](https://docs.overturemaps.org/attribution) with © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | `data/`, `areaData.js` | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Keep the credit visible, and share changes to the data under the same license |
 | Noto Sans label glyphs | `fonts/` | [SIL Open Font License 1.1](https://openfontlicense.org/) |
 | Geist typeface, loaded from Google Fonts | not in this repository | SIL Open Font License 1.1 |
 | Lucide icons (ISC) and MapLibre, PMTiles, three.js, vector-tile, pbf and earcut | `index.html`, `lib/` | License texts below |

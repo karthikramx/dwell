@@ -9,6 +9,11 @@ The code is open source under the [MIT license](LICENSE). The map data, fonts an
 - Phones get a lighter city (`lite` in `index.html`): full models only near the camera, plain blocks further away, and shadows on the selected model only.
 - "Jump to the future" switches every model that has a `done` state. Shared links look like `#at=lng,lat,zoom,bearing,pitch&b=model/building&when=future`.
 
+- `area.html` counts homes, offices, hospitals and schools within a chosen distance, on a flat map. It reads `data/area.json`, which `node tools/build-area.mjs`
+  writes from the building cards and `areaData.js` (home counts with their sources, and places that have no model): run it after changing either.
+  Home counts are from builders and listing pages, not from TG RERA. Hospital and school positions are from OpenStreetMap and Overture Maps places, read one by one.
+  This page needs a server that supports range requests, such as `npx serve`.
+
 - `air.js` is the helicopter and the balcony view, on computers only (`.desk` in the styles hides their buttons elsewhere). Both place the eye itself
   through `map.jumpTo` with an elevated centre. The helicopter keeps clear of buildings with a 4 m grid of heights, and its autopilot finds a route between
   tall towers with A*. A balcony goes on the wall that was clicked, or on one with an open view; floors are counted at 3.2 m each.
