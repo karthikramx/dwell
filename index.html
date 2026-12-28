@@ -101,6 +101,22 @@ kbd{font:500 12px/20px Geist,system-ui,sans-serif;color:var(--mute);border:1px s
 #info .links{display:none}
 #toast{position:absolute;z-index:5;left:50%;bottom:70px;transform:translateX(-50%);padding:9px 14px;background:var(--ink);color:var(--bg);border-radius:9px;box-shadow:var(--lift);width:max-content;max-width:calc(100% - 24px)}
 
+/* Helicopter and balcony, on computers only. The rest of the page steps aside for them. */
+.air :is(.top,#cam,#info,.card,#scale){display:none!important}
+#air{position:absolute;z-index:4;left:50%;bottom:var(--gap);transform:translateX(-50%);width:600px;max-width:calc(100% - 24px);padding:12px 14px}
+#air h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#airSay{font-variant-numeric:tabular-nums}
+#airDo{display:flex;align-items:center;gap:4px;flex:none}
+#airAuto[aria-pressed=true]{background:var(--sun);color:#0a0a0a}#airAuto[aria-pressed=false]{background:var(--soft)}
+#airSide{background:var(--soft);margin:0 4px}#air button:disabled{opacity:.35;cursor:default}
+#air>p{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+#air kbd{display:inline-block;margin:0 2px 0 0}#air kbd.wide{width:auto;padding:0 6px}#air p kbd:not(kbd+kbd){margin-left:8px}#air p kbd:first-child{margin-left:0}#air p span{margin-left:8px}
+#air[data-mode=fly] .stand,#air[data-mode=balcony] .fly{display:none}
+.air #toast{bottom:116px;left:50%}
+#cStand{width:100%;margin-top:12px;background:var(--soft)}#cStand:hover{background:var(--line)}
+@media(pointer:coarse),(max-width:700px),(max-height:500px){.desk{display:none!important}}
+@media(max-width:1240px){#bFly span,#bStand span,#bSpin span{display:none}#bFly,#bStand,#bSpin{width:36px;padding:0}}
+
 /* Right: the selected building */
 .card{position:absolute;z-index:3;right:var(--gap);top:66px;width:340px;max-height:calc(100% - 78px);overflow-y:auto;padding:14px 16px 16px;overscroll-behavior:contain}
 .picked #cam,.picked #info,.picked #toast{left:calc(50% - 176px)}
@@ -209,6 +225,8 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
 <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M20.341 6.484A10 10 0 0 1 10.266 21.85" /><path d="M3.659 17.516A10 10 0 0 1 13.74 2.152" /><circle cx="12" cy="12" r="3" /><circle cx="19" cy="5" r="2" /><circle cx="5" cy="19" r="2" /></symbol>
+<symbol id="i-helicopter" viewBox="0 0 24 24"><path d="M11 17v4" /><path d="M14 3v8a2 2 0 0 0 2 2h5.865" /><path d="M17 17v4" /><path d="M18 17a4 4 0 0 0 4-4 8 6 0 0 0-8-6 6 5 0 0 0-6 5v3a2 2 0 0 0 2 2z" /><path d="M2 10v5" /><path d="M6 3h16" /><path d="M7 21h14" /><path d="M8 13H2" /></symbol>
+<symbol id="i-balcony" viewBox="0 0 24 24"><path d="M3 13h18" /><path d="M3 21h18" /><path d="M5 13v8" /><path d="M9.7 13v8" /><path d="M14.3 13v8" /><path d="M19 13v8" /><path d="M7 13V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v8" /><path d="M12 3v10" /></symbol>
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
@@ -233,6 +251,8 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
   <div id="dock" class="float" role="toolbar" aria-label="Camera">
     <div class="seg" role="group" aria-label="View"><button id="b2d" aria-pressed="false">2D</button><button id="b3d" aria-pressed="true">3D</button></div>
     <button id="bSpin" aria-pressed="false" aria-label="Orbit"><svg class="i" aria-hidden="true"><use href="#i-orbit"/></svg><span>Orbit</span></button>
+    <button id="bFly" class="desk" aria-label="Helicopter" title="Fly between the buildings"><svg class="i" aria-hidden="true"><use href="#i-helicopter"/></svg><span>Helicopter</span></button>
+    <button id="bStand" class="desk" aria-pressed="false" aria-label="Balcony view" title="See the view from a balcony"><svg class="i" aria-hidden="true"><use href="#i-balcony"/></svg><span>Balcony view</span></button>
     <button id="bOut" class="icon" aria-label="Zoom out" title="Zoom out"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>
     <button id="bIn" class="icon" aria-label="Zoom in" title="Zoom in"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
     <button id="bNorth" class="icon" aria-label="Face north" title="Face north"><svg class="i" id="needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 7 12h10z" fill="currentColor" stroke="none"/><path d="M12 22.5 7 12h10z" fill="currentColor" stroke="none" opacity=".3"/></svg></button>
@@ -252,11 +272,20 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
     <div class="links"><a href="https://github.com/karthikramx" target="_blank" rel="me noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></a><a href="https://linkedin.com/in/karthikramc" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 3.6a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0zM1.2 7.8h3.9V22H1.2zM8.3 7.8H12v1.95h.05C12.6 8.75 13.9 7.4 16.2 7.4c4.2 0 5 2.75 5 6.35V22h-3.9v-7.3c0-1.75 0-4-2.4-4s-2.8 1.9-2.8 3.85V22H8.3z"/></svg></a><a href="https://x.com/karthikramx" target="_blank" rel="me noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg></a><a href="https://www.youtube.com/@karthikramx" target="_blank" rel="me noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.5a3 3 0 0 0-2.1-2.1C19.5 3.9 12 3.9 12 3.9s-7.5 0-9.4.5A3 3 0 0 0 .5 6.5 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.5 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.5zM9.6 15.6V8.4l6.3 3.6z"/></svg></a><a href="https://karthikramx.medium.com/" target="_blank" rel="me noopener" aria-label="Medium" title="Medium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42S14.19 15.54 14.19 12s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75S21.62 15.17 21.62 12s.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg></a></div>
   </section>
   <div id="toast" role="status" hidden></div>
+  <section id="air" class="float" aria-label="Inside the city" hidden>
+    <div class="row"><div><h2 id="airName"></h2><p id="airSay" class="quiet"></p></div>
+      <div id="airDo"><button id="airAuto" class="fly" aria-pressed="true">Autopilot</button>
+        <button id="airDown" class="stand icon" aria-label="One floor down" title="One floor down (Q)"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><span class="stand">Floor</span><button id="airUp" class="stand icon" aria-label="One floor up" title="One floor up (E)"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        <button id="airSide" class="stand">Next side</button><button id="airLeave" class="main">Leave</button></div></div>
+    <p class="quiet fly"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly <kbd>←</kbd><kbd>→</kbd> turn <kbd>E</kbd><kbd>Q</kbd> up and down <kbd class="wide">Shift</kbd> faster <span>Drag to look around</span></p>
+    <p class="quiet stand">Drag to look around, scroll to zoom in</p>
+  </section>
 
   <section class="card float" id="card" aria-label="Selected building" hidden>
     <div class="row"><h2 id="cName"></h2><button id="cClose" class="icon" aria-label="Close building details"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <div class="seg" id="cState" role="group" aria-label="Stage of the building" hidden></div>
     <div id="cInfo"></div>
+    <button id="cStand" class="desk"><svg class="i" aria-hidden="true"><use href="#i-balcony"/></svg><span>See the view from a balcony</span></button>
     <div id="sun">
       <p id="sWait" role="status">Working out the shadows…</p>
       <div id="sBody" hidden>
@@ -294,6 +323,7 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
 <script type="module">
 import * as maplibregl from './lib/maplibre-gl.js';
 import * as Sun from './sun.js';
+import { createAir } from './air.js';
 import { LITE } from './models/kit.js';
 import JASMINE from './models/jasmine.js';
 import GOOGLE, { HEIGHT as GOOGLE_HEIGHT } from './models/google.js';
@@ -360,7 +390,7 @@ const H = ['case',
   ['has', 'height'], ['to-number', ['get', 'height']],
   ['has', 'num_floors'], ['*', ['to-number', ['get', 'num_floors']], 3.2],
   6];
-const roadW = (w) => ['interpolate', ['exponential', 1.6], ['zoom'], 12, w * 0.4, 16, w * 3, 18, w * 8];
+const roadW = (w) => ['interpolate', ['exponential', 1.6], ['zoom'], 12, w * 0.4, 16, w * 3, 18, w * 8, 22, w * 128];
 const road = (id, classes, color, w) => ({
   id, type: 'line', source: 'tr', 'source-layer': 'segment',
   filter: ['all', ['==', ['get', 'subtype'], 'road'], ['in', ['get', 'class'], ['literal', classes]]],
@@ -678,10 +708,11 @@ function unpick() {
   hideSun();
 }
 $('cClose').addEventListener('click', unpick);
-addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) unpick(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { if (aiming) setAim(false); else unpick(); } });
 map.on('click', e => {
-  const { f, hit, layer } = buildingAt(e.point);
-  if (hit) return pickModel(layer, hit);
+  if (air.mode) return;
+  const { f, hit, layer } = buildingAt(e.point), ray = is3d ? city?.ray(e.point) : null, chosen = aiming; setAim(false);
+  if (hit) { pickModel(layer, hit); picked.ray = ray; if (chosen) stand(); return; }
   if (!f) return unpick();
   clearMarks(); city?.select(null);
   stopSpin(); stopDay(); hideSun();
@@ -703,14 +734,34 @@ map.on('click', e => {
   ];
   if (extra) for (const [k, v] of Object.entries(extra)) rows.push([esc(k), esc(v)]);
   showCard(p['@name'] || p.names_primary || 'Building', rows, id);
-  picked = { id, at: e.lngLat };
+  picked = { id, at: e.lngLat, ray };
   openCard(); $('sun').hidden = false;
   // Bring the building to the middle, close enough to see the shadows on it. Never zoom out.
   const size = Math.max(Math.sqrt(sqm), h ?? (floors || 2) * 3.2, 30);
   const close = Math.max(16, (small.matches ? 17.3 : 18) - Math.log2(size / 30));
   map.easeTo({ padding: room(), center: e.lngLat, zoom: Math.max(map.getZoom(), close), duration: 900 });
   showSun(picked);
+  if (chosen) stand();
 });
+
+// The helicopter and the view from a balcony, on computers only.
+const air = createAir({ map, city: () => city, detailed, archive: archives.buildings, overrides: () => overrides, say: (text, ms) => { if (text) toast(text, ms); else $('toast').hidden = true; },
+  places: [...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...KOKAPET_PLACES, ['Sunshine Destino', 'destino', DESTINO]].map(([name, of, model]) => ({ name, of, model })),
+  leave(mode) {
+    if (picked) { if (picked.layer) picked.layer.highlight(describeModel(picked.layer, picked.hit).mark || null); else map.setFeatureState(sel, { sel: true }); }
+    turnNeedle(); $(mode === 'fly' ? 'bFly' : 'bStand').focus({ preventScroll: true });
+  } });
+window.__air = air;
+let aiming = false; // waiting for a click on the wall to stand at
+function setAim(on) { aiming = on; $('bStand').setAttribute('aria-pressed', on); }
+function board() { stopSpin(); stopDay(); setInfo(false); setAim(false); if (!is3d) setView(true); }
+function stand() {
+  board(); if (picked.layer) picked.layer.highlight(null); else map.setFeatureState(sel, { sel: false });
+  air.stand({ id: picked.id, title: $('cName').textContent.split(':')[0], ray: picked.ray });
+}
+$('bFly').addEventListener('click', () => { if (!city) return; unpick(); board(); air.fly(); });
+$('bStand').addEventListener('click', () => { if (!city) return; if (aiming) return setAim(false); if (!is3d) setView(true); stopSpin(); setAim(true); toast('Click the floor of any building to stand on its balcony', 6000); });
+$('cStand').addEventListener('click', stand);
 
 function showCard(name, rows, id) {
   $('cName').textContent = name;
@@ -941,7 +992,8 @@ $('sPlay').addEventListener('click', () => {
 $('sRange').addEventListener('input', () => { stopDay(); setTime(); });
 $('sDays').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !scene) return; stopDay(); day = DAYS[b.dataset.i]; setDay(+$('sRange').value); });
 map.on('mousemove', e => {
-  map.getCanvas().style.cursor = Object.values(buildingAt(e.point)).some(Boolean) ? 'pointer' : '';
+  if (air.mode) return;
+  map.getCanvas().style.cursor = Object.values(buildingAt(e.point)).some(Boolean) ? aiming ? 'crosshair' : 'pointer' : '';
 });
 
 // Figures in the About panel, from what is in view.
@@ -961,7 +1013,7 @@ function stats() {
   document.getElementById('sTall').textContent = tall ? `${Math.round(tall)} m` : '–';
   document.getElementById('sKnown').textContent = seen.size ? `${(100 * known / seen.size).toFixed(known * 100 < seen.size * 10 ? 1 : 0)}%` : '–';
 }
-map.on('idle', () => { if (!shown && ready) { shown = true; loadEl.classList.add('done'); arrive(); } applyOverrides(); stats(); });
+map.on('idle', () => { if (!shown && ready) { shown = true; loadEl.classList.add('done'); arrive(); } applyOverrides(); if (!air.mode) stats(); });
 map.on('error', e => { if (!shown) loadMsg.textContent = `Some of the map did not load (${e.error?.message || 'unknown error'}). Check your connection and reload the page.`; });
 }
 </script>

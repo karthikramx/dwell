@@ -9,6 +9,10 @@ The code is open source under the [MIT license](LICENSE). The map data, fonts an
 - Phones get a lighter city (`lite` in `index.html`): full models only near the camera, plain blocks further away, and shadows on the selected model only.
 - "Jump to the future" switches every model that has a `done` state. Shared links look like `#at=lng,lat,zoom,bearing,pitch&b=model/building&when=future`.
 
+- `air.js` is the helicopter and the balcony view, on computers only (`.desk` in the styles hides their buttons elsewhere). Both place the eye itself
+  through `map.jumpTo` with an elevated centre. The helicopter keeps clear of buildings with a 4 m grid of heights, and its autopilot finds a route between
+  tall towers with A*. A balcony goes on the wall that was clicked, or on one with an open view; floors are counted at 3.2 m each.
+
 - MapLibre GL JS 6.19.0 (ESM, in `lib/`), pmtiles 4.5.0. No API keys.
 - Data: Overture Maps release 2026-11-18.0, bbox 78.33,17.40,78.41,17.47 (HITEC City, Madhapur, Kondapur, Gachibowli, Financial District).
   - buildings (z10-14, source-layers `building` and `building_part`, string id in `id`, height in `height`, floors in `num_floors`)

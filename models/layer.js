@@ -17,7 +17,7 @@ const metre = lat => 1 / (40075016.686 * Math.cos(lat * rad));
 // Its frame is metres east (x), up (y) and south (z) of the first model's site.
 export class City {
   constructor(id, { lite = false } = {}) {
-    Object.assign(this, { id, type: 'custom', renderingMode: '3d', lite, models: new Set(), stale: false, paused: false, focus: null, chosen: null });
+    Object.assign(this, { id, type: 'custom', renderingMode: '3d', lite, models: new Set(), stale: false, paused: false, focus: null, chosen: null, follow: null });
   }
 
   onAdd(map, gl) {
@@ -74,6 +74,7 @@ export class City {
     const c = this.map.getCenter(), at = this.local([mercatorX(c.lng), mercatorY(c.lat)]);
     let half = Math.min(1800, Math.max(260, 1500 * 2 ** (15.3 - this.map.getZoom())));
     if (this.lite) { const { model } = this.chosen, m = this.local(this.chosen.toMercator(model.centre ?? [0, 0])); at[0] = m[0]; at[1] = m[1]; half = model.reach; }
+    if (this.follow) ({ at: [at[0], at[1]], half } = this.follow); // air.js says where to look when the camera is inside the city
     const f = this.focus;
     // Moving a little keeps the shadows as they are: drawing them again takes a moment.
     if (f && half / f.half < 1.3 && f.half / half < 1.5 && Math.hypot(at[0] - f.at[0], at[1] - f.at[1]) < f.half * 0.25) return;
@@ -83,6 +84,28 @@ export class City {
     Object.assign(cam, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 2 * far }); cam.updateProjectionMatrix();
     this.sun.shadow.normalBias = Math.max(0.12, texel * 0.8); this.sun.shadow.bias = -0.4 / (2 * far);
     this.refreshShadows();
+  }
+
+  // The balcony that the camera stands on: a floor and a glass rail against a wall at x, y, z that faces the bearing `facing`. Null takes it away.
+  setBalcony(spot) {
+    if (this.balcony) { this.scene.remove(this.balcony); this.balcony.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); this.balcony = null; }
+    if (spot) {
+      const g = this.balcony = new THREE.Group(), look = o => new THREE.MeshLambertMaterial(o), floor = look({ color: '#cfc8bb' }), metal = look({ color: '#3b4046' }), glass = look({ color: '#cfe3ea', transparent: true, opacity: 0.16, depthWrite: false });
+      const box = (m, x0, x1, y0, y1, z0, z1) => { const o = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); g.add(o); };
+      box(floor, -3, 3, -0.2, 0, -4.2, 0); // out from the wall is -z here
+      box(glass, -2.95, 2.95, 0.08, 1, -4.13, -4.1); for (const x of [-2.95, 2.95]) { box(glass, x - 0.015, x + 0.015, 0.08, 1, -4.1, 0); box(metal, x - 0.03, x + 0.03, 1, 1.05, -4.15, 0); }
+      box(metal, -2.98, 2.98, 1, 1.05, -4.15, -4.08); for (const x of [-2.95, -1, 1, 2.95]) box(metal, x - 0.025, x + 0.025, 0, 1, -4.14, -4.09);
+      g.position.set(spot.x, spot.y, spot.z); g.rotation.y = -spot.facing * rad; this.scene.add(g);
+    }
+    this.map.triggerRepaint();
+  }
+
+  // The line of sight through a screen point: { x, y, z, dx, dy, dz } in this frame, or null.
+  ray(point) {
+    if (!this.matrix || this.map.getZoom() < MIN_ZOOM) return null;
+    const el = this.map.getCanvas(), nx = point.x / el.clientWidth * 2 - 1, ny = 1 - point.y / el.clientHeight * 2, inv = this.matrix.clone().invert();
+    const a = new THREE.Vector3(nx, ny, -1).applyMatrix4(inv), d = new THREE.Vector3(nx, ny, 1).applyMatrix4(inv).sub(a).normalize();
+    return { x: a.x, y: a.y, z: a.z, dx: d.x, dy: d.y, dz: d.z };
   }
 
   refreshShadows() { this.stale = this.sun.castShadow; if (!this.paused) this.map.triggerRepaint(); }
