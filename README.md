@@ -12,6 +12,7 @@ The code is open source under the [MIT license](LICENSE). The map data, fonts an
 - `area.html` counts homes, offices, hospitals and schools within a chosen distance, on a flat map. It reads `data/area.json`, which `node tools/build-area.mjs`
   writes from the building cards and `areaData.js` (home counts with their sources, and places that have no model): run it after changing either.
   Home counts are from builders and listing pages, not from TG RERA. Hospital and school positions are from OpenStreetMap and Overture Maps places, read one by one.
+  On a computer the "Area count" button on the 3D map opens it in a dialog over the map; phones go to the page.
   This page needs a server that supports range requests, such as `npx serve`.
 
 - `air.js` is the helicopter and the balcony view, on computers only (`.desk` in the styles hides their buttons elsewhere). Both place the eye itself

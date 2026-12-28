@@ -79,7 +79,9 @@ kbd{font:500 12px/20px Geist,system-ui,sans-serif;color:var(--mute);border:1px s
 #none{padding:20px 14px;color:var(--mute)}
 #go{display:flex;padding:3px;overflow-x:auto;scrollbar-width:none}#go::-webkit-scrollbar{display:none}
 #go button{flex:none}
-#share{margin-left:auto;flex:none;height:44px;padding:0 16px;border-radius:10px;box-shadow:var(--lift)}
+#share{flex:none;height:44px;padding:0 16px;border-radius:10px;box-shadow:var(--lift)}
+#count{margin-left:auto;flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;font-weight:500;line-height:1;text-decoration:none;white-space:nowrap}#count:hover{background:var(--soft)}
+#area{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg)}#area iframe{display:block;width:100%;height:100%;border:0}
 
 /* Bottom middle: the camera */
 #cam{position:absolute;z-index:3;left:50%;bottom:var(--gap);transform:translateX(-50%);display:flex;align-items:center;gap:8px;transition:left .25s ease}
@@ -186,7 +188,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 :root{--foot:30px;--gap:10px}
 .top{flex-wrap:wrap;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);inset:max(var(--gap),env(safe-area-inset-top)) var(--gap) auto}
 .find{flex:1;width:auto}kbd{display:none}#q{font-size:16px}
-#share{width:44px;padding:0}#share span{display:none}
+#share,#count{width:44px;padding:0;justify-content:center}:is(#share,#count) span{display:none}
 #go{display:flex;order:3;gap:6px;padding:0;margin:0 calc(var(--gap)*-1);padding:0 var(--gap) 10px;background:none;border:0;box-shadow:none;width:calc(100% + var(--gap)*2);flex:none}
 #go button{background:var(--bg);border:1px solid var(--line);box-shadow:0 1px 3px rgb(0 0 0/.1);border-radius:9px;font-size:13px}
 #dock>button{width:44px;height:44px;padding:0}#dock>button span{display:none}#dock .seg button{height:38px;width:40px}
@@ -233,6 +235,7 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
 <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
 <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></symbol>
 <symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /><path d="M10 8h4" /><path d="M14 21v-3a2 2 0 0 0-4 0v3" /><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol>
+<symbol id="i-radius" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="2" /><path d="M14 12h8" /></symbol>
 <symbol id="i-fast-forward" viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 12 18z" /><path d="M2 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 2 18z" /></symbol>
 </svg>
 <main>
@@ -244,6 +247,7 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
       <div id="list" class="float" role="listbox" aria-label="Buildings and areas" hidden></div>
     </div>
     <nav id="go" class="float" aria-label="Areas"></nav>
+    <a id="count" class="float" href="area.html" aria-label="Area count" title="Count homes, offices, hospitals and schools near a spot"><svg class="i" aria-hidden="true"><use href="#i-radius"/></svg><span>Area count</span></a>
     <button id="share" class="main" aria-label="Share this view"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg><span>Share</span></button>
   </header>
 
@@ -312,6 +316,7 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
   </aside>
   <div id="load"><strong>Hyderabad's tech belt, in 3D</strong><p>HITEC City, Madhapur, Kondapur, Gachibowli and the Financial District</p><div id="bar"><i></i></div><span id="loadMsg" class="quiet" role="status">Loading the city</span></div>
 </main>
+<dialog id="area" aria-label="Area count"></dialog>
 <footer>
   <span class="by">Orchestrated by <a href="https://karthikram.vercel.app/" target="_blank" rel="noopener">Karthik Ram</a></span>
   <div class="links"><a href="https://github.com/karthikramx" target="_blank" rel="me noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></a><a href="https://linkedin.com/in/karthikramc" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 3.6a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0zM1.2 7.8h3.9V22H1.2zM8.3 7.8H12v1.95h.05C12.6 8.75 13.9 7.4 16.2 7.4c4.2 0 5 2.75 5 6.35V22h-3.9v-7.3c0-1.75 0-4-2.4-4s-2.8 1.9-2.8 3.85V22H8.3z"/></svg></a><a href="https://x.com/karthikramx" target="_blank" rel="me noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg></a><a href="https://www.youtube.com/@karthikramx" target="_blank" rel="me noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.5a3 3 0 0 0-2.1-2.1C19.5 3.9 12 3.9 12 3.9s-7.5 0-9.4.5A3 3 0 0 0 .5 6.5 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.5 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.5zM9.6 15.6V8.4l6.3 3.6z"/></svg></a><a href="https://karthikramx.medium.com/" target="_blank" rel="me noopener" aria-label="Medium" title="Medium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42S14.19 15.54 14.19 12s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75S21.62 15.17 21.62 12s.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg></a></div>
@@ -567,6 +572,24 @@ async function share() {
   try { await navigator.clipboard.writeText(url); toast('Link to this view copied'); } catch { history.replaceState(null, '', url); toast('Copy the link from the address bar'); }
 }
 document.getElementById('share').addEventListener('click', share);
+
+// The area count opens over the map and stays loaded, so the city and the chosen circle are both still there on the way back.
+// Phones go to the page itself, as they have no memory to spare for a second map.
+const areaBox = document.getElementById('area');
+for (const link of document.querySelectorAll('a[href="area.html"]')) link.addEventListener('click', e => {
+  if (lite || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); stopSpin();
+  if (!areaBox.firstChild) areaBox.append(Object.assign(document.createElement('iframe'), { src: 'area.html', title: 'Area count', allow: 'clipboard-write' }));
+  areaBox.showModal(); areaBox.firstChild.focus();
+});
+addEventListener('message', e => { // from area.html: go back, or show a building
+  if (e.origin !== location.origin || e.source !== areaBox.firstChild?.contentWindow || e.data?.area === undefined) return;
+  areaBox.close();
+  const [id, of] = e.data.area.split('/'), layer = detailed.get(id); if (!e.data.area) return;
+  if (!layer) return toast('Still loading that building. Try again in a moment.');
+  if (of) return goBuilding([...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...KOKAPET_PLACES].find(p => p[2].id === id && p[1] === of) ?? [, of, layer.model, 16.8, 30]);
+  goPlace(places.find(p => p[4] === id) ?? ['', [layer.model.site.lon, layer.model.site.lat], 17, 30, id]);
+});
 // Phones get a note that this runs best on a PC, once a visit.
 const pocket = document.getElementById('pocket'), seen = { get: () => { try { return sessionStorage.pocket; } catch { return null; } }, set: () => { try { sessionStorage.pocket = 1; } catch {} } };
 const closePocket = () => { pocket.hidden = true; seen.set(); };
@@ -770,7 +793,8 @@ function showCard(name, rows, id) {
 function openCard() { card.hidden = false; card.scrollTop = 0; document.body.classList.add('picked'); setInfo(false); $('toast').hidden = true; }
 const FACING = { N: 'north-east', S: 'south-west', E: 'south-east', W: 'north-west' };
 const estimated = m => `${m.toFixed(0)} m <span class="tag">estimated</span>`;
-function describeJasmine({ part: b, side, y }) {
+function describeJasmine(hit) {
+  const { part: b = {}, side, y } = hit ?? {}; // no hit when it is opened by a link instead of a click
   const rows = [], floor = b.block && side ? Math.min(JC.levels - 1, Math.max(0, Math.floor(y / JC.floorHeight))) : null, storey = floor ? `floor ${floor}` : 'ground floor';
   if (floor != null) rows.push(['Flat', `Block ${b.block}, flat ${b.no}, ${storey}`],
     ['Size', `3 BHK, ${fmt(b.sqft)} sq ft`], ['Faces', b.outward.map(o => FACING[o]).join(' and ')]);
