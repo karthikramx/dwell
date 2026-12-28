@@ -1,26 +1,18 @@
 // Writes buildings.html and sitemap.xml: the same facts as the cards on the map, as plain text for readers and search engines.
 // Run `node tools/build-guide.mjs` after adding or changing a building.
 import { writeFileSync } from 'node:fs';
-import DESTINO from '../models/destino.js';
 import GOOGLE from '../models/google.js';
-import { PLACES } from '../models/findist.js';
-import { MORE_PLACES } from '../models/findist2.js';
-import { THIRD_PLACES } from '../models/findist3.js';
-import { FOURTH_PLACES } from '../models/findist4.js';
-import { FIFTH_PLACES } from '../models/findist5.js';
-import { KOKAPET_PLACES } from '../models/kokapet.js';
+import { PLACED, factsOf, rising as risingFacts } from './buildings.mjs';
 
 const SITE = 'https://dwell-pi.vercel.app/';
 const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const all = [['Sunshine Destino', 'destino', DESTINO], ...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...KOKAPET_PLACES].map(([name, of, model]) => {
-  const facts = {};
-  for (const [k, v, guess] of model.describe('now', { of }).rows) facts[k] = typeof v === 'number' ? `${Math.round(v)} m${guess ? ' (estimated)' : ''}` : v;
+const all = PLACED.map(([name, of, model]) => {
+  const facts = factsOf(model, of);
   return { name, facts, link: `./#b=${model.id}/${of}`, type: facts.Type };
 }).concat({ name: 'Google Hyderabad campus', type: 'office', link: `./#b=${GOOGLE.id}`,
   facts: { Status: 'Under construction, about half built', Floors: '23 planned', 'Built-up': '3 million sq ft', 'Room for': '18,000 people', Architect: 'AHMM' } }).filter(b => b.type !== 'road').sort((a, b) => a.name.localeCompare(b.name));
 
-// A building with no mention of work still to do is taken as finished.
-const rising = b => 'Planned height' in b.facts || 'Height so far' in b.facts || /under way|to come|being finished|under construction|going on|last (work|months)|% complete|due 2/i.test(b.facts.Status ?? '') || (+(b.facts.Ready?.match(/\d{4}$/)?.[0] ?? 0) >= 2027);
+const rising = b => risingFacts(b.facts);
 const homes = b => b.type === 'apartments' || b.type === 'villas';
 const sections = [
   ['new-apartments', 'New and under-construction apartments', b => homes(b) && rising(b)],
@@ -67,7 +59,7 @@ dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10
 <h1>${title}</h1>
 <p>${esc(about)}</p>
 <p class="mute">Choose a name to fly to it on the map and see how the sun and the shadows of its neighbours fall on it. DWELL is not a broker and nothing here is an offer. Figures come from public sources, some are estimates, and dates move: check with the builder and TG RERA before you decide anything.</p>
-<nav aria-label="On this page">${sections.map(s => `<a href="#${s.id}">${s.title}</a>`).join('')}</nav>
+<nav aria-label="On this page">${sections.map(s => `<a href="#${s.id}">${s.title}</a>`).join('')}<a href="area.html">Count what is near a spot</a></nav>
 ${sections.map(s => `<section id="${s.id}"><h2>${s.title}</h2><ul>\n${s.rows.map(entry).join('\n')}\n</ul></section>`).join('\n')}
 </main>
 </div></body>
@@ -77,6 +69,7 @@ writeFileSync(new URL('../sitemap.xml', import.meta.url), `<?xml version="1.0" e
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>${SITE}</loc></url>
 <url><loc>${SITE}buildings.html</loc></url>
+<url><loc>${SITE}area.html</loc></url>
 </urlset>
 `);
 for (const s of sections) console.log(s.title, s.rows.map(b => b.name).join(', '));
