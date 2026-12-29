@@ -5,9 +5,10 @@ import { MORE_PLACES } from '../models/findist2.js';
 import { THIRD_PLACES } from '../models/findist3.js';
 import { FOURTH_PLACES } from '../models/findist4.js';
 import { FIFTH_PLACES } from '../models/findist5.js';
+import { SIXTH_PLACES } from '../models/findist6.js';
 import { KOKAPET_PLACES } from '../models/kokapet.js';
 
-export const PLACED = [['Sunshine Destino', 'destino', DESTINO], ...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...KOKAPET_PLACES];
+export const PLACED = [['Sunshine Destino', 'destino', DESTINO], ...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES];
 
 // The rows of a card as they are today, as an object of text.
 export function factsOf(model, of) {

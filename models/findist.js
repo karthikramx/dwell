@@ -610,7 +610,7 @@ const CARDS = {
   keystone: { name: 'Keystone International School', rows: () => [['Height', KEYSTONE_H, 1], ['Floors', 'about 4'], ['Grounds', 'running track, field and courts'], ['Type', 'school']] },
   myscape: { name: 'Myscape Road', rows: () => [['Length shown', `${(roadBits.reduce((s, k) => s + k.l, 0) / 1000).toFixed(1)} km`], ['Carriageways', '2, with a kerb between them'], ['Runs from', 'ISB Road side to PNP Towers Road'], ['Type', 'road']], sunless: true },
 };
-const spell = (key, part) => !part ? '' : /^(Tower|Block|Building|Car park)/.test(part) ? `, ${part}` : ['loft', 'amaris', 'broadway'].includes(key) ? `, Tower ${part}` : `, ${part} ${key === 'joc' ? 'block' : 'tower'}`;
+const spell = (key, part) => !part ? '' : /^[A-Z][^ ]*[a-z]/.test(part) ? `, ${part}` : ['loft', 'amaris', 'broadway'].includes(key) ? `, Tower ${part}` : `, ${part} ${key === 'joc' ? 'block' : 'tower'}`;
 
 export function make(id, { centre, reach, states = ['now'], stateNames, replaces = '', blocks, draw, extra, cards = CARDS, signs = SIGNS }) {
   const made = {};
