@@ -338,6 +338,7 @@ import { OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, MO
 import { THIRD_SET, THIRD_PLACES } from './models/findist3.js';
 import { FOURTH_PLACES, FOURTH_SET } from './models/findist4.js';
 import { FIFTH_PLACES, FIFTH_SET } from './models/findist5.js';
+import { SIXTH_PLACES, SIXTH_SET } from './models/findist6.js';
 import { KOKAPET, KOKAPET_PLACES } from './models/kokapet.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
@@ -514,7 +515,7 @@ go.addEventListener('click', e => { const b = e.target.closest('button'); if (b)
 const byName = (a, b) => a.name.localeCompare(b.name);
 const entries = [...area5.map(p => ({ name: p[0], area: true, run: () => goPlace(p) })),
   ...[...places.filter(p => !area5.includes(p)).map(p => ({ name: p[0], run: () => goPlace(p) })),
-    ...[...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...KOKAPET_PLACES].map(p => ({ name: p[0], run: () => goBuilding(p) }))].sort(byName)];
+    ...[...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES].map(p => ({ name: p[0], run: () => goBuilding(p) }))].sort(byName)];
 const q = document.getElementById('q'), list = document.getElementById('list');
 let found = [], at = 0;
 function openList() {
@@ -587,7 +588,7 @@ addEventListener('message', e => { // from area.html: go back, or show a buildin
   areaBox.close();
   const [id, of] = e.data.area.split('/'), layer = detailed.get(id); if (!e.data.area) return;
   if (!layer) return toast('Still loading that building. Try again in a moment.');
-  if (of) return goBuilding([...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...KOKAPET_PLACES].find(p => p[2].id === id && p[1] === of) ?? [, of, layer.model, 16.8, 30]);
+  if (of) return goBuilding([...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES].find(p => p[2].id === id && p[1] === of) ?? [, of, layer.model, 16.8, 30]);
   goPlace(places.find(p => p[4] === id) ?? ['', [layer.model.site.lon, layer.model.site.lat], 17, 30, id]);
 });
 // Phones get a note that this runs best on a PC, once a visit.
@@ -617,7 +618,7 @@ map.once('load', async () => {
     map.addLayer(city = new City('models', { lite })); if (!is3d) map.setLayoutProperty('models', 'visibility', 'none');
     city.pause(true);
     for (const [, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
-      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, ...FIFTH_SET, KOKAPET].map(m => [`model-${m.id}`, m])]) {
+      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, ...FIFTH_SET, ...SIXTH_SET, KOKAPET].map(m => [`model-${m.id}`, m])]) {
       const layer = new ModelLayer(model); layer.detail = !touch;
       if (future && model.states.includes('done')) layer.state = 'done';
       city.add(layer); detailed.set(model.id, layer); hide.push(model.id, ...model.replaces ?? []);
@@ -769,7 +770,7 @@ map.on('click', e => {
 
 // The helicopter and the view from a balcony, on computers only.
 const air = createAir({ map, city: () => city, detailed, archive: archives.buildings, overrides: () => overrides, say: (text, ms) => { if (text) toast(text, ms); else $('toast').hidden = true; },
-  places: [...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...KOKAPET_PLACES, ['Sunshine Destino', 'destino', DESTINO]].map(([name, of, model]) => ({ name, of, model })),
+  places: [...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ['Sunshine Destino', 'destino', DESTINO]].map(([name, of, model]) => ({ name, of, model })),
   leave(mode) {
     if (picked) { if (picked.layer) picked.layer.highlight(describeModel(picked.layer, picked.hit).mark || null); else map.setFeatureState(sel, { sel: true }); }
     turnNeedle(); $(mode === 'fly' ? 'bFly' : 'bStand').focus({ preventScroll: true });

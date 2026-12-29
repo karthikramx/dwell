@@ -36,15 +36,11 @@ export const SPLIT = { // one card, two stages of building
 
 // Places with no model: positions are from OpenStreetMap or Overture Maps, read one by one to drop doctors, duplicates and wrong tags.
 export const PLACES = [ // name, kind, latitude, longitude, note
-  ['CARE Hospitals, HITEC City', 'hospital', 17.43054, 78.37219],
   ['Omega Hospitals, Gachibowli', 'hospital', 17.43642, 78.36758],
   ['Arete Hospitals', 'hospital', 17.42767, 78.37491],
   ['AMVI Hospital', 'hospital', 17.39884, 78.36529],
-  ['Sankara Eye Hospital', 'hospital', 17.40154, 78.34997],
   ["Dr Agarwal's Eye Hospital", 'hospital', 17.43102, 78.3717],
   ['Srija Hospital', 'hospital', 17.42792, 78.32408],
-  ['Oakridge International School', 'school', 17.42002, 78.36406],
-  ['Delhi Public School, Khajaguda', 'school', 17.41724, 78.37188],
   ['Nanakramguda Government Primary School', 'school', 17.41957, 78.35251],
   ['The Indian Public School', 'school', 17.41595, 78.37048],
   ['The Shri Ram Academy', 'school', 17.42822, 78.32321],
@@ -52,8 +48,6 @@ export const PLACES = [ // name, kind, latitude, longitude, note
   ['Mount Litera Zee School', 'school', 17.40339, 78.37281],
   ['Arkaas Vignan School', 'school', 17.40201, 78.37279],
   ['Manikonda Government School', 'school', 17.40252, 78.37696],
-  ['Maulana Azad National Urdu University', 'college', 17.4262, 78.36457],
-  ['Engineering Staff College of India', 'college', 17.4269, 78.36876],
   ['ICAI Centre of Excellence', 'college', 17.42442, 78.33463],
 ];
 
