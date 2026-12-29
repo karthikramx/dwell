@@ -333,7 +333,7 @@ import { LITE } from './models/kit.js';
 import JASMINE from './models/jasmine.js';
 import GOOGLE, { HEIGHT as GOOGLE_HEIGHT } from './models/google.js';
 import DESTINO from './models/destino.js';
-import { NORTH, MIDDLE, SOUTH, EAST, VYOMA_SITE, ROADS, PLACES } from './models/findist.js';
+import { JOC_DRIVE, NORTH, MIDDLE, SOUTH, EAST, VYOMA_SITE, ROADS, PLACES } from './models/findist.js';
 import { OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, MORE_PLACES } from './models/findist2.js';
 import { THIRD_SET, THIRD_PLACES } from './models/findist3.js';
 import { FOURTH_PLACES, FOURTH_SET } from './models/findist4.js';
@@ -626,6 +626,7 @@ map.once('load', async () => {
     }
     const hidden = ['!', ['in', ['get', 'id'], ['literal', hide]]];
     for (const l of ['3d-building', '3d-building_part']) { const f = map.getFilter(l); map.setFilter(l, f[0] === 'all' ? [...f, hidden] : ['all', f, hidden]); }
+    city.addCar(detailed.get('fd-north'), JOC_DRIVE, { scale: 1.3, still: matchMedia('(prefers-reduced-motion:reduce)').matches }); // a Ferrari laps Jayabheri Orange County
     city.pause(false); openShared();
     map.on('moveend', () => { if (!spin) sharpen(); }); sharpen();
   } catch (err) { console.error(err); }
@@ -1038,7 +1039,9 @@ function stats() {
   document.getElementById('sTall').textContent = tall ? `${Math.round(tall)} m` : '–';
   document.getElementById('sKnown').textContent = seen.size ? `${(100 * known / seen.size).toFixed(known * 100 < seen.size * 10 ? 1 : 0)}%` : '–';
 }
-map.on('idle', () => { if (!shown && ready) { shown = true; loadEl.classList.add('done'); arrive(); } applyOverrides(); if (!air.mode) stats(); });
+let changed = true; // since the last count: the moving car draws new frames of a map that is otherwise at rest
+map.on('move', () => { changed = true; }); map.on('data', () => { changed = true; });
+map.on('idle', () => { if (!shown && ready) { shown = true; loadEl.classList.add('done'); arrive(); } if (!changed) return; changed = false; applyOverrides(); if (!air.mode) stats(); });
 map.on('error', e => { if (!shown) loadMsg.textContent = `Some of the map did not load (${e.error?.message || 'unknown error'}). Check your connection and reload the page.`; });
 }
 </script>

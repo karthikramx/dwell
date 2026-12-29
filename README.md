@@ -73,6 +73,9 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
   images and mapped outlines, looks are by eye from photos and renders. Published heights are used for Cinq, Loft, Broadway, Amaris, Western Marina, My Home Vyoma, Yoo and Amazon; the other heights and
   the floors built so far on Cinq, Broadway and Songs of the Sun are marked `GUESS`. Western Marina's floors so far come from the builder's December 2026
   photos. Change `NOW` as they rise. `PLACES` fills the search box.
+- `models/car.js` is the red Ferrari that laps the drive of Jayabheri Orange County (`JOC_DRIVE` in `findist.js`, a mapped road). It is drawn 1.3 times
+  life size so it can be seen from above. While its path is on screen and close enough, `drive()` in `layer.js` asks for new frames; otherwise the map
+  rests. It stays parked for visitors who ask for reduced motion, and casts a soft patch instead of a real shadow.
 - `models/findist2.js` adds seven more models in the same way: Virtusa, Honeywell and Sattva Knowledge Capital (offices); Prestige High Fields; Myscape
   Isle of Sky, Otomo, Terraza, Weave and Loft (Myscape Road); Vensa One, Myscape Two One Two and Kalyani Trident (centre); Pacifica Hillcrest and
   Myscape Palma (hillside); Western Springs; and Nova by Raghava. Only Vensa One, Two One Two and Nova have published heights; the rest are estimated
