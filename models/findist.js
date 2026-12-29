@@ -40,6 +40,8 @@ const JOC = { // mapped outlines: wings round a core, as [west, north, east, sou
   south: [[-348, -787, -307, -768], [-356, -768, -335, -749], [-319, -769, -300, -748], [-335, -768, -318, -740]],
 };
 const joc = Object.entries(JOC).flatMap(([name, wings]) => wings.map((r, i) => ({ of: `joc-${name}`, at: [0, 0], turn: 0, r, h: JOC_H - (i ? 3 : 0) })));
+// The drive round the blocks, as mapped, with its corners rounded and kept clear of the walls: metres from SITE, clockwise on the map
+export const JOC_DRIVE = [[-345, -793.5], [-315, -793.5], [-284, -793.5], [-255, -796.5], [-238, -797], [-224, -805], [-213, -818], [-210, -831], [-217, -848], [-223, -862], [-219, -876], [-215, -890], [-214, -906], [-217, -922], [-227, -931.5], [-242, -933], [-262, -933], [-277, -930], [-287, -920], [-298, -902], [-313, -878], [-329, -853], [-343, -829], [-354, -808], [-354, -797]];
 const jocClub = { of: 'jocclub', at: [0, 0], turn: 0, r: [-303, -870, -273, -850], h: 9 };
 
 const CINQ = { h: 202.75, floors: 61, towers: { 'south-west': [-189.4, -681, 8], south: [-136.7, -681, 8], 'south-east': [-78.3, -671, 8], 'north-west': [-187, -772, 27], 'north-east': [-134.4, -756, 27] } };
@@ -243,7 +245,15 @@ function buildJayabheri(b, r) {
   for (const wings of Object.values(JOC)) { const [x0, z0, x1] = wings[0], x = (x0 + x1) / 2; b.at().box('white', x - 5, x + 5, JOC_H, JOC_H + 6, z0 + 12, z0 + 22); b.box('cream', x - 5.6, x + 5.6, JOC_H + 6, JOC_H + 6.6, z0 + 11.4, z0 + 22.6); }
   b.at(jocClub); facade(b, jocClub.r, jocClub.h, 2, { wall: 'cream', piers: 6, pier: 0.8 }); pool(b, { at: [-252, -860], turn: 0 }, 26, 14);
   b.at(); for (const k of [-1, 1]) for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 1.1, x = -298 + k * (13 + 8 * Math.cos(a)), z = -724 + 12 * Math.sin(a) + k * 5; b.box('white', x - 1.2, x + 1.2, 0, 5, z - 1.2, z + 1.2); } // curved gate walls
-  return edgeTrees([[-362, -775], [-330, -855], [-285, -935], [-215, -932], [-212, -812], [-270, -790], [-292, -734], [-345, -735]], 8, 8, r);
+  const line = new b.T.CatmullRomCurve3(JOC_DRIVE.map(([x, z]) => new b.T.Vector3(x, 0, z)), true, 'centripetal').getSpacedPoints(160), side = (i, d) => { const p = line[i % 160], q = line[(i + 1) % 160], o = line[(i + 159) % 160], l = Math.hypot(q.x - o.x, q.z - o.z); return [p.x - (q.z - o.z) / l * d, p.z + (q.x - o.x) / l * d]; };
+  const strip = (mat, d0, d1, y) => { for (let i = 0; i < 160; i++) { const [a, c, d, e] = [side(i, d0), side(i, d1), side(i + 1, d1), side(i + 1, d0)].map(([x, z]) => [x, y, z]); b.quad(mat, a, c, d, e, [0, 1, 0]); } };
+  strip('drive', -2.9, 2.9, 0.04); strip('mark', -3.15, -2.9, 0.05); strip('mark', 2.9, 3.15, 0.05);
+  // Trees along the edge step back from the drive
+  return edgeTrees([[-362, -775], [-330, -855], [-285, -935], [-215, -932], [-212, -812], [-270, -790], [-292, -734], [-345, -735]], 8, 8, r).map(([x, z, h]) => {
+    const near = line.reduce((m, p) => Math.hypot(p.x - x, p.z - z) < Math.hypot(m.x - x, m.z - z) ? p : m), d = Math.hypot(near.x - x, near.z - z);
+    if (d >= 6.5) return [x, z, h];
+    const i = line.indexOf(near), [u, v] = side(i, 7), [p, q] = side(i, -7); return Math.hypot(u + 285, v + 850) > Math.hypot(p + 285, q + 850) ? [u, v, h] : [p, q, h]; // on the outer side
+  }).filter(([x, z]) => !joc.some(({ r: [x0, z0, x1, z1] }) => x > x0 - 3 && x < x1 + 3 && z > z0 - 3 && z < z1 + 3));
 }
 function buildCinq(b, done, r) {
   plot(b, 'cinq', done ? 'lawn' : 'soil');

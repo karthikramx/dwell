@@ -7,6 +7,7 @@
 // and `reach` how far they extend from there. parts() is also what is drawn while the model is far away.
 import * as THREE from '../lib/three.js';
 import { buildBlocks } from './kit.js';
+import { Car, LENGTH } from './car.js';
 
 const rad = Math.PI / 180, MIN_ZOOM = 14;
 const mercatorX = lng => (lng + 180) / 360, mercatorY = lat => (1 - Math.log(Math.tan(Math.PI / 4 + lat * rad / 2)) / Math.PI) / 2;
@@ -86,6 +87,25 @@ export class City {
     this.refreshShadows();
   }
 
+  // A car that laps the closed path `points`, in metres of `model`. With `still` it stays parked.
+  addCar(model, points, { still = false, ...options } = {}) {
+    this.car = new Car(THREE, points, options); this.car.still = still; this.car.holder = model.holder; model.holder.add(this.car.group); this.map.triggerRepaint();
+  }
+
+  // Move the car on, and ask for another frame only while part of its path is on screen and near enough to see it: a map at rest should cost nothing.
+  drive() {
+    const { car } = this; if (!car || car.still) return;
+    car.pose(performance.now() / 1000);
+    const m = this.matrix.clone().multiply(car.holder.matrix), el = this.map.getCanvas(), W = el.clientWidth / 2, H = el.clientHeight / 2;
+    const e = m.elements, seen = car.stops.some(p => {
+      if (e[3] * p.x + e[11] * p.z + e[15] <= 0) return false; // behind the camera
+      const [a, b, c] = [[0, 0], [LENGTH, 0], [0, LENGTH]].map(([x, z]) => new THREE.Vector3(p.x + x, 0, p.z + z).applyMatrix4(m));
+      return Math.abs(a.x) < 1.1 && Math.abs(a.y) < 1.1 && Math.max(...[b, c].map(q => Math.hypot((q.x - a.x) * W, (q.y - a.y) * H))) > 4; // pixels
+    });
+    if (!seen) return;
+    if (!this.lite) this.map.triggerRepaint(); else this.waiting ??= setTimeout(() => { this.waiting = null; this.map.triggerRepaint(); }, 30); // fewer frames on phones, for the battery
+  }
+
   // The balcony that the camera stands on: a floor and a glass rail against a wall at x, y, z that faces the bearing `facing`. Null takes it away.
   setBalcony(spot) {
     if (this.balcony) { this.scene.remove(this.balcony); this.balcony.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); this.balcony = null; }
@@ -127,7 +147,7 @@ export class City {
     const s = this.perMetre, el = this.map.getCanvas();
     this.matrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix).multiply(new THREE.Matrix4().set(
       s, 0, 0, this.origin[0], 0, 0, s, this.origin[1], 0, s * grow, 0, 0, 0, 0, 0, 1));
-    this.camera.projectionMatrix.copy(this.matrix); this.camera.projectionMatrixInverse.copy(this.matrix).invert();
+    this.camera.projectionMatrix.copy(this.matrix); this.camera.projectionMatrixInverse.copy(this.matrix).invert(); this.drive();
     const r = this.renderer; r.resetState(); r.setViewport(0, 0, el.width, el.height); r.render(this.scene, this.camera); r.resetState();
   }
 }
