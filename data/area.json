@@ -85,6 +85,7 @@
 {"name":"Kapil Kavuri Hub (World Trade Center)","kind":"office","stage":"standing","lat":17.42121,"lon":78.34777,"link":"./#b=fd-kavuri/kavuri","floors":"Ground + 11"},
 {"name":"Kapil Towers","kind":"office","stage":"standing","lat":17.42196,"lon":78.33881,"link":"./#b=fd-kapil/kapil","floors":"Ground + 17"},
 {"name":"Keystone International School","kind":"school","stage":"standing","lat":17.41135,"lon":78.34821,"link":"./#b=fd-east/keystone","floors":"about 4"},
+{"name":"Krinss Villas by Terminus","kind":"homes","stage":"standing","lat":17.40658,"lon":78.34978,"link":"./#b=fd-krinss/krinss","floors":"Ground + 2","homes":47},
 {"name":"L&T Serene County","kind":"homes","stage":"standing","lat":17.43296,"lon":78.36236,"link":"./#b=fd-serene/serene","floors":"12 to 15, sources differ","homes":1120},
 {"name":"Lanco Hills Technology Park","kind":"office","stage":"standing","lat":17.41174,"lon":78.37034,"link":"./#b=fd-lancotech/lancotech","floors":"about 7"},
 {"name":"Lansum Encanto","kind":"homes","stage":"rising","lat":17.40831,"lon":78.35683,"link":"./#b=fd-puppalaguda/encanto","floors":"Ground + 60","homes":699,"source":"https://www.squareyards.com/hyderabad-residential-property/lansum-encanto/324796/project","year":2030},

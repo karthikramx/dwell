@@ -100,7 +100,7 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
   how far SAS iTower's Block B has risen are guesses.
 - `models/towers.js` is the machinery behind the files `findist5.js` and `findist6.js`: a whole tower from one outline, wall patterns, villas, floors so far on
   unfinished towers (`now`), cards and models of neighbours. To add a building there, give it an outline, a line in `B`, a card and a place.
-- `models/findist6.js` adds the 56 entries of the second building list in 42 small models: Cyient, Capgemini, Broadcom and others by ISB Road; My Home Vihanga and Krishe;
+- `models/findist6.js` adds the 56 entries of the second building list in 42 small models, and Krinss Villas by Terminus, added later: Cyient, Capgemini, Broadcom and others by ISB Road; My Home Vihanga and Krishe;
   The Vue Residences; Khajaguda and Gachibowli, with the MANUU campus; and the Kokapet edge from My Home APAS and The Trilight to Rajapushpa Provincia. Outlines are in
   `findist6-outlines.js`: Overture Maps, or satellite images for towers newer than the map. Heights without "estimated" are published. Floors so far on APAS, Palazzo, The Pinnacle,
   Aria, Vasavi Waterfront and two towers of The Vue are guesses, and so is the finished shape of Aria and Ashoka Gateway: they are marked `GUESS`.
