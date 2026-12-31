@@ -9,16 +9,16 @@
 <link rel="canonical" href="https://dwell-pi.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dwell-pi.vercel.app/">
-<meta property="og:title" content="Hyderabad's tech belt, in 3D">
-<meta property="og:description" content="Fly around the city, see what is still being built, and check how the sun falls on any building.">
-<meta property="og:image" content="https://dwell-pi.vercel.app/preview.jpg">
+<meta property="og:title" content="DWELL: See the city before it's built">
+<meta property="og:description" content="Fly around Hyderabad in 3D, jump ahead to the finished towers, and check how the sun falls on any building.">
+<meta property="og:image" content="https://dwell-pi.vercel.app/preview.jpg?v=2">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="3D view of the towers in Hyderabad's Financial District">
+<meta property="og:image:alt" content="DWELL, see the city before it's built: 3D view of the towers in Hyderabad's Financial District">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:creator" content="@karthikramx">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0a0a'/%3E%3Cpath d='M7 24V14h5v10M13.5 24V7h5v17M20 24V11h5v13' fill='%23fff'/%3E%3C/svg%3E">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"DWELL","url":"https://dwell-pi.vercel.app/","image":"https://dwell-pi.vercel.app/preview.jpg","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Requires WebGL 2","isAccessibleForFree":true,"license":"https://github.com/karthikramx/dwell/blob/main/LICENSE",
+{"@context":"https://schema.org","@type":"WebApplication","name":"DWELL","url":"https://dwell-pi.vercel.app/","image":"https://dwell-pi.vercel.app/preview.jpg?v=2","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Requires WebGL 2","isAccessibleForFree":true,"license":"https://github.com/karthikramx/dwell/blob/main/LICENSE",
 "description":"A 3D map of Hyderabad's Financial District, Gachibowli and HITEC City, showing apartments and offices today and when finished, with sunlight and shadows.",
 "author":{"@type":"Person","name":"Karthik Ram","url":"https://karthikram.vercel.app/","sameAs":["https://github.com/karthikramx","https://linkedin.com/in/karthikramc","https://x.com/karthikramx","https://www.youtube.com/@karthikramx"]},
 "about":{"@type":"Place","name":"Financial District, Hyderabad","address":{"@type":"PostalAddress","addressLocality":"Hyderabad","addressRegion":"Telangana","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":17.4155,"longitude":78.3415}}}
@@ -177,9 +177,10 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 /* While the city downloads */
 #load{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,64px);transition:opacity .7s ease,visibility .7s}
 #load.done{opacity:0;visibility:hidden;pointer-events:none}
-#load strong{font-size:clamp(40px,8vw,112px);font-weight:600;line-height:.95;letter-spacing:-.05em;max-width:9em;text-wrap:balance}
-#load p{color:var(--mute);margin-top:20px;font-size:16px}
-#bar{height:2px;background:var(--line);margin:clamp(28px,6vh,56px) 0 12px}#bar{overflow:hidden}#bar i{display:block;height:100%;width:30%;background:var(--ink);animation:slide 1.3s ease-in-out infinite alternate}
+#load strong{font-size:clamp(76px,min(19vw,34vh),280px);font-weight:600;line-height:.8;letter-spacing:-.06em;margin-left:-.05em}
+#load p{color:var(--mute);margin-top:12px;font-size:16px}
+#load .say{color:var(--ink);margin-top:clamp(24px,4vh,44px);font-size:clamp(24px,3.6vw,48px);font-weight:500;line-height:1.1;letter-spacing:-.03em;text-wrap:balance}
+#bar{flex:none;height:2px;background:var(--line);margin:clamp(28px,6vh,56px) 0 12px}#bar{overflow:hidden}#bar i{display:block;height:100%;width:30%;background:var(--ink);animation:slide 1.3s ease-in-out infinite alternate}
 @keyframes slide{to{transform:translateX(234%)}}@media(prefers-reduced-motion:reduce){#bar i{width:100%;animation:none}}
 
 @media(max-width:1080px){#go{display:none}}
@@ -242,7 +243,7 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
   <div id="map" role="region" aria-label="3D map of western Hyderabad"></div>
   <header class="top">
     <div class="find" role="search">
-      <div class="bar float"><h1>DWELL<span class="vh">: Hyderabad's tech belt in 3D</span></h1><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+      <div class="bar float"><h1>DWELL<span class="vh">: Hyderabad's Financial District in 3D</span></h1><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
         <input id="q" type="text" placeholder="Find a building or area" aria-label="Find a building or area" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd aria-hidden="true">/</kbd></div>
       <div id="list" class="float" role="listbox" aria-label="Buildings and areas" hidden></div>
     </div>
@@ -265,7 +266,7 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
   <button id="future" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-fast-forward"/></svg><span>Jump to the future</span></button>
   </div>
   <section id="info" class="float" aria-label="About this map" hidden>
-    <h2>Hyderabad's tech belt, in 3D</h2>
+    <h2>See the city before it's built.</h2>
     <p id="how"></p>
     <h3 style="margin-top:14px">Building height</h3>
     <div class="ramp"></div>
@@ -314,7 +315,7 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
     <p>Phone browsers can't handle the awesomeness of this app yet. Open it on a PC for all the towers, sun and shadows.</p>
     <div><button id="pocketSend" class="main">Send the link to my PC</button><button id="pocketStay">Risk it here</button></div>
   </aside>
-  <div id="load"><strong>Hyderabad's tech belt, in 3D</strong><p>HITEC City, Madhapur, Kondapur, Gachibowli and the Financial District</p><div id="bar"><i></i></div><span id="loadMsg" class="quiet" role="status">Loading the city</span></div>
+  <div id="load"><strong>DWELL</strong><p class="say">See the city before it's built.</p><p>Hyderabad in 3D: HITEC City, Madhapur, Kondapur, Gachibowli and the Financial District</p><div id="bar"><i></i></div><span id="loadMsg" class="quiet" role="status">Loading the city</span></div>
 </main>
 <dialog id="area" aria-label="Area count"></dialog>
 <footer>

@@ -1,4 +1,4 @@
-# DWELL: Hyderabad's tech belt in 3D
+# DWELL: See the city before it's built
 
 Live at [dwell-pi.vercel.app](https://dwell-pi.vercel.app). A 3D map of HITEC City, Gachibowli and the Financial District, with detailed models of the towers, how they
 will look when finished, and how the sun falls on them. Orchestrated by [Karthik Ram](https://karthikram.vercel.app/).
