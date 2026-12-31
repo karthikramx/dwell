@@ -22,7 +22,7 @@ The code is open source under the [MIT license](LICENSE). The map data, fonts an
 - MapLibre GL JS 6.19.0 (ESM, in `lib/`), pmtiles 4.5.0. No API keys.
 - Data: Overture Maps release 2026-11-18.0, bbox 78.33,17.40,78.41,17.47 (HITEC City, Madhapur, Kondapur, Gachibowli, Financial District).
   - buildings (z10-14, source-layers `building` and `building_part`, string id in `id`, height in `height`, floors in `num_floors`)
-  - base (water, land_use, land_cover) and transportation (`segment`, z10-13) form the basemap.
+  - base (water, land, land_use, land_cover) and transportation (`segment`, z10-14, slimmed to class and name) form the basemap. Small streets exist only at z14.
 - `data/*.pmtiles` are read in pieces with HTTP range requests, so a visitor downloads only the tiles in view. Vercel supports this. Any static server works
   locally, e.g. `python3 -m http.server`; one without range support sends each file whole.
 
@@ -32,9 +32,17 @@ go install github.com/protomaps/go-pmtiles@latest
 U=https://overturemaps-extras-us-west-2.s3.amazonaws.com/tiles/2026-11-18.0
 go-pmtiles extract $U/buildings.pmtiles buildings.pmtiles --bbox=78.33,17.40,78.41,17.47 --minzoom=10
 go-pmtiles extract $U/base.pmtiles base.pmtiles --bbox=... --minzoom=10
-go-pmtiles extract $U/transportation.pmtiles transportation.pmtiles --bbox=... --minzoom=10 --maxzoom=13
+go-pmtiles extract $U/transportation.pmtiles transportation.pmtiles --bbox=... --minzoom=10
+python3 tools/slim-roads.py transportation.pmtiles data/transportation.pmtiles
 ```
-This bbox is 2.1 MB base, 7.5 MB buildings, 3.1 MB roads.
+This bbox is 2.1 MB base, 7.5 MB buildings, 1.3 MB roads (8.6 MB before slimming).
+
+## Ground, streets and trees
+- Streets are drawn at typical real widths for their class (`ROADS_DRAWN` in `index.html`), not measured ones.
+- `greenData.js` names lakes, parks and hills and holds outlines for lakes the map data lacks, traced from 10 m satellite images.
+- `data/trees.bin` holds about 6,900 trees for the Financial District, written by `node tools/build-trees.mjs`: run it after adding buildings, so that no
+  tree stands in one. Rows along main roads are placed evenly, not surveyed. The others stand where Sentinel-2 images of March 2026 are green, or in mapped parks.
+  To cover more of the city, widen `BOX` there and give `tools/greenness.json` the same area. `models/trees.js` draws them as instances; phones get 1,500 simpler ones.
 
 ## Finding
 Only about 1% of buildings in this area carry an Overture height or floor count, so most are drawn at the 6 m default.
