@@ -123,7 +123,7 @@ function buildAsembli(b, done, r) {
   ribbon(1.1, u => mid - 0.7 + 0.5 * Math.sin(3 * u), u => mid + 1 + 0.6 * Math.sin(3 * u + 1)); ribbon(0.5, u => h - 0.9 + 0.6 * Math.sin(2 * u), u => h + 1 + 0.7 * Math.sin(2 * u + 0.6));
   bandsOut(b, 'lawn', ring, mid + 0.6, 0, 0, 1, 0.3, 1.05);
   b.at(); wall(b, 'raw', round([1059.5, -145], 11.4, 36), h, h + 1); dome(b, 'pearl', [1059.5, -145], 0, 11, 11, h + 1, 4.5, 36, 8);
-  letters(b, F, 'ASEMBLI', [0, 1], h - 2.5, 3.2, 1.8);
+  letters(b, { ...F, r: [F.r[0], F.r[1], F.r[2] - 12, F.r[3]] }, 'ASEMBLI', [0, 1], h - 2.3, 3.2, 1.8);
   return [[1034, -112], [1045, -108], [1057, -106], [1090, -148], [1091, -162]].map(p => [...p, 4 + r() * 2]);
 }
 
@@ -201,10 +201,10 @@ const S = Object.fromEntries([
 ].map(([id, keys, more]) => [id, site(`fd-${id}`, keys, more)]));
 export const SIXTH_SET = Object.values(S);
 // For the menu: name, building, model, zoom and bearing
-const at = { cyient: 16.8, capgemini: 16.7, vihanga: 16.4, vue: 16.5, manuu: 15.8, esci: 16.4, templetree: 16.3, openskies: 16.3, krinss: 16.9, asembli: 18.6, twowest: 16.9, provincia: 16.2, apas: 16.2, trilight: 16.3, palazzo: 16.4, pinnacle: 16.5, westavenue: 16.5, gar: 16.6, elixir: 16.6, carlton: 16.7, serene: 16.7, odyssey: 16.6 };
+const at = { cyient: 16.8, capgemini: 16.7, vihanga: 16.4, vue: 16.5, manuu: 15.8, esci: 16.4, templetree: 16.3, openskies: 16.3, krinss: 16.9, twowest: 16.9, provincia: 16.2, apas: 16.2, trilight: 16.3, palazzo: 16.4, pinnacle: 16.5, westavenue: 16.5, gar: 16.6, elixir: 16.6, carlton: 16.7, serene: 16.7, odyssey: 16.6 };
 const place = (id, ...keys) => keys.map(k => [cards[k].name, k, S[id], at[k] ?? 17.3, 30]);
 export const SIXTH_PLACES = [
   ...place('cyient', 'cyient', 'capgemini', 'jairaj'), ...place('broadcom', 'broadcom', 'polaris'), ...place('franklin2', 'franklin2', 'apsfc'), ...place('zf', 'zf'), ...place('onyx', 'onyx', 'rhapsody'), ...place('waterfront', 'newoffice'), ...place('motors', 'ppsmotors'), ...place('anvaya', 'anvaya'), ...place('pradhan', 'pradhan'),
   ...place('village1', 'sv1', 'sv2'), ...place('village2', 'sv3', 'sv4'), ...place('krishe', 'krishe'), ...place('vihanga', 'vihanga'), ...place('vue', 'vue'), ...place('cymbol', 'cymbol'), ...place('gateway', 'gateway', 'liviano'), ...place('urbana', 'urbana'), ...place('elixir', 'elixir'), ...place('saisig', 'saisig'), ...place('alekhya', 'alekhya'),
   ...place('templetree', 'templetree', 'sankara', 'npci'), ...place('greengrace', 'greengrace'), ...place('oakridge', 'oakridge'), ...place('carlton', 'dps', 'carlton', 'westside'), ...place('lancotech', 'lancotech'), ...place('techridge', 'techridge', 'niharika'), ...place('serene', 'serene'), ...place('manuu', 'manuu'), ...place('esci', 'esci'), ...place('niab', 'niab'), ...place('police', 'police', 'care'),
-  ...place('gar', 'gar', 'boulevard'), ...place('westavenue', 'westavenue'), ...place('openskies', 'openskies', 'earthwoods'), ...place('krinss', 'krinss'), ...place('asembli', 'asembli'), ...place('twowest', 'twowest'), ...place('provincia', 'provincia'), ...place('vicinia', 'vicinia'), ...place('apas', 'apas'), ...place('trilight', 'trilight'), ...place('palazzo', 'palazzo'), ...place('pinnacle', 'aria', 'pinnacle'), ...place('odyssey', 'odyssey', 'astra'), ...place('westbrook', 'westbrook')];
+  ...place('gar', 'gar', 'boulevard'), ...place('westavenue', 'westavenue'), ...place('openskies', 'openskies', 'earthwoods'), ...place('krinss', 'krinss'), [cards.asembli.name, 'asembli', S.asembli, 18.6, -12], ...place('twowest', 'twowest'), ...place('provincia', 'provincia'), ...place('vicinia', 'vicinia'), ...place('apas', 'apas'), ...place('trilight', 'trilight'), ...place('palazzo', 'palazzo'), ...place('pinnacle', 'aria', 'pinnacle'), ...place('odyssey', 'odyssey', 'astra'), ...place('westbrook', 'westbrook')];
