@@ -4,7 +4,7 @@
 import { crane, turned } from './kit.js';
 import { pool, status } from './findist.js';
 import { OUTLINES as O, STANDS_FOR, VILLAS } from './findist6-outlines.js';
-import { block, both, buildVillas, cardsFor, dome, family, frameOf, letters, lid, middle, offset, rectAt, soFar, tower, villasOf, wall } from './towers.js';
+import { bandsOut, block, both, buildVillas, cardsFor, dome, edges, family, fins, frameOf, letters, lid, middle, offset, plate, rectAt, soFar, tower, villasOf, wall } from './towers.js';
 
 const middles = Object.fromEntries(Object.entries(O).map(([k, rings]) => [k, rings.map(frameOf)]));
 const numbered = (word, n, from = 1) => Array.from({ length: n }, (_, i) => `${word} ${i + from}`), lettered = (word, text) => [...text].map(c => `${word} ${c}`);
@@ -81,11 +81,30 @@ const B = {
   westbrook: { names: numbered('Tower', 3), h: 108.1, floors: 36, style: { skin: 'stripeMaroon', rail: ['white', 20, 1.5], stripe: ['cream', 44, 2.2], base: ['stoneBase', 7, 0], crown: ['cream', 4, 0.6] } },
   earthwoods: { h: 31, floors: 10 },
   krinssclub: { h: 13, floors: 3 }, // GUESS: height
+  twowest: { h: 123.73, floors: 29 },
 };
 // A shallow curved roof along a wedding hall
 function hallRoof(key, y, colour) {
   return b => { const F = middles[key][0], [x0, z0, x1, z1] = F.r, long = x1 - x0 > z1 - z0, W = (long ? z1 - z0 : x1 - x0) * 0.3, L = (long ? x1 - x0 : z1 - z0) * 0.36, n = 8, Y = i => y + 5 * Math.sin(i / n * Math.PI); b.at({ at: F.at, turn: F.turn + (long ? 90 : 0) });
     for (let i = 0; i < n; i++) { const u = -W + i / n * 2 * W, v = u + 2 * W / n, s = (Y(i + 1) - Y(i)) / (v - u), k = Math.hypot(1, s); b.quad(colour, [u, Y(i), L], [v, Y(i + 1), L], [v, Y(i + 1), -L], [u, Y(i), -L], [-s / k, 1 / k, 0]); for (const e of [1, -1]) { const q = [[u, y - 0.6, e * L], [v, y - 0.6, e * L], [v, Y(i + 1), e * L], [u, Y(i), e * L]]; b.quad('glass', ...(e > 0 ? q : q.reverse()), [0, 0, e]); } } };
+}
+
+// ---- Two West by Terminus: a glass tower with dark fins, cut by an open garden floor. Looks from the published render ----
+// GUESS: which way the sign and the dark slots face, and the garden floor's place (20 levels below it, from the order of floors on the RERA register)
+function buildTwoWest(b, done, r) {
+  const [ring, plot] = O.twowest, { h, floors } = B.twowest, level = h / floors, deck = 20 * level, above = deck + level, back = q => [...q].reverse();
+  lid(b, done ? 'paver' : 'soil', plot, 0.05);
+  if (!done) { const rim = offset(ring, 9), pit = offset(ring, 8); wall(b, 'raw', rim, 0, 1.2); lid(b, 'raw', rim, 1.2); wall(b, 'raw', back(pit), 1.2, 1.25); lid(b, 'rawDark', pit, 1.25); return []; } // the dig: the ground of the map cannot be cut open
+  const glass = { skin: 'greyGlass', top: 'dark', plant: false };
+  tower(b, ring, { ...glass, h: deck, floors: 20, base: ['lobby', 2 * level, 0] }); tower(b, ring, { ...glass, y0: above, h, floors: 8, plant: true, apron: false });
+  wall(b, 'blackGlass', offset(ring, -4), deck, above); lid(b, 'lawn', offset(ring, -0.8), deck + 1.7); for (const y of [deck + 0.5, above]) bandsOut(b, 'dark', ring, y, 0, 0, 1, 0.9, 1.4);
+  lid(b, 'dark', back(offset(ring, 1.4)), above - 0.9);
+  fins(b, 'slate', ring, 3.4, 2 * level, deck - 0.4, 0.6, 0.3); fins(b, 'slate', ring, 3.4, above, h + 5, 0.6, 0.3); wall(b, 'greyGlass', ring, h, h + 4.6); wall(b, 'greyGlass', back(offset(ring, -0.3)), h, h + 4.6);
+  for (const { p, q, l, n } of edges(ring).filter(e => e.l > 50)) { const u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], P = (s, d, y) => [p[0] + u[0] * s + n[0] * d, y, p[1] + u[1] * s + n[1] * d]; b.at(); for (const [y0, y1] of [[2 * level, deck - 0.4], [above, h + 4.6]]) plate(b, 'dark', P, n, u, l * 0.6, l * 0.6 + 5, y0, y1, 0, 0.85); }
+  const F = frameOf(ring), north = edges(ring).filter(e => e.l > 15).sort((a, c) => a.n[1] - c.n[1])[0], face = { at: [(north.p[0] + north.q[0]) / 2, (north.p[1] + north.q[1]) / 2], turn: F.turn }, side = (s, d) => ({ ...face, at: [face.at[0] + (north.p[0] - north.q[0]) / north.l * s, face.at[1] + (north.p[1] - north.q[1]) / north.l * s], r: [-1, -d, 1, d] });
+  letters(b, side(-7.5, 0.1), 'TWO', [0, -1], h + 1.5, 5, 1.2); letters(b, side(6, 0.2), 'WEST', [0, -1], h + 1.5, 5, 1.2);
+  const garden = plot.filter(p => p[1] < -447); b.at(); block(b, 'white', offset(garden, -2), 0, 0.5, 'lawn');
+  return [...garden.map(p => [p[0] + (1246 - p[0]) * 0.25, p[1] + (-458 - p[1]) * 0.25, 5 + r() * 3]), ...[0, 1, 2, 3, 4].map(k => [1257 + k * 3.1, -341 - k * 15, 5 + r() * 2])];
 }
 
 // ---- Villas ----
@@ -94,6 +113,7 @@ const special = {
   elixir: villaSite('elixir', 'timber'), templetree: villaSite('templetree', 'clay'), boulevard: villaSite('boulevard', 'slate'),
   krinss: { solids: () => [...rows('krinss').map(v => ({ of: 'krinss', ring: rectAt(v.at, v.turn, v.r), h: 10 })), { of: 'krinssclub', ring: O.krinss[0], h: B.krinssclub.h }],
     draw(b, done, r) { tower(b, O.krinss[0], { ...B.krinssclub, ...low('showroom', { trim: ['white', 0.8, 1], top: 'pearl' }) }); return buildVillas(b, rows('krinss'), 'timber', r); } },
+  twowest: { solids: state => [{ of: 'twowest', ring: O.twowest[0], h: state === 'done' ? B.twowest.h : 1.2 }], draw: buildTwoWest },
   openskies: { solids: () => [{ of: 'earthwoods', ring: O.openskies[0], h: B.earthwoods.h }, ...rows('openskies').map(v => ({ of: 'openskies', ring: rectAt(v.at, v.turn, v.r), h: 7 }))],
     draw(b, done, r) { tower(b, O.openskies[0], { ...B.earthwoods, ...flat('flatsPeach', { stripe: ['timber', 24, 2], crown: ['cream', 2.4, 0.6] }) }); return buildVillas(b, rows('openskies'), 'timber', r); } },
 };
@@ -143,25 +163,26 @@ const cards = Object.fromEntries([
   card('westbrook', 'Cybercity Westbrook', 0, 'Ground + 35', ['Towers', '3, on 7.8 acres'], ['Status', 'About 90% complete'], ['Ready', 'February 2027'], flats),
   homes('krinss', 'Krinss Villas by Terminus', 'Ground + 2', ['Homes', '47 villas on about 8 acres'], ['Also called', 'Mallikharjuna Krinss or Navanaami Krinss'], ['Built by', 'Terminus and Navanaami Projects'], ['Built', '2017 to 2018'], ['Status', 'Complete']),
   card('krinssclub', 'Krinss clubhouse', 1, '3', ['Size', '20,000 sq ft'], ['Type', 'clubhouse']),
+  ['twowest', { name: 'Two West by Terminus', rows: s => [status(s, 'Digging the basements, about to start building up'), [s === 'done' ? 'Height' : 'Planned height', B.twowest.h], ['Floors', 'Ground + 28: 4 parking, 23 upper and a garden floor'], ['Space', '1.25 million sq ft to lease, with shops and restaurants low down'], ['Ready', 'May 2031'], office] }],
   homes('openskies', 'Rajapushpa Open Skies', '2 to 3', ['Villas', `${rows('openskies').length} drawn from the open map`], ['Status', 'Complete']), card('earthwoods', 'Elemental Earthwoods', 1, '10', ['Status', 'Complete'], flats), homes('boulevard', 'Grand Boulevard', '2 to 3', ['Homes', '25 villas'], ['Status', 'Complete']),
 ]);
-const signs = { CYIENT: '#1f4f8f', CAPGEMINI: '#0f6fb0', BROADCOM: '#c8202e', VIRTUSA: '#ffffff', ZF: '#1f5fae', KIA: '#c8202e', SKODA: '#2f7d4a', SANKARA: '#1f5fae', OAKRIDGE: '#f4efe4', DPS: '#2f6d3f', CARE: '#c8202e' };
+const signs = { CYIENT: '#1f4f8f', CAPGEMINI: '#0f6fb0', BROADCOM: '#c8202e', VIRTUSA: '#ffffff', ZF: '#1f5fae', KIA: '#c8202e', SKODA: '#2f7d4a', SANKARA: '#1f5fae', OAKRIDGE: '#f4efe4', DPS: '#2f6d3f', CARE: '#c8202e', TWO: '#d8323c', WEST: '#ffffff' };
 
 // ---- Models: neighbours together ----
-const site = family({ outlines: { ...O, elixir: [], templetree: [], boulevard: [] }, villas: VILLAS, standsFor: STANDS_FOR, B, special, cards, signs, extra: { 'fd-openskies': ['flatsPeach'], 'fd-krinss': ['showroom'] } });
+const site = family({ outlines: { ...O, elixir: [], templetree: [], boulevard: [], twowest: [] }, villas: VILLAS, standsFor: STANDS_FOR, B, special, cards, signs, extra: { 'fd-openskies': ['flatsPeach'], 'fd-krinss': ['showroom'], 'fd-twowest': ['greyGlass', 'blackGlass', 'lobby'] } });
 const S = Object.fromEntries([
   ['cyient', ['cyient', 'capgemini', 'jairaj']], ['broadcom', ['broadcom', 'polaris']], ['franklin2', ['franklin2', 'apsfc']], ['zf', ['zf']], ['onyx', ['onyx', 'rhapsody']], ['waterfront', ['newoffice'], both('Vasavi Waterfront finished')], ['motors', ['ppsmotors']], ['anvaya', ['anvaya']], ['pradhan', ['pradhan']],
   ['village1', ['sv1', 'sv2']], ['village2', ['sv3', 'sv4']], ['krishe', ['krishe']], ['vihanga', ['vihanga']],
   ['vue', ['vue'], both('All towers finished')], ['cymbol', ['cymbol']], ['gateway', ['gateway', 'liviano'], both('Ashoka Gateway finished')], ['urbana', ['urbana']], ['elixir', ['elixir']], ['saisig', ['saisig']], ['alekhya', ['alekhya']], ['templetree', ['templetree', 'sankara', 'npci']],
   ['greengrace', ['greengrace']], ['oakridge', ['oakridge']], ['carlton', ['carlton', 'dps', 'westside']], ['lancotech', ['lancotech']], ['techridge', ['techridge', 'niharika']], ['serene', ['serene']], ['manuu', ['manuu']], ['esci', ['esci']], ['niab', ['niab']], ['police', ['police', 'care']],
-  ['gar', ['gar', 'boulevard']], ['westavenue', ['westavenue']], ['openskies', ['openskies']], ['krinss', ['krinss']], ['provincia', ['provincia']], ['vicinia', ['vicinia']], ['apas', ['apas'], both('My Home APAS finished')], ['trilight', ['trilight']], ['palazzo', ['palazzo'], both('Poulomi Palazzo finished')], ['pinnacle', ['aria', 'pinnacle'], both('Aria and Pinnacle finished')], ['odyssey', ['odyssey', 'astra']], ['westbrook', ['westbrook']],
+  ['gar', ['gar', 'boulevard']], ['westavenue', ['westavenue']], ['openskies', ['openskies']], ['krinss', ['krinss']], ['twowest', ['twowest'], { ...both('Two West finished'), centre: [1226, -400], reach: 95 }], ['provincia', ['provincia']], ['vicinia', ['vicinia']], ['apas', ['apas'], both('My Home APAS finished')], ['trilight', ['trilight']], ['palazzo', ['palazzo'], both('Poulomi Palazzo finished')], ['pinnacle', ['aria', 'pinnacle'], both('Aria and Pinnacle finished')], ['odyssey', ['odyssey', 'astra']], ['westbrook', ['westbrook']],
 ].map(([id, keys, more]) => [id, site(`fd-${id}`, keys, more)]));
 export const SIXTH_SET = Object.values(S);
 // For the menu: name, building, model, zoom and bearing
-const at = { cyient: 16.8, capgemini: 16.7, vihanga: 16.4, vue: 16.5, manuu: 15.8, esci: 16.4, templetree: 16.3, openskies: 16.3, krinss: 16.9, provincia: 16.2, apas: 16.2, trilight: 16.3, palazzo: 16.4, pinnacle: 16.5, westavenue: 16.5, gar: 16.6, elixir: 16.6, carlton: 16.7, serene: 16.7, odyssey: 16.6 };
+const at = { cyient: 16.8, capgemini: 16.7, vihanga: 16.4, vue: 16.5, manuu: 15.8, esci: 16.4, templetree: 16.3, openskies: 16.3, krinss: 16.9, twowest: 16.9, provincia: 16.2, apas: 16.2, trilight: 16.3, palazzo: 16.4, pinnacle: 16.5, westavenue: 16.5, gar: 16.6, elixir: 16.6, carlton: 16.7, serene: 16.7, odyssey: 16.6 };
 const place = (id, ...keys) => keys.map(k => [cards[k].name, k, S[id], at[k] ?? 17.3, 30]);
 export const SIXTH_PLACES = [
   ...place('cyient', 'cyient', 'capgemini', 'jairaj'), ...place('broadcom', 'broadcom', 'polaris'), ...place('franklin2', 'franklin2', 'apsfc'), ...place('zf', 'zf'), ...place('onyx', 'onyx', 'rhapsody'), ...place('waterfront', 'newoffice'), ...place('motors', 'ppsmotors'), ...place('anvaya', 'anvaya'), ...place('pradhan', 'pradhan'),
   ...place('village1', 'sv1', 'sv2'), ...place('village2', 'sv3', 'sv4'), ...place('krishe', 'krishe'), ...place('vihanga', 'vihanga'), ...place('vue', 'vue'), ...place('cymbol', 'cymbol'), ...place('gateway', 'gateway', 'liviano'), ...place('urbana', 'urbana'), ...place('elixir', 'elixir'), ...place('saisig', 'saisig'), ...place('alekhya', 'alekhya'),
   ...place('templetree', 'templetree', 'sankara', 'npci'), ...place('greengrace', 'greengrace'), ...place('oakridge', 'oakridge'), ...place('carlton', 'dps', 'carlton', 'westside'), ...place('lancotech', 'lancotech'), ...place('techridge', 'techridge', 'niharika'), ...place('serene', 'serene'), ...place('manuu', 'manuu'), ...place('esci', 'esci'), ...place('niab', 'niab'), ...place('police', 'police', 'care'),
-  ...place('gar', 'gar', 'boulevard'), ...place('westavenue', 'westavenue'), ...place('openskies', 'openskies', 'earthwoods'), ...place('krinss', 'krinss'), ...place('provincia', 'provincia'), ...place('vicinia', 'vicinia'), ...place('apas', 'apas'), ...place('trilight', 'trilight'), ...place('palazzo', 'palazzo'), ...place('pinnacle', 'aria', 'pinnacle'), ...place('odyssey', 'odyssey', 'astra'), ...place('westbrook', 'westbrook')];
+  ...place('gar', 'gar', 'boulevard'), ...place('westavenue', 'westavenue'), ...place('openskies', 'openskies', 'earthwoods'), ...place('krinss', 'krinss'), ...place('twowest', 'twowest'), ...place('provincia', 'provincia'), ...place('vicinia', 'vicinia'), ...place('apas', 'apas'), ...place('trilight', 'trilight'), ...place('palazzo', 'palazzo'), ...place('pinnacle', 'aria', 'pinnacle'), ...place('odyssey', 'odyssey', 'astra'), ...place('westbrook', 'westbrook')];
