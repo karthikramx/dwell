@@ -201,7 +201,7 @@ const S = Object.fromEntries([
 ].map(([id, keys, more]) => [id, site(`fd-${id}`, keys, more)]));
 export const SIXTH_SET = Object.values(S);
 // For the menu: name, building, model, zoom and bearing
-const at = { cyient: 16.8, capgemini: 16.7, vihanga: 16.4, vue: 16.5, manuu: 15.8, esci: 16.4, templetree: 16.3, openskies: 16.3, krinss: 16.9, asembli: 18, twowest: 16.9, provincia: 16.2, apas: 16.2, trilight: 16.3, palazzo: 16.4, pinnacle: 16.5, westavenue: 16.5, gar: 16.6, elixir: 16.6, carlton: 16.7, serene: 16.7, odyssey: 16.6 };
+const at = { cyient: 16.8, capgemini: 16.7, vihanga: 16.4, vue: 16.5, manuu: 15.8, esci: 16.4, templetree: 16.3, openskies: 16.3, krinss: 16.9, asembli: 18.6, twowest: 16.9, provincia: 16.2, apas: 16.2, trilight: 16.3, palazzo: 16.4, pinnacle: 16.5, westavenue: 16.5, gar: 16.6, elixir: 16.6, carlton: 16.7, serene: 16.7, odyssey: 16.6 };
 const place = (id, ...keys) => keys.map(k => [cards[k].name, k, S[id], at[k] ?? 17.3, 30]);
 export const SIXTH_PLACES = [
   ...place('cyient', 'cyient', 'capgemini', 'jairaj'), ...place('broadcom', 'broadcom', 'polaris'), ...place('franklin2', 'franklin2', 'apsfc'), ...place('zf', 'zf'), ...place('onyx', 'onyx', 'rhapsody'), ...place('waterfront', 'newoffice'), ...place('motors', 'ppsmotors'), ...place('anvaya', 'anvaya'), ...place('pradhan', 'pradhan'),
