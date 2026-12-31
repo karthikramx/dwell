@@ -80,6 +80,7 @@ const B = {
   astra: { names: numbered('Tower', 3), h: [46, 61, 61], floors: [15, 20, 20], style: flat('stripeGrey', { base: ['stoneBase', 5, 0], crown: ['slate', 3, 0.5] }) },
   westbrook: { names: numbered('Tower', 3), h: 108.1, floors: 36, style: { skin: 'stripeMaroon', rail: ['white', 20, 1.5], stripe: ['cream', 44, 2.2], base: ['stoneBase', 7, 0], crown: ['cream', 4, 0.6] } },
   earthwoods: { h: 31, floors: 10 },
+  krinssclub: { h: 13, floors: 3 }, // GUESS: height
 };
 // A shallow curved roof along a wedding hall
 function hallRoof(key, y, colour) {
@@ -91,6 +92,8 @@ function hallRoof(key, y, colour) {
 const rows = key => villasOf(VILLAS[key]), villaSite = (key, accent) => ({ solids: () => rows(key).map(v => ({ of: key, ring: rectAt(v.at, v.turn, v.r), h: 7 })), draw: (b, done, r) => buildVillas(b, rows(key), accent, r) });
 const special = {
   elixir: villaSite('elixir', 'timber'), templetree: villaSite('templetree', 'clay'), boulevard: villaSite('boulevard', 'slate'),
+  krinss: { solids: () => [...rows('krinss').map(v => ({ of: 'krinss', ring: rectAt(v.at, v.turn, v.r), h: 10 })), { of: 'krinssclub', ring: O.krinss[0], h: B.krinssclub.h }],
+    draw(b, done, r) { tower(b, O.krinss[0], { ...B.krinssclub, ...low('showroom', { trim: ['white', 0.8, 1], top: 'pearl' }) }); return buildVillas(b, rows('krinss'), 'timber', r); } },
   openskies: { solids: () => [{ of: 'earthwoods', ring: O.openskies[0], h: B.earthwoods.h }, ...rows('openskies').map(v => ({ of: 'openskies', ring: rectAt(v.at, v.turn, v.r), h: 7 }))],
     draw(b, done, r) { tower(b, O.openskies[0], { ...B.earthwoods, ...flat('flatsPeach', { stripe: ['timber', 24, 2], crown: ['cream', 2.4, 0.6] }) }); return buildVillas(b, rows('openskies'), 'timber', r); } },
 };
@@ -138,25 +141,27 @@ const cards = Object.fromEntries([
   going('pinnacle', 'Jayabheri The Pinnacle', 0, '55', 'Under construction, floors so far are a guess', ['Towers', '2, four homes to a floor'], ['Ready', 'June 2028'], flats),
   card('odyssey', 'Ramky One Odyssey', 0, 'Ground + 36', ['Towers', '3, on 5.3 acres'], ['Status', 'Complete, listed as ready to move'], flats), card('astra', 'Ramky One Astra', 1, 'Ground + 14 to 19', ['Towers', '3, on 3.7 acres'], ['Ready', '2026'], flats),
   card('westbrook', 'Cybercity Westbrook', 0, 'Ground + 35', ['Towers', '3, on 7.8 acres'], ['Status', 'About 90% complete'], ['Ready', 'February 2027'], flats),
+  homes('krinss', 'Krinss Villas by Terminus', 'Ground + 2', ['Homes', '47 villas on about 8 acres'], ['Also called', 'Mallikharjuna Krinss or Navanaami Krinss'], ['Built by', 'Terminus and Navanaami Projects'], ['Built', '2017 to 2018'], ['Status', 'Complete']),
+  card('krinssclub', 'Krinss clubhouse', 1, '3', ['Size', '20,000 sq ft'], ['Type', 'clubhouse']),
   homes('openskies', 'Rajapushpa Open Skies', '2 to 3', ['Villas', `${rows('openskies').length} drawn from the open map`], ['Status', 'Complete']), card('earthwoods', 'Elemental Earthwoods', 1, '10', ['Status', 'Complete'], flats), homes('boulevard', 'Grand Boulevard', '2 to 3', ['Homes', '25 villas'], ['Status', 'Complete']),
 ]);
 const signs = { CYIENT: '#1f4f8f', CAPGEMINI: '#0f6fb0', BROADCOM: '#c8202e', VIRTUSA: '#ffffff', ZF: '#1f5fae', KIA: '#c8202e', SKODA: '#2f7d4a', SANKARA: '#1f5fae', OAKRIDGE: '#f4efe4', DPS: '#2f6d3f', CARE: '#c8202e' };
 
 // ---- Models: neighbours together ----
-const site = family({ outlines: { ...O, elixir: [], templetree: [], boulevard: [] }, villas: VILLAS, standsFor: STANDS_FOR, B, special, cards, signs, extra: { 'fd-openskies': ['flatsPeach'] } });
+const site = family({ outlines: { ...O, elixir: [], templetree: [], boulevard: [] }, villas: VILLAS, standsFor: STANDS_FOR, B, special, cards, signs, extra: { 'fd-openskies': ['flatsPeach'], 'fd-krinss': ['showroom'] } });
 const S = Object.fromEntries([
   ['cyient', ['cyient', 'capgemini', 'jairaj']], ['broadcom', ['broadcom', 'polaris']], ['franklin2', ['franklin2', 'apsfc']], ['zf', ['zf']], ['onyx', ['onyx', 'rhapsody']], ['waterfront', ['newoffice'], both('Vasavi Waterfront finished')], ['motors', ['ppsmotors']], ['anvaya', ['anvaya']], ['pradhan', ['pradhan']],
   ['village1', ['sv1', 'sv2']], ['village2', ['sv3', 'sv4']], ['krishe', ['krishe']], ['vihanga', ['vihanga']],
   ['vue', ['vue'], both('All towers finished')], ['cymbol', ['cymbol']], ['gateway', ['gateway', 'liviano'], both('Ashoka Gateway finished')], ['urbana', ['urbana']], ['elixir', ['elixir']], ['saisig', ['saisig']], ['alekhya', ['alekhya']], ['templetree', ['templetree', 'sankara', 'npci']],
   ['greengrace', ['greengrace']], ['oakridge', ['oakridge']], ['carlton', ['carlton', 'dps', 'westside']], ['lancotech', ['lancotech']], ['techridge', ['techridge', 'niharika']], ['serene', ['serene']], ['manuu', ['manuu']], ['esci', ['esci']], ['niab', ['niab']], ['police', ['police', 'care']],
-  ['gar', ['gar', 'boulevard']], ['westavenue', ['westavenue']], ['openskies', ['openskies']], ['provincia', ['provincia']], ['vicinia', ['vicinia']], ['apas', ['apas'], both('My Home APAS finished')], ['trilight', ['trilight']], ['palazzo', ['palazzo'], both('Poulomi Palazzo finished')], ['pinnacle', ['aria', 'pinnacle'], both('Aria and Pinnacle finished')], ['odyssey', ['odyssey', 'astra']], ['westbrook', ['westbrook']],
+  ['gar', ['gar', 'boulevard']], ['westavenue', ['westavenue']], ['openskies', ['openskies']], ['krinss', ['krinss']], ['provincia', ['provincia']], ['vicinia', ['vicinia']], ['apas', ['apas'], both('My Home APAS finished')], ['trilight', ['trilight']], ['palazzo', ['palazzo'], both('Poulomi Palazzo finished')], ['pinnacle', ['aria', 'pinnacle'], both('Aria and Pinnacle finished')], ['odyssey', ['odyssey', 'astra']], ['westbrook', ['westbrook']],
 ].map(([id, keys, more]) => [id, site(`fd-${id}`, keys, more)]));
 export const SIXTH_SET = Object.values(S);
 // For the menu: name, building, model, zoom and bearing
-const at = { cyient: 16.8, capgemini: 16.7, vihanga: 16.4, vue: 16.5, manuu: 15.8, esci: 16.4, templetree: 16.3, openskies: 16.3, provincia: 16.2, apas: 16.2, trilight: 16.3, palazzo: 16.4, pinnacle: 16.5, westavenue: 16.5, gar: 16.6, elixir: 16.6, carlton: 16.7, serene: 16.7, odyssey: 16.6 };
+const at = { cyient: 16.8, capgemini: 16.7, vihanga: 16.4, vue: 16.5, manuu: 15.8, esci: 16.4, templetree: 16.3, openskies: 16.3, krinss: 16.9, provincia: 16.2, apas: 16.2, trilight: 16.3, palazzo: 16.4, pinnacle: 16.5, westavenue: 16.5, gar: 16.6, elixir: 16.6, carlton: 16.7, serene: 16.7, odyssey: 16.6 };
 const place = (id, ...keys) => keys.map(k => [cards[k].name, k, S[id], at[k] ?? 17.3, 30]);
 export const SIXTH_PLACES = [
   ...place('cyient', 'cyient', 'capgemini', 'jairaj'), ...place('broadcom', 'broadcom', 'polaris'), ...place('franklin2', 'franklin2', 'apsfc'), ...place('zf', 'zf'), ...place('onyx', 'onyx', 'rhapsody'), ...place('waterfront', 'newoffice'), ...place('motors', 'ppsmotors'), ...place('anvaya', 'anvaya'), ...place('pradhan', 'pradhan'),
   ...place('village1', 'sv1', 'sv2'), ...place('village2', 'sv3', 'sv4'), ...place('krishe', 'krishe'), ...place('vihanga', 'vihanga'), ...place('vue', 'vue'), ...place('cymbol', 'cymbol'), ...place('gateway', 'gateway', 'liviano'), ...place('urbana', 'urbana'), ...place('elixir', 'elixir'), ...place('saisig', 'saisig'), ...place('alekhya', 'alekhya'),
   ...place('templetree', 'templetree', 'sankara', 'npci'), ...place('greengrace', 'greengrace'), ...place('oakridge', 'oakridge'), ...place('carlton', 'dps', 'carlton', 'westside'), ...place('lancotech', 'lancotech'), ...place('techridge', 'techridge', 'niharika'), ...place('serene', 'serene'), ...place('manuu', 'manuu'), ...place('esci', 'esci'), ...place('niab', 'niab'), ...place('police', 'police', 'care'),
-  ...place('gar', 'gar', 'boulevard'), ...place('westavenue', 'westavenue'), ...place('openskies', 'openskies', 'earthwoods'), ...place('provincia', 'provincia'), ...place('vicinia', 'vicinia'), ...place('apas', 'apas'), ...place('trilight', 'trilight'), ...place('palazzo', 'palazzo'), ...place('pinnacle', 'aria', 'pinnacle'), ...place('odyssey', 'odyssey', 'astra'), ...place('westbrook', 'westbrook')];
+  ...place('gar', 'gar', 'boulevard'), ...place('westavenue', 'westavenue'), ...place('openskies', 'openskies', 'earthwoods'), ...place('krinss', 'krinss'), ...place('provincia', 'provincia'), ...place('vicinia', 'vicinia'), ...place('apas', 'apas'), ...place('trilight', 'trilight'), ...place('palazzo', 'palazzo'), ...place('pinnacle', 'aria', 'pinnacle'), ...place('odyssey', 'odyssey', 'astra'), ...place('westbrook', 'westbrook')];
