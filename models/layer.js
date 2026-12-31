@@ -8,6 +8,7 @@
 import * as THREE from '../lib/three.js';
 import { buildBlocks } from './kit.js';
 import { Car, LENGTH } from './car.js';
+import { buildTrees, MID } from './trees.js';
 
 const rad = Math.PI / 180, MIN_ZOOM = 14;
 const mercatorX = lng => (lng + 180) / 360, mercatorY = lat => (1 - Math.log(Math.tan(Math.PI / 4 + lat * rad / 2)) / Math.PI) / 2;
@@ -85,6 +86,12 @@ export class City {
     Object.assign(cam, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 2 * far }); cam.updateProjectionMatrix();
     this.sun.shadow.normalBias = Math.max(0.12, texel * 0.8); this.sun.shadow.bias = -0.4 / (2 * far);
     this.refreshShadows();
+  }
+
+  // Street and park trees, from the numbers in data/trees.bin.
+  addTrees(data, options) {
+    const o = this.local([mercatorX(MID.lon), mercatorY(MID.lat)]), k = metre(MID.lat) / this.perMetre;
+    this.scene.add(this.trees = buildTrees(data, (x, z) => [o[0] + x * k, o[1] + z * k], { lite: this.lite, ...options })); this.map.triggerRepaint();
   }
 
   // A car that laps the closed path `points`, in metres of `model`. With `still` it stays parked.
