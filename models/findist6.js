@@ -4,7 +4,7 @@
 import { crane, turned } from './kit.js';
 import { pool, status } from './findist.js';
 import { OUTLINES as O, STANDS_FOR, VILLAS } from './findist6-outlines.js';
-import { bandsOut, block, both, buildVillas, cardsFor, dome, edges, family, fins, frameOf, letters, lid, middle, offset, plate, rectAt, soFar, tower, villasOf, wall } from './towers.js';
+import { bandsOut, block, both, buildVillas, cardsFor, dome, edges, family, fins, frameOf, hull, letters, lid, middle, offset, plate, rectAt, round, soFar, tower, villasOf, wall } from './towers.js';
 
 const middles = Object.fromEntries(Object.entries(O).map(([k, rings]) => [k, rings.map(frameOf)]));
 const numbered = (word, n, from = 1) => Array.from({ length: n }, (_, i) => `${word} ${i + from}`), lettered = (word, text) => [...text].map(c => `${word} ${c}`);
@@ -82,6 +82,7 @@ const B = {
   earthwoods: { h: 31, floors: 10 },
   krinssclub: { h: 13, floors: 3 }, // GUESS: height
   twowest: { h: 123.73, floors: 29 },
+  asembli: { h: 11, floors: 2 }, // GUESS: height and floors, from 40,000 sq ft on this outline
 };
 // A shallow curved roof along a wedding hall
 function hallRoof(key, y, colour) {
@@ -107,12 +108,32 @@ function buildTwoWest(b, done, r) {
   return [...garden.map(p => [p[0] + (1246 - p[0]) * 0.25, p[1] + (-458 - p[1]) * 0.25, 5 + r() * 3]), ...[0, 1, 2, 3, 4].map(k => [1257 + k * 3.1, -341 - k * 15, 5 + r() * 2])];
 }
 
+// ---- Asembli: an events venue in smooth concrete with flowing edges, timber and planting ----
+// The finish, curves, timber, planting and dome are published. GUESS: how the curves run, and the dome's place and size on the roof
+function rounded(ring, r, n = 6) { // every corner drawn as a curve that starts r metres before it
+  return ring.flatMap((c, i) => { const a = ring.at(i - 1), d = ring[(i + 1) % ring.length], on = q => { const l = Math.hypot(q[0] - c[0], q[1] - c[1]), k = Math.min(r, l * 0.48) / l; return [c[0] + (q[0] - c[0]) * k, c[1] + (q[1] - c[1]) * k]; }, s = on(a), e = on(d); return Array.from({ length: n + 1 }, (_, j) => { const t = j / n; return [0, 1].map(k => (1 - t) ** 2 * s[k] + 2 * t * (1 - t) * c[k] + t * t * e[k]); }); });
+}
+function buildAsembli(b, done, r) {
+  const ring = rounded(O.asembli[0].filter((_, i) => i !== 1), 7), { h } = B.asembli, mid = 5.2, F = middles.asembli[0];
+  const fine = q => edges(q).flatMap(({ p, q: e, l }) => { const n = Math.max(1, Math.round(l / 1.5)); return Array.from({ length: n }, (_, i) => [p[0] + (e[0] - p[0]) * i / n, p[1] + (e[1] - p[1]) * i / n]); });
+  const ribbon = (out, low, high) => { const o = fine(offset(ring, out)), size = edges(o).reduce((t, e) => t + e.l, 0); let s = 0; b.at(); for (const { p, q, l, n } of edges(o)) { const [u, v] = [s, s + l].map(d => d / size * 2 * Math.PI), at = (c, y) => [c[0], y, c[1]], quad = (y0, y1, y2, y3) => { b.quad('raw', at(q, y1), at(p, y0), at(p, y2), at(q, y3), [n[0], 0, n[1]]); b.quad('raw', at(p, y0), at(q, y1), at(q, y3), at(p, y2), [-n[0], 0, -n[1]]); }; quad(low(u), low(v), high(u), high(v)); s += l; } };
+  const plot = offset(hull(ring), 5); wall(b, 'paver', plot, 0, 0.12); lid(b, 'paver', plot, 0.12);
+  wall(b, 'lobby', offset(ring, -1.8), 0.1, mid); wall(b, 'lobby', offset(ring, -0.6), mid, h); fins(b, 'timber', offset(ring, -1.8), 1.1, 0.1, mid, 0.25, 0.3); fins(b, 'timber', offset(ring, -0.6), 2.2, mid, h - 0.2, 0.3, 0.3);
+  lid(b, 'rawDark', [...ring].reverse(), mid); lid(b, 'roof', offset(ring, 0.4), h);
+  ribbon(1.1, u => mid - 0.7 + 0.5 * Math.sin(3 * u), u => mid + 1 + 0.6 * Math.sin(3 * u + 1)); ribbon(0.5, u => h - 0.9 + 0.6 * Math.sin(2 * u), u => h + 1 + 0.7 * Math.sin(2 * u + 0.6));
+  bandsOut(b, 'lawn', ring, mid + 0.6, 0, 0, 1, 0.3, 1.05);
+  b.at(); wall(b, 'raw', round([1059.5, -145], 11.4, 36), h, h + 1); dome(b, 'pearl', [1059.5, -145], 0, 11, 11, h + 1, 4.5, 36, 8);
+  letters(b, { ...F, r: [F.r[0], F.r[1], F.r[2] - 12, F.r[3]] }, 'ASEMBLI', [0, 1], h - 2.3, 3.2, 1.8);
+  return [[1034, -112], [1045, -108], [1057, -106], [1090, -148], [1091, -162]].map(p => [...p, 4 + r() * 2]);
+}
+
 // ---- Villas ----
 const rows = key => villasOf(VILLAS[key]), villaSite = (key, accent) => ({ solids: () => rows(key).map(v => ({ of: key, ring: rectAt(v.at, v.turn, v.r), h: 7 })), draw: (b, done, r) => buildVillas(b, rows(key), accent, r) });
 const special = {
   elixir: villaSite('elixir', 'timber'), templetree: villaSite('templetree', 'clay'), boulevard: villaSite('boulevard', 'slate'),
   krinss: { solids: () => [...rows('krinss').map(v => ({ of: 'krinss', ring: rectAt(v.at, v.turn, v.r), h: 10 })), { of: 'krinssclub', ring: O.krinss[0], h: B.krinssclub.h }],
     draw(b, done, r) { tower(b, O.krinss[0], { ...B.krinssclub, ...low('showroom', { trim: ['white', 0.8, 1], top: 'pearl' }) }); return buildVillas(b, rows('krinss'), 'timber', r); } },
+  asembli: { solids: () => [{ of: 'asembli', ring: O.asembli[0], h: B.asembli.h }], draw: buildAsembli },
   twowest: { solids: state => [{ of: 'twowest', ring: O.twowest[0], h: state === 'done' ? B.twowest.h : 1.2 }], draw: buildTwoWest },
   openskies: { solids: () => [{ of: 'earthwoods', ring: O.openskies[0], h: B.earthwoods.h }, ...rows('openskies').map(v => ({ of: 'openskies', ring: rectAt(v.at, v.turn, v.r), h: 7 }))],
     draw(b, done, r) { tower(b, O.openskies[0], { ...B.earthwoods, ...flat('flatsPeach', { stripe: ['timber', 24, 2], crown: ['cream', 2.4, 0.6] }) }); return buildVillas(b, rows('openskies'), 'timber', r); } },
@@ -163,19 +184,20 @@ const cards = Object.fromEntries([
   card('westbrook', 'Cybercity Westbrook', 0, 'Ground + 35', ['Towers', '3, on 7.8 acres'], ['Status', 'About 90% complete'], ['Ready', 'February 2027'], flats),
   homes('krinss', 'Krinss Villas by Terminus', 'Ground + 2', ['Homes', '47 villas on about 8 acres'], ['Also called', 'Mallikharjuna Krinss or Navanaami Krinss'], ['Built by', 'Terminus and Navanaami Projects'], ['Built', '2017 to 2018'], ['Status', 'Complete']),
   card('krinssclub', 'Krinss clubhouse', 1, '3', ['Size', '20,000 sq ft'], ['Type', 'clubhouse']),
+  card('asembli', 'Asembli', 1, 'about 2', ['Size', '40,000 sq ft'], ['Used for', 'events, weddings, dining and live music'], ['Opened', 'October 2025'], ['Architect', 'Anirudh Osuri, Design Epicentre'], use, ['Type', 'events venue']),
   ['twowest', { name: 'Two West by Terminus', rows: s => [status(s, 'Digging the basements, about to start building up'), [s === 'done' ? 'Height' : 'Planned height', B.twowest.h], ['Floors', 'Ground + 28: 4 parking, 23 upper and a garden floor'], ['Space', '1.25 million sq ft to lease, with shops and restaurants low down'], ['Ready', 'May 2031'], office] }],
   homes('openskies', 'Rajapushpa Open Skies', '2 to 3', ['Villas', `${rows('openskies').length} drawn from the open map`], ['Status', 'Complete']), card('earthwoods', 'Elemental Earthwoods', 1, '10', ['Status', 'Complete'], flats), homes('boulevard', 'Grand Boulevard', '2 to 3', ['Homes', '25 villas'], ['Status', 'Complete']),
 ]);
-const signs = { CYIENT: '#1f4f8f', CAPGEMINI: '#0f6fb0', BROADCOM: '#c8202e', VIRTUSA: '#ffffff', ZF: '#1f5fae', KIA: '#c8202e', SKODA: '#2f7d4a', SANKARA: '#1f5fae', OAKRIDGE: '#f4efe4', DPS: '#2f6d3f', CARE: '#c8202e', TWO: '#d8323c', WEST: '#ffffff' };
+const signs = { CYIENT: '#1f4f8f', CAPGEMINI: '#0f6fb0', BROADCOM: '#c8202e', VIRTUSA: '#ffffff', ZF: '#1f5fae', KIA: '#c8202e', SKODA: '#2f7d4a', SANKARA: '#1f5fae', OAKRIDGE: '#f4efe4', DPS: '#2f6d3f', CARE: '#c8202e', TWO: '#d8323c', WEST: '#ffffff', ASEMBLI: '#f7efe0' };
 
 // ---- Models: neighbours together ----
-const site = family({ outlines: { ...O, elixir: [], templetree: [], boulevard: [], twowest: [] }, villas: VILLAS, standsFor: STANDS_FOR, B, special, cards, signs, extra: { 'fd-openskies': ['flatsPeach'], 'fd-krinss': ['showroom'], 'fd-twowest': ['greyGlass', 'blackGlass', 'lobby'] } });
+const site = family({ outlines: { ...O, elixir: [], templetree: [], boulevard: [], twowest: [] }, villas: VILLAS, standsFor: STANDS_FOR, B, special, cards, signs, extra: { 'fd-openskies': ['flatsPeach'], 'fd-krinss': ['showroom'], 'fd-asembli': ['lobby'], 'fd-twowest': ['greyGlass', 'blackGlass', 'lobby'] } });
 const S = Object.fromEntries([
   ['cyient', ['cyient', 'capgemini', 'jairaj']], ['broadcom', ['broadcom', 'polaris']], ['franklin2', ['franklin2', 'apsfc']], ['zf', ['zf']], ['onyx', ['onyx', 'rhapsody']], ['waterfront', ['newoffice'], both('Vasavi Waterfront finished')], ['motors', ['ppsmotors']], ['anvaya', ['anvaya']], ['pradhan', ['pradhan']],
   ['village1', ['sv1', 'sv2']], ['village2', ['sv3', 'sv4']], ['krishe', ['krishe']], ['vihanga', ['vihanga']],
   ['vue', ['vue'], both('All towers finished')], ['cymbol', ['cymbol']], ['gateway', ['gateway', 'liviano'], both('Ashoka Gateway finished')], ['urbana', ['urbana']], ['elixir', ['elixir']], ['saisig', ['saisig']], ['alekhya', ['alekhya']], ['templetree', ['templetree', 'sankara', 'npci']],
   ['greengrace', ['greengrace']], ['oakridge', ['oakridge']], ['carlton', ['carlton', 'dps', 'westside']], ['lancotech', ['lancotech']], ['techridge', ['techridge', 'niharika']], ['serene', ['serene']], ['manuu', ['manuu']], ['esci', ['esci']], ['niab', ['niab']], ['police', ['police', 'care']],
-  ['gar', ['gar', 'boulevard']], ['westavenue', ['westavenue']], ['openskies', ['openskies']], ['krinss', ['krinss']], ['twowest', ['twowest'], { ...both('Two West finished'), centre: [1226, -400], reach: 95 }], ['provincia', ['provincia']], ['vicinia', ['vicinia']], ['apas', ['apas'], both('My Home APAS finished')], ['trilight', ['trilight']], ['palazzo', ['palazzo'], both('Poulomi Palazzo finished')], ['pinnacle', ['aria', 'pinnacle'], both('Aria and Pinnacle finished')], ['odyssey', ['odyssey', 'astra']], ['westbrook', ['westbrook']],
+  ['gar', ['gar', 'boulevard']], ['westavenue', ['westavenue']], ['openskies', ['openskies']], ['krinss', ['krinss']], ['asembli', ['asembli']], ['twowest', ['twowest'], { ...both('Two West finished'), centre: [1226, -400], reach: 95 }], ['provincia', ['provincia']], ['vicinia', ['vicinia']], ['apas', ['apas'], both('My Home APAS finished')], ['trilight', ['trilight']], ['palazzo', ['palazzo'], both('Poulomi Palazzo finished')], ['pinnacle', ['aria', 'pinnacle'], both('Aria and Pinnacle finished')], ['odyssey', ['odyssey', 'astra']], ['westbrook', ['westbrook']],
 ].map(([id, keys, more]) => [id, site(`fd-${id}`, keys, more)]));
 export const SIXTH_SET = Object.values(S);
 // For the menu: name, building, model, zoom and bearing
@@ -185,4 +207,4 @@ export const SIXTH_PLACES = [
   ...place('cyient', 'cyient', 'capgemini', 'jairaj'), ...place('broadcom', 'broadcom', 'polaris'), ...place('franklin2', 'franklin2', 'apsfc'), ...place('zf', 'zf'), ...place('onyx', 'onyx', 'rhapsody'), ...place('waterfront', 'newoffice'), ...place('motors', 'ppsmotors'), ...place('anvaya', 'anvaya'), ...place('pradhan', 'pradhan'),
   ...place('village1', 'sv1', 'sv2'), ...place('village2', 'sv3', 'sv4'), ...place('krishe', 'krishe'), ...place('vihanga', 'vihanga'), ...place('vue', 'vue'), ...place('cymbol', 'cymbol'), ...place('gateway', 'gateway', 'liviano'), ...place('urbana', 'urbana'), ...place('elixir', 'elixir'), ...place('saisig', 'saisig'), ...place('alekhya', 'alekhya'),
   ...place('templetree', 'templetree', 'sankara', 'npci'), ...place('greengrace', 'greengrace'), ...place('oakridge', 'oakridge'), ...place('carlton', 'dps', 'carlton', 'westside'), ...place('lancotech', 'lancotech'), ...place('techridge', 'techridge', 'niharika'), ...place('serene', 'serene'), ...place('manuu', 'manuu'), ...place('esci', 'esci'), ...place('niab', 'niab'), ...place('police', 'police', 'care'),
-  ...place('gar', 'gar', 'boulevard'), ...place('westavenue', 'westavenue'), ...place('openskies', 'openskies', 'earthwoods'), ...place('krinss', 'krinss'), ...place('twowest', 'twowest'), ...place('provincia', 'provincia'), ...place('vicinia', 'vicinia'), ...place('apas', 'apas'), ...place('trilight', 'trilight'), ...place('palazzo', 'palazzo'), ...place('pinnacle', 'aria', 'pinnacle'), ...place('odyssey', 'odyssey', 'astra'), ...place('westbrook', 'westbrook')];
+  ...place('gar', 'gar', 'boulevard'), ...place('westavenue', 'westavenue'), ...place('openskies', 'openskies', 'earthwoods'), ...place('krinss', 'krinss'), [cards.asembli.name, 'asembli', S.asembli, 18.6, -12], ...place('twowest', 'twowest'), ...place('provincia', 'provincia'), ...place('vicinia', 'vicinia'), ...place('apas', 'apas'), ...place('trilight', 'trilight'), ...place('palazzo', 'palazzo'), ...place('pinnacle', 'aria', 'pinnacle'), ...place('odyssey', 'odyssey', 'astra'), ...place('westbrook', 'westbrook')];

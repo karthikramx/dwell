@@ -19,6 +19,7 @@
 {"name":"ASBL Bryant Park","kind":"homes","stage":"proposed","lat":17.41431,"lon":78.34193,"link":"./#b=fd-bryant/bryant","floors":"up to 54","homes":2496},
 {"name":"ASBL Loft","kind":"homes","stage":"rising","lat":17.40672,"lon":78.34166,"link":"./#b=fd-south/loft","floors":"Ground + 45","homes":894,"source":"https://www.squareyards.com/hyderabad-residential-property/asbl-loft/230374/project","note":"The same page also says 180 homes, which does not fit two towers of 45 floors","year":2029},
 {"name":"ASBL Spectra","kind":"homes","stage":"rising","lat":17.40775,"lon":78.34764,"link":"./#b=fd-south/spectra","floors":"Ground + 39","homes":1182,"source":"https://www.squareyards.com/hyderabad-residential-property/asbl-spectra/113190/project","year":2027},
+{"name":"Asembli","kind":"other","stage":"standing","lat":17.41531,"lon":78.35349,"link":"./#b=fd-asembli/asembli","floors":"about 2"},
 {"name":"Ashoka Gateway","kind":"office","stage":"rising","lat":17.40597,"lon":78.3529,"link":"./#b=fd-gateway/gateway","floors":"not published, 10 drawn as a guess","year":2029},
 {"name":"Ashoka Liviano","kind":"homes","stage":"standing","lat":17.40526,"lon":78.3545,"link":"./#b=fd-gateway/liviano","floors":"14 to 15","homes":182},
 {"name":"Aurum by Sree Varaaha","kind":"homes","stage":"rising","lat":17.40305,"lon":78.34676,"link":"./#b=fd-aurum/aurum","floors":"56","homes":593,"year":2032,"source":"https://www.squareyards.com/hyderabad-residential-property/sree-varaaha-aurum/342336/project","note":"Another page says 550"},
