@@ -34,7 +34,7 @@ writeFileSync(new URL('../buildings.html', import.meta.url), `<!DOCTYPE html>
 <title>${title} | DWELL</title>
 <meta name="description" content="${esc(about)}">
 <link rel="canonical" href="${SITE}buildings.html">
-<meta property="og:title" content="${title}"><meta property="og:description" content="${esc(about)}"><meta property="og:image" content="${SITE}preview.jpg"><meta property="og:url" content="${SITE}buildings.html"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="${title}"><meta property="og:description" content="${esc(about)}"><meta property="og:image" content="${SITE}preview.jpg?v=2"><meta property="og:url" content="${SITE}buildings.html"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
 <style>
