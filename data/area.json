@@ -192,6 +192,7 @@
 {"name":"The Vue Residences","kind":"homes","stage":"rising","lat":17.40482,"lon":78.36437,"link":"./#b=fd-vue/vue","floors":"18 to 36","homes":1154,"year":2027},
 {"name":"Trendset Onyx","kind":"office","stage":"standing","lat":17.42751,"lon":78.32924,"link":"./#b=fd-onyx/onyx","floors":"about 5"},
 {"name":"Trendset Winz","kind":"homes","stage":"standing","lat":17.42153,"lon":78.34676,"link":"./#b=fd-winz/winz","floors":"10","homes":280},
+{"name":"Trump Towers","kind":"homes","stage":"rising","lat":17.40048,"lon":78.33575,"link":"./#b=fd-trump/trump","floors":"65 planned","homes":450,"year":2031},
 {"name":"Two West by Terminus","kind":"office","stage":"rising","lat":17.41754,"lon":78.35502,"link":"./#b=fd-twowest/twowest","floors":"Ground + 28: 4 parking, 23 upper and a garden floor","year":2031},
 {"name":"US Consulate General","kind":"other","stage":"standing","lat":17.42473,"lon":78.33084,"link":"./#b=fd-consulate/usa"},
 {"name":"Vaishnavi Cymbol","kind":"office","stage":"standing","lat":17.40891,"lon":78.35292,"link":"./#b=fd-cymbol/cymbol","floors":"Ground + 10"},
