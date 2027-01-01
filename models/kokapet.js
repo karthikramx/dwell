@@ -1,13 +1,15 @@
-// Kokapet, beside the Outer Ring Road: SAS Crown and Prestige Beverly Hills, in one model that follows findist.js.
+// Kokapet, beside the Outer Ring Road: SAS Crown and Prestige Beverly Hills in one model, and Trump Towers in another. Both follow findist.js.
 // Footprints are measured on satellite images and the builders' site plans, looks are by eye from photos and renders.
 // Anything marked GUESS is an estimate.
 import { SIDES, turned } from './kit.js';
-import { balconies, circle, edgeTrees, facade, make, mid, pool, sign } from './findist.js';
+import { balconies, circle, edgeTrees, facade, make, mid, pool, sign, status } from './findist.js';
 import { homes, joined, solids } from './findist2.js';
+import { lid, offset, wall } from './towers.js';
 
 const LAND = { // plots
   sas: [[-509, 1323], [-402, 1386], [-354, 1440], [-436, 1493], [-531, 1370]],
   beverly: [[-646, 1268], [-628, 1262], [-590, 1257], [-572, 1273], [-562, 1322], [-564, 1345], [-584, 1359], [-594, 1407], [-608, 1435], [-626, 1434], [-694, 1400], [-697, 1366], [-673, 1310]],
+  trump: [[-901.9, 1528.6], [-856.4, 1407.8], [-744.7, 1465.9], [-781.1, 1565], [-819.9, 1581]], // Golden Mile Plot 7 on the open map: 16,390 sq m, the size on the register
 };
 
 // ---- SAS Crown ----
@@ -65,13 +67,76 @@ function buildBeverly(b, r) { // cream towers with a small balcony on every home
   return edgeTrees(LAND.beverly, 5.5, 7, r);
 }
 
+// ---- Trump Towers ----
+// Two towers of four homes a floor, joined by a lit bridge at the 28th floor. Every outline comes from the architect's dimensioned site plan (March 2025), laid over
+// Golden Mile Plot 7 on the open map. Looks are by eye from the published renders. Published: 65 storeys, about 800 ft, bridge at the 28th floor with the club on three levels.
+// GUESS: the bridge's exact line and length, which units carry the lit boxes, and the boxes' height; the site plan does not show them
+const TRUMP = { h: 243.8, floors: 65, lobby: 8, low: 223, bridge: 27, at: [-824.3, 1498.2], turn: 27.0 }; // at and turn place the plan below, in metres
+const trumpPlan = { // homes by their corner of the tower, and the lift core between them
+  T1: { nw: [-40.2, 6.8, -15.4, 25.7], sw: [-38.2, 28.6, -15.4, 44.8], ne: [-8.3, 12.7, 9.4, 28.1], se: [-9.9, 31.0, 9.9, 46.5], core: [-15.4, 13.0, -8.3, 44.8] },
+  T2: { nw: [-12.8, -46.1, 11.8, -27.1], sw: [-4.2, -24.1, 13.7, -8.8], ne: [19.3, -46.1, 39.0, -30.7], se: [19.3, -27.6, 40.6, -11.4], core: [11.8, -46.1, 19.3, -11.4] },
+};
+const trumpCrowned = { T1: ['nw', 'sw'], T2: ['nw', 'ne'] }; // homes under the lit box
+const trumpStep = (TRUMP.low - TRUMP.lobby) / TRUMP.floors, bridgeY = TRUMP.lobby + (TRUMP.bridge - 1) * trumpStep, bridgeTop = bridgeY + 3 * trumpStep;
+const BRIDGE = [-21.5, -58.5, -3, 13]; // from just beyond T2 to the wall of T1
+const around = list => [0, 1, 2, 3].map(k => Math[k < 2 ? 'min' : 'max'](...list.map(r => r[k])));
+const trump = state => state === 'done'
+  ? Object.entries(trumpPlan).flatMap(([name, homes]) => Object.entries(homes).map(([k, r]) => ({ of: `trump-Tower ${name[1]}`, at: TRUMP.at, turn: TRUMP.turn, r, h: trumpCrowned[name].includes(k) ? TRUMP.h : TRUMP.low + (k === 'core' ? 4 : 1) })))
+  : [{ of: 'trump', ring: offset(LAND.trump, -9), h: 1.2, turn: TRUMP.turn }];
+function buildTrump(b, done, r) {
+  const { floors, lobby, low, h, at, turn } = TRUMP, P = { at, turn }, [E, S, W, N] = SIDES;
+  lid(b, done ? 'paver' : 'soil', LAND.trump, 0.05);
+  if (!done) { const rim = offset(LAND.trump, -9), pit = offset(LAND.trump, -10); wall(b, 'raw', rim, 0, 1.2); lid(b, 'raw', rim, 1.2); wall(b, 'raw', [...pit].reverse(), 1.2, 1.25); lid(b, 'rawDark', pit, 1.25); return []; } // the ground of the map cannot be cut open
+  b.at(P);
+  for (const [name, homes] of Object.entries(trumpPlan)) {
+    for (const [k, f] of Object.entries(homes)) {
+      const [x0, z0, x1, z1] = f;
+      if (k === 'core') { b.box('slate', x0 - 0.5, x1 + 0.5, 0, low + 4, z0 + 1, z1 - 1); for (const s of [N, S]) { b.against('pearl', [x0, z0 + 1, x1, z1 - 1], s, 0.08, 0.42, 0, 0.6, 0, low + 4); b.against('pearl', [x0, z0 + 1, x1, z1 - 1], s, 0.58, 0.92, 0, 0.6, 0, low + 4); } continue; }
+      const out = k[1] === 'w' ? W : E, end = k[0] === 'n' ? N : S; // the two free sides
+      b.box('glow', x0 + 1.5, x1 - 1.5, 0, lobby - 1, z0 + 1.5, z1 - 1.5); b.box('sand', x0 - 1.6, x1 + 1.6, lobby - 1, lobby, z0 - 1.6, z1 + 1.6); for (const s of [out, end]) for (const t of [0.02, 0.34, 0.66, 0.94]) b.against('brown', f, s, t, t + 0.04, -1, 0.4, 0, lobby - 1);
+      facade(b, f, low, floors, { y0: lobby, wall: 'slate', glass: 'blue', piers: 6, pier: 0.25, sill: 0.2 });
+      b.against('dark', f, out, 0.38, 0.66, 0, 0.2, lobby, low); balconies(b, f, out, 0.38, 0.66, low, floors, { y0: lobby, out: 1.5, slab: 'slate' }); // decks of the living rooms
+      for (const t of [0.14, 0.84]) b.against('pearl', f, out, t, t + 0.05, 0, 0.6, lobby, low + 1); for (const t of [0.2, 0.7]) b.against('pearl', f, end, t, t + 0.04, 0, 0.6, lobby, low + 1); // pale strips all the way up
+      b.box('rail', x0, x1, low + 1, low + 2.2, z0, z1, false); b.box('lawn', x0 + 0.3, x1 - 0.3, low + 1, low + 2.25, z0 + 0.3, z1 - 0.3, false); // roof gardens
+      b.box('dark', x0 + 2, x1 - 2, 0, low, k[0] === 'n' ? z1 : z0 - 1.5, k[0] === 'n' ? z1 + 1.5 : z0); // shadow gap to the home behind
+    }
+    const crown = around(trumpCrowned[name].map(k => homes[k])), [x0, z0, x1, z1] = crown, y0 = low + 5.5; // the lit box, held above the roof gardens
+    b.box('dark', x0 + 4, x1 - 4, low + 1, y0, z0 + 4, z1 - 4); b.box('slate', x0 - 1, x1 + 1, y0 - 0.5, y0, z0 - 1, z1 + 1); b.box('glow', x0 - 0.8, x1 + 0.8, y0, h - 0.5, z0 - 0.8, z1 + 0.8); b.box('pearl', x0 - 1.1, x1 + 1.1, h - 0.5, h, z0 - 1.1, z1 + 1.1);
+    for (const s of SIDES) { const l = s[0] === 'x' ? z1 - z0 : x1 - x0, n = Math.round(l / 3); for (let k = 0; k <= n; k++) b.against('sand', crown, s, k / n * (1 - 0.2 / l), k / n * (1 - 0.2 / l) + 0.2 / l, 0.8, 0.95, y0, h - 0.5); }
+    if (name === 'T2') sign(b, 'TRUMP', crown, W, y0 + 7, 5.2, 0.5, 1.1);
+    for (const [k, f] of Object.entries(homes)) if (name === 'T1' && k !== 'core') for (const s of SIDES) for (const y of [0, 1.4, 2.8]) b.against('sand', f, s, 0, 1, 0, 0.9, bridgeY + y, bridgeY + y + 0.5); // louvres where the bridge meets T1
+  }
+  // The bridge: lit walls with a zigzag of steel, leaning out at the northern end, and a pool deck with palms on its roof
+  const [x0, z0, x1, z1] = BRIDGE, lean = 8, y0 = bridgeY + 0.8, y1 = bridgeTop - 0.6;
+  b.box('terracotta', x0, x1, bridgeY, y0, z0 + lean, z1); b.box('sand', x0 - 0.4, x1 + 0.4, y1, bridgeTop, z0, z1);
+  for (const s of [-1, 1]) {
+    const x = s > 0 ? x1 : x0, face = (mat, a0, a1, c0, c1, d) => { const q = [[x + s * d, y0, a0], [x + s * d, y0, a1], [x + s * d, y1, c1], [x + s * d, y1, c0]]; b.quad(mat, ...(s > 0 ? q.reverse() : q), [s, 0, 0]); };
+    face('glow', z0 + lean, z1, z0, z1, 0); const n = 4, L = (z1 - z0 - lean) / n;
+    face('bronze', z0 + lean - 0.5, z0 + lean + 0.5, z0, z0 + 1, 0.3); for (let k = 0; k < n; k++) { const a = z0 + lean + k * L, c = a + L / 2; face('bronze', a - 0.5, a + 0.5, c - 0.5, c + 0.5, 0.3); face('bronze', a + L - 0.5, a + L + 0.5, c - 0.5, c + 0.5, 0.3); }
+  }
+  const up = Math.hypot(lean, y1 - y0); b.quad('glow', [x1, y0, z0 + lean], [x0, y0, z0 + lean], [x0, y1, z0], [x1, y1, z0], [0, -lean / up, -(y1 - y0) / up]);
+  b.box('timber', x0 + 0.6, x1, bridgeTop, bridgeTop + 0.2, z0 + 9, z1); b.box('lawn', x0 + 0.6, x1 - 0.6, bridgeTop, bridgeTop + 0.3, z0 + 0.6, z0 + 9, false); b.box('pool', x0 + 1, x0 + 4.4, bridgeTop, bridgeTop + 0.35, z0 + 14, z0 + 42); b.box('rail', x0 - 0.1, x0, bridgeTop, bridgeTop + 1.2, z0, z1); b.box('rail', x0, x1, bridgeTop, bridgeTop + 1.2, z0, z0 + 0.1);
+  for (const [u, v] of [[-18, -55], [-8, -55.5], [-19, -12], [-6, 2]]) palm(b.at(P), u, v, bridgeTop, 7);
+  // Arrival court between the towers, with its round fountain. GUESS: where the drive runs
+  const court = turned(P)(23, 6); b.at(); b.prism('drive', 'drive', circle(court, 13), 0, 0.12); b.prism('paver', 'paver', circle(court, 6.5), 0, 0.8); b.prism('pool', 'pool', circle(court, 5.6), 0, 0.9); b.prism('paver', 'paver', circle(court, 2.6), 0, 1.5); b.prism('pool', 'pool', circle(court, 2.1), 0, 1.6);
+  return edgeTrees(LAND.trump, 7, 7, r);
+}
+function palm(b, x, z, y, h) { // a trunk and a star of leaves, in the axes of the building
+  b.box('trunk', x - 0.2, x + 0.2, y, y + h, z - 0.2, z + 0.2);
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * Math.PI, [c, s] = [Math.cos(a), Math.sin(a)], tip = [x + c * 3.2, y + h - 0.7, z + s * 3.2], l = [x + c * 1.4 - s * 0.6, y + h + 0.5, z + s * 1.4 + c * 0.6], m = [x + c * 1.4 + s * 0.6, y + h + 0.5, z + s * 1.4 - c * 0.6], o = [x, y + h, z]; b.quad('leafA', o, l, tip, m, [0, 1, 0]); b.quad('leafB', o, m, tip, l, [0, -1, 0]); }
+}
+
 const signs = { SAS: '#2f3237', 'BEVERLY HILLS': '#6d5a35' };
 const cards = {
   sas: { name: 'SAS Crown', rows: (s, part) => [['Height', part === 'Tower 2' || part === 'Tower 5' ? CROWN.h - CROWN.low : CROWN.h, part === 'Tower 2' || part === 'Tower 5' ? 1 : undefined], ['Floors', 'Ground + 57'], ['Towers', '5, on 4.5 acres'], ['Homes', 'about 250'], ['Status', 'At full height since October 2024, finishing under way'], ['Ready', '2027'], ['Type', 'apartments']] },
   beverly: { name: 'Prestige Beverly Hills', rows: () => [['Height', BEVERLY.h, 1], ['Floors', 'Ground + 35'], ['Towers', '3, on 5.85 acres'], ['Homes', 'about 816'], ['Status', 'Complete, ready to move in'], ['Type', 'apartments']] },
+  trump: { name: 'Trump Towers', rows: s => [status(s, 'Digging and foundations, no floors up yet'), [s === 'done' ? 'Height' : 'Planned height', TRUMP.h], ['Floors', '65 planned'], ['Towers', '2, on 4.05 acres, joined by a bridge at floor 28'], ['Homes', 'more than 450'], ['Developers', 'Tribeca and Ira Realty'], ['Architect', 'Hafeez Contractor'], ['Ready', 'May 2031'], ['Type', 'apartments']] },
 };
+const glow = THREE => { const m = new THREE.MeshStandardMaterial({ color: '#f4e6c8', emissive: '#f0d6a0', emissiveIntensity: 0.5 }); m.name = 'glow'; return { glow: m }; }; // lit glass
 
 export const KOKAPET = make('fd-kokapet', { cards, signs, centre: [-530, 1370], reach: 260, replaces: 'aae9adbd-0a29-4dbe-9d3a-02318b7324c2 ed3f14d1-4574-4a55-96c8-bcfe1801f73b d6450d8d-6d13-4934-8bc3-dcf2f176b8b7 cd9059c9-2d19-4399-a1d1-180a1937e064 53831968-46ea-45e7-91d7-8f8934b6621e 92e6ef87-9082-4025-bdd3-9c93fa035d4c 5a93933b-945b-4fa3-8ca8-265689eefff0 7d89e65d-a9f6-4e54-80ec-d208faa942ab dde99458-7269-4d99-aebc-355c6c8a35e0 172abddc-0708-4b7c-94c1-d05c24ef2010 be207894-55c3-4e40-974f-3016d5d8c540 a093954f-efba-4d5d-b178-e5b27f1f7be4 acba2cd3-0aff-4df2-8452-4f07259d71d4 1fb6ed85-a973-4052-8bad-34a44bf31bc2 a1c06ad4-9249-4c39-a6c3-31ec0d5592e4 ba522a29-7e42-416b-812c-b59908b19358 4aaf2784-a28a-4e3b-9d44-bcdf328d876f 74ab5001-797d-49a0-a8f1-1d86213e2c7e 5af1637b-4e19-48ff-b119-79b2b614a3f8 4c297fae-264c-4590-82c0-5a9b1c376053 d36dc0e0-27a4-46bd-af2a-3c56ec733179 86b53dd8-e4c1-400f-b5f8-847226efdf87',
   blocks: () => [...solids('sas', crownTowers, t => t.h), crownClub, ...solids('beverly', beverlyTowers, BEVERLY.h), ...beverlyClub], draw: (b, done, r) => [...buildCrown(b, r), ...buildBeverly(b, r)] });
+export const TRUMP_SITE = make('fd-trump', { cards, signs: { TRUMP: '#2f3237' }, centre: TRUMP.at, reach: 95, states: ['now', 'done'], stateNames: ['Now', 'Trump Towers finished'], extra: glow,
+  replaces: '80b2e78d-acef-4852-8150-d3edeae9c4dc', blocks: trump, draw: buildTrump });
 // For the menu: name, building, model, zoom and bearing
-export const KOKAPET_PLACES = [['SAS Crown', 'sas', KOKAPET, 16.3, 60], ['Prestige Beverly Hills', 'beverly', KOKAPET, 16.7, 150]];
+export const KOKAPET_PLACES = [['SAS Crown', 'sas', KOKAPET, 16.3, 60], ['Prestige Beverly Hills', 'beverly', KOKAPET, 16.7, 150], ['Trump Towers', 'trump', TRUMP_SITE, 16.6, 150]];

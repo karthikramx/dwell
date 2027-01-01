@@ -109,5 +109,7 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
   the curves and the dome's place on the roof are guesses.
 - `models/kokapet.js` is SAS Crown and Prestige Beverly Hills in Kokapet, beside the Outer Ring Road. SAS Crown's 235 m is published; the slightly lower
   tops of its towers 2 and 5, the height of Beverly Hills and both clubhouse heights are marked `GUESS`.
+  Trump Towers is a second model there, `TRUMP_SITE`: the towers stand where the architect's site plan of March 2025 puts them, looks follow the published renders, and
+  the bridge's exact line and the height of the lit boxes on top are guesses. Today it shows the basement dig.
 - `models/kit.js` has the geometry helpers they share.
 - `lib/three.js` is three.js 0.187.0, cut down to the parts used and minified with esbuild.

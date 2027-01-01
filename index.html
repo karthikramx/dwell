@@ -341,7 +341,7 @@ import { THIRD_SET, THIRD_PLACES } from './models/findist3.js';
 import { FOURTH_PLACES, FOURTH_SET } from './models/findist4.js';
 import { FIFTH_PLACES, FIFTH_SET } from './models/findist5.js';
 import { SIXTH_PLACES, SIXTH_SET } from './models/findist6.js';
-import { KOKAPET, KOKAPET_PLACES } from './models/kokapet.js';
+import { KOKAPET, KOKAPET_PLACES, TRUMP_SITE } from './models/kokapet.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load'), loadMsg = document.getElementById('loadMsg');
@@ -644,7 +644,7 @@ map.once('load', async () => {
     map.addLayer(city = new City('models', { lite })); if (!is3d) map.setLayoutProperty('models', 'visibility', 'none');
     city.pause(true);
     for (const [, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
-      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, ...FIFTH_SET, ...SIXTH_SET, KOKAPET].map(m => [`model-${m.id}`, m])]) {
+      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, ...FIFTH_SET, ...SIXTH_SET, KOKAPET, TRUMP_SITE].map(m => [`model-${m.id}`, m])]) {
       const layer = new ModelLayer(model); layer.detail = !touch;
       if (future && model.states.includes('done')) layer.state = 'done';
       city.add(layer); detailed.set(model.id, layer); hide.push(model.id, ...model.replaces ?? []);
