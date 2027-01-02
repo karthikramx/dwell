@@ -315,7 +315,7 @@ if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
     <p>Phone browsers can't handle the awesomeness of this app yet. Open it on a PC for all the towers, sun and shadows.</p>
     <div><button id="pocketSend" class="main">Send the link to my PC</button><button id="pocketStay">Risk it here</button></div>
   </aside>
-  <div id="load"><strong>DWELL</strong><p class="say">See the city before it's built.</p><p>Hyderabad in 3D: HITEC City, Madhapur, Kondapur, Gachibowli and the Financial District</p><div id="bar"><i></i></div><span id="loadMsg" class="quiet" role="status">Loading the city</span></div>
+  <div id="load"><strong>DWELL</strong><p class="say">See the city before it's built.</p><p>Hyderabad in 3D: HITEC City, Madhapur, Kondapur, Gachibowli, the Financial District and Charminar</p><div id="bar"><i></i></div><span id="loadMsg" class="quiet" role="status">Loading the city</span></div>
 </main>
 <dialog id="area" aria-label="Area count"></dialog>
 <footer>
@@ -342,6 +342,7 @@ import { FOURTH_PLACES, FOURTH_SET } from './models/findist4.js';
 import { FIFTH_PLACES, FIFTH_SET } from './models/findist5.js';
 import { SIXTH_PLACES, SIXTH_SET } from './models/findist6.js';
 import { KOKAPET, KOKAPET_PLACES, TRUMP_SITE } from './models/kokapet.js';
+import { CHARMINAR, OLD_CITY_PLACES } from './models/oldcity.js';
 import { BRIDGE, MADHAPUR_PLACES, MALL_SITE, UNDER } from './models/madhapur.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
@@ -484,7 +485,7 @@ const map = new maplibregl.Map({
   // Phone screens can be 3x or denser; drawing at 2x keeps the map smooth.
   pixelRatio: lite ? Math.min(devicePixelRatio, 2) : undefined,
   container: 'map', style, center: [78.3415, 17.4155], zoom: 15.3, pitch: 60, bearing: 30,
-  maxBounds: [[78.30, 17.37], [78.44, 17.50]], minZoom: 12, maxPitch: 85, attributionControl: false,
+  maxBounds: [[78.30, 17.33], [78.51, 17.50]], minZoom: 12, maxPitch: 85, attributionControl: false,
   canvasContextAttributes: { antialias: !lite }
 });
 document.getElementById('scale').append(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 80 }).onAdd(map));
@@ -514,6 +515,7 @@ function room() {
 const JC = JASMINE.site;
 const places = [
   ['Financial District', [78.3415, 17.4155], 15.3, 30],
+  ['Old City', [78.47465, 17.3612], 16.2, -12],
   ['HITEC City', [78.3772, 17.4435], 15.5, -20],
   ['Jasmine County', [JC.lon, JC.lat], small.matches ? 16.6 : 17.3, 150],
   ['Google office', [GOOGLE.site.lon, GOOGLE.site.lat], small.matches ? 16 : 16.9, 75, GOOGLE.id], // an id here also opens that building's card
@@ -522,7 +524,7 @@ const places = [
   ['Madhapur lake', [78.3905, 17.4300], 15.4, 60],
   ['Kondapur', [78.3640, 17.4630], 15.2, 0]
 ];
-const area5 = places.filter(p => ['Financial District', 'HITEC City', 'Gachibowli', 'Madhapur lake', 'Kondapur'].includes(p[0]));
+const area5 = places.filter(p => ['Financial District', 'HITEC City', 'Gachibowli', 'Madhapur lake', 'Kondapur', 'Old City'].includes(p[0]));
 const flyTo = (center, zoom, bearing) => map.flyTo({ padding: room(), center, zoom, bearing, pitch: is3d ? 60 : 0, duration: 2200, essential: true });
 function goPlace([, center, zoom, bearing, id]) {
   stopSpin();
@@ -542,7 +544,7 @@ go.addEventListener('click', e => { const b = e.target.closest('button'); if (b)
 const byName = (a, b) => a.name.localeCompare(b.name);
 const entries = [...area5.map(p => ({ name: p[0], area: true, run: () => goPlace(p) })),
   ...[...places.filter(p => !area5.includes(p)).map(p => ({ name: p[0], run: () => goPlace(p) })),
-    ...[...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ...MADHAPUR_PLACES].map(p => ({ name: p[0], run: () => goBuilding(p) }))].sort(byName)];
+    ...[...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ...MADHAPUR_PLACES, ...OLD_CITY_PLACES].map(p => ({ name: p[0], run: () => goBuilding(p) }))].sort(byName)];
 const q = document.getElementById('q'), list = document.getElementById('list');
 let found = [], at = 0;
 function openList() {
@@ -615,7 +617,7 @@ addEventListener('message', e => { // from area.html: go back, or show a buildin
   areaBox.close();
   const [id, of] = e.data.area.split('/'), layer = detailed.get(id); if (!e.data.area) return;
   if (!layer) return toast('Still loading that building. Try again in a moment.');
-  if (of) return goBuilding([...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ...MADHAPUR_PLACES].find(p => p[2].id === id && p[1] === of) ?? [, of, layer.model, 16.8, 30]);
+  if (of) return goBuilding([...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ...MADHAPUR_PLACES, ...OLD_CITY_PLACES].find(p => p[2].id === id && p[1] === of) ?? [, of, layer.model, 16.8, 30]);
   goPlace(places.find(p => p[4] === id) ?? ['', [layer.model.site.lon, layer.model.site.lat], 17, 30, id]);
 });
 // Phones get a note that this runs best on a PC, once a visit.
@@ -645,7 +647,7 @@ map.once('load', async () => {
     map.addLayer(city = new City('models', { lite })); if (!is3d) map.setLayoutProperty('models', 'visibility', 'none');
     city.pause(true);
     for (const [, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
-      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, ...FIFTH_SET, ...SIXTH_SET, KOKAPET, TRUMP_SITE, BRIDGE, MALL_SITE].map(m => [`model-${m.id}`, m])]) {
+      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, ...FIFTH_SET, ...SIXTH_SET, KOKAPET, TRUMP_SITE, BRIDGE, MALL_SITE, CHARMINAR].map(m => [`model-${m.id}`, m])]) {
       const layer = new ModelLayer(model); layer.detail = !touch;
       if (future && model.states.includes('done')) layer.state = 'done';
       city.add(layer); detailed.set(model.id, layer); hide.push(model.id, ...model.replaces ?? []);
@@ -803,7 +805,7 @@ map.on('click', e => {
 
 // The helicopter and the view from a balcony, on computers only.
 const air = createAir({ map, city: () => city, detailed, archive: archives.buildings, overrides: () => overrides, say: (text, ms) => { if (text) toast(text, ms); else $('toast').hidden = true; },
-  places: [...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ['Sunshine Destino', 'destino', DESTINO]].map(([name, of, model]) => ({ name, of, model })),
+  places: [...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ...OLD_CITY_PLACES, ['Sunshine Destino', 'destino', DESTINO]].map(([name, of, model]) => ({ name, of, model })),
   leave(mode) {
     if (picked) { if (picked.layer) picked.layer.highlight(describeModel(picked.layer, picked.hit).mark || null); else map.setFeatureState(sel, { sel: true }); }
     turnNeedle(); $(mode === 'fly' ? 'bFly' : 'bStand').focus({ preventScroll: true });

@@ -30,9 +30,10 @@ function entry(name, of, model, more = {}) {
   return out;
 }
 
+// The Old City is outside the area that is counted.
 const used = new Set();
 const more = of => { if (HOMES[of]) used.add(of); return HOMES[of]; };
-const items = PLACED.filter(([, of, model]) => factsOf(model, of).Type !== 'road').flatMap(([name, of, model]) =>
+const items = PLACED.filter(([, of, model]) => factsOf(model, of).Type !== 'road' && model.site.lon < 78.45).flatMap(([name, of, model]) =>
   SPLIT[of] ? (used.add(of), SPLIT[of].map(part => entry(name, of, model, part))) : [entry(name, of, model, more(of))]);
 for (const { of, ...rest } of EXTRA) items.push(entry(DESTINO.describe('now', { of }).name, of, DESTINO, rest));
 items.push({ name: 'Google Hyderabad campus', kind: 'office', stage: 'rising', lat: GOOGLE.site.lat, lon: GOOGLE.site.lon, link: `./#b=${GOOGLE.id}`, floors: '23 planned' },
