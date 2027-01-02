@@ -16,7 +16,7 @@ export function hull(points) {
   const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = q => q.reduce((h, v) => { while (h.length > 1 && cross(h.at(-2), h.at(-1), v) <= 0) h.pop(); h.push(v); return h; }, []);
   return [...half(p).slice(0, -1), ...half(p.reverse()).slice(0, -1)];
 }
-function convex(ring) { // the same area as a few convex pieces: triangles cut off one by one, then joined where they stay convex
+export function convex(ring) { // the same area as a few convex pieces: triangles cut off one by one, then joined where they stay convex
   const round = q => q.every((p, i) => cross(p, q[(i + 1) % q.length], q[(i + 2) % q.length]) > -1e-6);
   if (round(ring)) return [ring];
   const left = [...ring], out = [];

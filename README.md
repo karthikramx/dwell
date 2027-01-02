@@ -111,5 +111,8 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
   tops of its towers 2 and 5, the height of Beverly Hills and both clubhouse heights are marked `GUESS`.
   Trump Towers is a second model there, `TRUMP_SITE`: the towers stand where the architect's site plan of March 2025 puts them, looks follow the published renders, and
   the bridge's exact line and the height of the lit boxes on top are guesses. Today it shows the basement dig.
+- `models/madhapur.js` is the Durgam Cheruvu cable bridge and Inorbit Mall. The bridge runs between the mapped carriageways with its published spans, width, pylon height and
+  number of stays; the pylons' look is from photos. The map is flat, so the deck's height over the lake and the slope of its ramps are guesses. `UNDER` covers the flat road that
+  the map would draw on the water below it. The mall stands on its mapped outline; its heights, the higher block and the front on Inorbit Mall Road are guesses.
 - `models/kit.js` has the geometry helpers they share.
 - `lib/three.js` is three.js 0.187.0, cut down to the parts used and minified with esbuild.
