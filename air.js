@@ -109,12 +109,16 @@ function hitWall(walls, solids, ray) {
   }
   return best;
 }
+// The two parts of the city that have buildings: [west, south, east, north], and for the Old City low landmarks for the tour to visit, as it has few tall towers.
+const AREAS = [{ box: [78.325, 17.395, 78.412, 17.472], radius: 9000, stops: [] },
+  { box: [78.461, 17.349, 78.489, 17.375], radius: 2100, stops: [['Mecca Masjid', 78.4733, 17.3603], ['Char Kaman', 78.4749, 17.3625], ['Machli Kaman', 78.4753, 17.3643], ['Chowmahalla Palace', 78.4719, 17.3580], ['Mir Alam Mandi', 78.4785, 17.3652], ['Salar Jung Museum', 78.4803, 17.3713]] }];
+const areaAt = ({ lng, lat }) => { const off = ({ box: [w, s, e, n] }) => Math.hypot(Math.max(w - lng, 0, lng - e), Math.max(s - lat, 0, lat - n)); return AREAS.reduce((a, b) => off(b) < off(a) ? b : a); };
 const floorsOf = s => [Math.max(1, Math.ceil(s.base / FLOOR)), Math.max(1, Math.floor(s.h / FLOOR) - 1)];
 
 // `places` are the buildings with a name: { name, of, model }. `leave(mode)` puts the page back; `say` shows a short message.
 export function createAir({ map, city, detailed, archive, overrides, places, leave, say }) {
   const MAP_FOV = map.getVerticalFieldOfView(), $ = id => document.getElementById(id), canvas = map.getCanvas(), still = matchMedia('(prefers-reduced-motion:reduce)');
-  let mode = null, eye = null, frame = null, mapped = null, solids = [], heights = null, targets = [], limits = null;
+  let mode = null, eye = null, frame = null, solids = [], heights = null, targets = [], limits = null;
   let loop = 0, last = 0, told = 0, glide = null, look = null, back = null, spot = null, walls = [], name = '', drawn = '', visit = 0;
   const keys = new Set(), heli = { v: [0, 0, 0], auto: true, path: [], seen: [], sway: 0, rest: 0, off: [0, 0] };
 
@@ -146,10 +150,11 @@ export function createAir({ map, city, detailed, archive, overrides, places, lea
   }
 
   // ---- Coming and going ----
-  async function survey() { // every building, as sun.js sees it
+  async function survey(area) { // every building of one area, as sun.js sees it
     const c = city(); frame = { mx: c.origin[0], my: c.origin[1], perMetre: c.perMetre };
-    mapped ??= Sun.loadBuildings(archive, frame, 9000, overrides()).catch(err => { mapped = null; throw err; });
-    const all = await mapped, gone = new Set([...detailed.values()].flatMap(l => [l.model.id, ...l.model.replaces ?? []]));
+    const [w, s, e, n] = area.box, centre = area === AREAS[0] ? undefined : Sun.makeFrame([(w + e) / 2, (s + n) / 2]);
+    area.mapped ??= Sun.loadBuildings(archive, frame, area.radius, overrides(), centre).catch(err => { area.mapped = null; throw err; });
+    const all = await area.mapped, gone = new Set([...detailed.values()].flatMap(l => [l.model.id, ...l.model.replaces ?? []]));
     return [...all.filter(b => !gone.has(b.id)), ...[...detailed.values()].flatMap(l => l.solids(frame))];
   }
   const solid = v => { for (const l of ['3d-building', '3d-building_part']) map.setPaintProperty(l, 'fill-extrusion-opacity', v); }; // up close one should not see through them
@@ -186,17 +191,18 @@ export function createAir({ map, city, detailed, archive, overrides, places, lea
   // ---- Helicopter ----
   async function fly() {
     if (mode) return; const mine = ++visit;
-    say('Starting the engine', 8000);
-    try { solids = await survey(); } catch (err) { console.error(err); return say('The helicopter could not start. Check your connection and try again.', 5000); }
+    say('Starting the engine', 8000); const area = areaAt(map.getCenter());
+    try { solids = await survey(area); } catch (err) { console.error(err); return say('The helicopter could not start. Check your connection and try again.', 5000); }
     if (mine !== visit || mode) return;
-    const c = city(), [w, s, e, n] = [78.325, 17.395, 78.412, 17.472], [x0, z0] = c.local([(w + 180) / 360, Sun.makeFrame([w, n]).my]), [x1, z1] = c.local([(e + 180) / 360, Sun.makeFrame([e, s]).my]);
+    const c = city(), [w, s, e, n] = area.box, [x0, z0] = c.local([(w + 180) / 360, Sun.makeFrame([w, n]).my]), [x1, z1] = c.local([(e + 180) / 360, Sun.makeFrame([e, s]).my]);
     limits = [x0, -z1, x1, -z0]; heights = new Heights(solids, limits);
     targets = places.flatMap(({ name, of, model }) => {
       const layer = detailed.get(model.id); if (!layer) return [];
       const own = layer.solids(frame).filter(b => b.id === `${model.id}/${of}` || b.id.startsWith(`${model.id}/${of}-`)); if (!own.length) return [];
       const tall = own.reduce((a, b) => b.h > a.h ? b : a), mid = k => own.reduce((s, b) => s + b[k], 0) / own.length;
       return [{ name, x: mid('cx'), n: mid('cy'), tall: tall.h, own }];
-    });
+    }).filter(t => t.x > x0 && t.x < x1 && t.n > limits[1] && t.n < limits[3]);
+    for (const [name, lng, lat] of area.stops) { const [x, z] = c.local([(lng + 180) / 360, Sun.makeFrame([lng, lat]).my]); targets.push({ name, x, n: -z, tall: 50, own: [{ cx: x, cy: -z, r: 20 }] }); }
     say(''); take('fly');
     const [px, pz] = c.local([(back.center.lng + 180) / 360, Sun.makeFrame([back.center.lng, back.center.lat]).my]), [sx, sn] = heights.middle(heights.open([clamp(px, x0 + 60, x1 - 60), clamp(-pz, limits[1] + 60, limits[3] - 60)]));
     Object.assign(heli, { v: [0, 0, 0], auto: true, path: [[sx, sn]], seen: [], sway: 0, rest: 0, off: [0, 0] });
@@ -256,7 +262,7 @@ export function createAir({ map, city, detailed, archive, overrides, places, lea
   // `ray` is the click in the frame of City: { x, y, z, dx, dy, dz }, or null. `id` is the building, as in the groups of sun.js.
   async function stand({ id, title, ray }) {
     if (mode) return; const mine = ++visit; let all;
-    try { all = await survey(); } catch (err) { console.error(err); return say('Could not load the buildings round this one. Check your connection and try again.', 5000); }
+    try { all = await survey(areaAt(map.getCenter())); } catch (err) { console.error(err); return say('Could not load the buildings round this one. Check your connection and try again.', 5000); }
     if (mine !== visit || mode) return;
     const own = all.filter(b => b.group === id || b.group.startsWith(id + '-')).filter(b => b.h > FLOOR + 0.5); solids = all; walls = wallsOf(own); name = title;
     const hit = ray && hitWall(walls, own, { x: ray.x, n: -ray.z, y: ray.y, dx: ray.dx, dn: -ray.dz, dy: ray.dy }), tall = own.reduce((a, b) => b.h > (a?.h ?? 0) ? b : a, null);

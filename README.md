@@ -1,6 +1,6 @@
 # DWELL: See the city before it's built
 
-Live at [dwell-pi.vercel.app](https://dwell-pi.vercel.app). A 3D map of HITEC City, Gachibowli and the Financial District, with detailed models of the towers, how they
+Live at [dwell-pi.vercel.app](https://dwell-pi.vercel.app). A 3D map of HITEC City, Gachibowli, the Financial District and Charminar, with detailed models of the towers, how they
 will look when finished, and how the sun falls on them. Orchestrated by [Karthik Ram](https://karthikram.vercel.app/).
 
 The code is open source under the [MIT license](LICENSE). The map data, fonts and libraries keep their own terms: see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
@@ -20,7 +20,8 @@ The code is open source under the [MIT license](LICENSE). The map data, fonts an
   tall towers with A*. A balcony goes on the wall that was clicked, or on one with an open view; floors are counted at 3.2 m each.
 
 - MapLibre GL JS 6.19.0 (ESM, in `lib/`), pmtiles 4.5.0. No API keys.
-- Data: Overture Maps release 2026-11-18.0, bbox 78.33,17.40,78.41,17.47 (HITEC City, Madhapur, Kondapur, Gachibowli, Financial District).
+- Data: Overture Maps release 2026-11-18.0, for two areas: 78.33,17.40,78.41,17.47 (HITEC City, Madhapur, Kondapur, Gachibowli, Financial District) and
+  78.461,17.349,78.489,17.375 (the Old City round Charminar). Streets, water and ground also cover the city in between; buildings do not.
   - buildings (z10-14, source-layers `building` and `building_part`, string id in `id`, height in `height`, floors in `num_floors`)
   - base (water, land, land_use, land_cover) and transportation (`segment`, z10-14, slimmed to class and name) form the basemap. Small streets exist only at z14.
 - `data/*.pmtiles` are read in pieces with HTTP range requests, so a visitor downloads only the tiles in view. Vercel supports this. Any static server works
@@ -30,12 +31,12 @@ The code is open source under the [MIT license](LICENSE). The map data, fonts an
 ```
 go install github.com/protomaps/go-pmtiles@latest
 U=https://overturemaps-extras-us-west-2.s3.amazonaws.com/tiles/2026-11-18.0
-go-pmtiles extract $U/buildings.pmtiles buildings.pmtiles --bbox=78.33,17.40,78.41,17.47 --minzoom=10
-go-pmtiles extract $U/base.pmtiles base.pmtiles --bbox=... --minzoom=10
-go-pmtiles extract $U/transportation.pmtiles transportation.pmtiles --bbox=... --minzoom=10
+go-pmtiles extract $U/buildings.pmtiles data/buildings.pmtiles --region=areas.geojson --minzoom=10    # a MultiPolygon with one box for each area
+go-pmtiles extract $U/base.pmtiles data/base.pmtiles --bbox=78.33,17.345,78.495,17.47 --minzoom=10
+go-pmtiles extract $U/transportation.pmtiles transportation.pmtiles --bbox=78.33,17.345,78.495,17.47 --minzoom=10
 python3 tools/slim-roads.py transportation.pmtiles data/transportation.pmtiles
 ```
-This bbox is 2.1 MB base, 7.5 MB buildings, 1.3 MB roads (8.6 MB before slimming).
+This gives 3.4 MB base, 16 MB buildings and 4 MB roads (30 MB before slimming). A new area also needs a box in `AREAS` in `air.js`, and room in `maxBounds` in `index.html`.
 
 ## Ground, streets and trees
 - Streets are drawn at typical real widths for their class (`ROADS_DRAWN` in `index.html`), not measured ones.
@@ -114,5 +115,7 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
 - `models/madhapur.js` is the Durgam Cheruvu cable bridge and Inorbit Mall. The bridge runs between the mapped carriageways with its published spans, width, pylon height and
   number of stays; the pylons' look is from photos. The map is flat, so the deck's height over the lake and the slope of its ramps are guesses. `UNDER` covers the flat road that
   the map would draw on the water below it. The mall stands on its mapped outline; its heights, the higher block and the front on Inorbit Mall Road are guesses.
+- `models/oldcity.js` is Charminar. Its 48.7 m, the 11 m arches and the clocks are published, its corners are where the open map has them, and the other heights are measured on a
+  photo of the front. The size of the mosque and the kiosk on the roof, and the garden trees, are by eye. Stalls that the map has on the square are left out.
 - `models/kit.js` has the geometry helpers they share.
 - `lib/three.js` is three.js 0.187.0, cut down to the parts used and minified with esbuild.

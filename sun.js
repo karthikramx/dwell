@@ -34,13 +34,13 @@ export function sunAt(ms, lat, lng) {
 const signedArea = r => r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
 
 // All buildings within `radius` metres, read straight from the tile archive so that
-// buildings outside the current view still cast their shadows.
-export async function loadBuildings(archive, frame, radius, overrides) {
+// buildings outside the current view still cast their shadows. `centre` is a frame round another place to search from; positions stay in `frame`.
+export async function loadBuildings(archive, frame, radius, overrides, centre = frame) {
   const n = 2 ** TILE_ZOOM, r = radius * frame.perMetre;
   const jobs = [];
-  for (let x = Math.floor((frame.mx - r) * n); x <= Math.floor((frame.mx + r) * n); x++)
-    for (let y = Math.floor((frame.my - r) * n); y <= Math.floor((frame.my + r) * n); y++)
-      jobs.push(archive.getZxy(TILE_ZOOM, x, y).then(t => t && readTile(t.data, x / n, y / n, 1 / n, frame, radius, overrides)));
+  for (let x = Math.floor((centre.mx - r) * n); x <= Math.floor((centre.mx + r) * n); x++)
+    for (let y = Math.floor((centre.my - r) * n); y <= Math.floor((centre.my + r) * n); y++)
+      jobs.push(archive.getZxy(TILE_ZOOM, x, y).then(t => t && readTile(t.data, x / n, y / n, 1 / n, frame, radius, overrides, centre)));
   const byId = new Map();
   for (const b of (await Promise.all(jobs)).flatMap(t => t || [])) {
     // A building on a tile edge is in both tiles. Keep one whole copy, or else all the pieces.
@@ -51,7 +51,8 @@ export async function loadBuildings(archive, frame, radius, overrides) {
   return [...byId.values()].flat();
 }
 
-function readTile(data, tx, ty, size, frame, radius, overrides) {
+function readTile(data, tx, ty, size, frame, radius, overrides, centre) {
+  const px = (centre.mx - frame.mx) / frame.perMetre, py = (frame.my - centre.my) / frame.perMetre;
   const tile = new VectorTile(new PbfReader(new Uint8Array(data)));
   const out = [];
   for (const name of ['building', 'building_part']) {
@@ -82,7 +83,7 @@ function readTile(data, tx, ty, size, frame, radius, overrides) {
         minX = Math.min(minX, a[0]); maxX = Math.max(maxX, a[0]); minY = Math.min(minY, a[1]); maxY = Math.max(maxY, a[1]);
       });
       const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-      if (Math.hypot(cx, cy) > radius) continue;
+      if (Math.hypot(cx - px, cy - py) > radius) continue;
       const o = overrides[p['@name'] || p.names_primary];
       const h = o ? o.floors * 3.2 : p.height != null ? +p.height : p.num_floors != null ? p.num_floors * 3.2 : 6;
       out.push({ id: p.id, group: p.building_id || p.id, rings, edges, cut, cx, cy, r: Math.hypot(maxX - minX, maxY - minY) / 2,

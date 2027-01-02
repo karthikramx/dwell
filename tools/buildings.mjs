@@ -8,8 +8,9 @@ import { FIFTH_PLACES } from '../models/findist5.js';
 import { SIXTH_PLACES } from '../models/findist6.js';
 import { KOKAPET_PLACES } from '../models/kokapet.js';
 import { MADHAPUR_PLACES } from '../models/madhapur.js';
+import { OLD_CITY_PLACES } from '../models/oldcity.js';
 
-export const PLACED = [['Sunshine Destino', 'destino', DESTINO], ...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ...MADHAPUR_PLACES];
+export const PLACED = [['Sunshine Destino', 'destino', DESTINO], ...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ...MADHAPUR_PLACES, ...OLD_CITY_PLACES];
 
 // The rows of a card as they are today, as an object of text.
 export function factsOf(model, of) {
