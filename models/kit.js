@@ -5,29 +5,61 @@ export function rng(seed) { return () => ((seed = (seed * 16807) % 2147483647) -
 export const LITE = { on: false };
 export const leafDetail = () => LITE.on ? 0 : 1;
 
+// A list of numbers that grows in a typed array: a city has tens of millions of them, too many for plain arrays.
+class Numbers {
+  constructor(Type) { this.a = new Type(256); this.length = 0; }
+  room(n) { // makes space for n more and says where they go
+    const at = this.length, need = at + n; this.length = need;
+    if (need > this.a.length) { const a = new this.a.constructor(Math.max(need, this.a.length * 2)); a.set(this.a.subarray(0, at)); this.a = a; }
+    return at;
+  }
+  push(...v) { const at = this.room(v.length); this.a.set(v, at); }
+  get used() { return this.a.slice(0, this.length); }
+}
+class Normals extends Numbers { // directions, kept as whole numbers up to 127, with a fourth one so that each takes four bytes
+  constructor() { super(Int8Array); }
+  push(...v) { for (let i = 0; i < v.length; i += 3) this.put(this.room(4), v[i], v[i + 1], v[i + 2]); }
+  put(k, x, y, z) { const { a } = this; a[k] = Math.round(x * 127); a[k + 1] = Math.round(y * 127); a[k + 2] = Math.round(z * 127); }
+}
+
 // Collects boxes, quads and other geometry into one mesh per material.
+// `thin` holds the smaller side, in metres, of the box face that each triangle belongs to, or Infinity: layer.js leaves thin ones out from afar.
 export class Batch {
-  constructor(THREE, mats, name) { this.T = THREE; this.m = mats; this.name = name; this.d = {}; }
-  buf(mat) { return this.d[mat] ??= { p: [], n: [], u: [], i: [] }; }
-  quad(mat, a, b, c, d, n, uv = [0, 0, 1, 1]) { // a,b,c,d run counter-clockwise seen from the normal side
-    const g = this.buf(mat), k = g.p.length / 3;
-    g.p.push(...a, ...b, ...c, ...d); g.n.push(...n, ...n, ...n, ...n);
-    g.u.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]); g.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  constructor(THREE, mats, name) { this.T = THREE; this.m = mats; this.name = name; this.d = {}; this.width = Infinity; }
+  buf(mat) { return this.d[mat] ??= { p: new Numbers(Float32Array), n: new Normals(), u: new Numbers(Float32Array), i: new Numbers(Uint32Array), thin: new Numbers(Float32Array) }; }
+  quad(mat, a, b, c, d, n, uv) { // a,b,c,d run counter-clockwise seen from the normal side
+    const g = this.buf(mat), k = g.p.length / 3, at = g.p.room(12), p = g.p.a, m = g.n.room(16), w = g.u.room(8), u = g.u.a, e = g.i.room(6), i = g.i.a, t = g.thin.room(2);
+    p[at] = a[0]; p[at + 1] = a[1]; p[at + 2] = a[2]; p[at + 3] = b[0]; p[at + 4] = b[1]; p[at + 5] = b[2];
+    p[at + 6] = c[0]; p[at + 7] = c[1]; p[at + 8] = c[2]; p[at + 9] = d[0]; p[at + 10] = d[1]; p[at + 11] = d[2];
+    for (let j = 0; j < 16; j += 4) g.n.put(m + j, n[0], n[1], n[2]);
+    const u0 = uv ? uv[0] : 0, v0 = uv ? uv[1] : 0, u1 = uv ? uv[2] : 1, v1 = uv ? uv[3] : 1;
+    u[w] = u0; u[w + 1] = v0; u[w + 2] = u1; u[w + 3] = v0; u[w + 4] = u1; u[w + 5] = v1; u[w + 6] = u0; u[w + 7] = v1;
+    i[e] = k; i[e + 1] = k + 1; i[e + 2] = k + 2; i[e + 3] = k; i[e + 4] = k + 2; i[e + 5] = k + 3;
+    g.thin.a[t] = g.thin.a[t + 1] = this.width;
   }
   box(mat, x0, x1, y0, y1, z0, z1, bottom = true) {
     if (x0 > x1) [x0, x1] = [x1, x0]; if (z0 > z1) [z0, z1] = [z1, z0];
+    const w = x1 - x0, h = Math.abs(y1 - y0), d = z1 - z0;
+    this.width = Math.min(w, h);
     this.quad(mat, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
     this.quad(mat, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]);
+    this.width = Math.min(d, h);
     this.quad(mat, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]);
     this.quad(mat, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]);
+    this.width = Math.min(w, d);
     this.quad(mat, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]);
     if (bottom) this.quad(mat, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
+    this.width = Infinity;
   }
   add(mat, geo, matrix) {
     const g = this.buf(mat), k = g.p.length / 3; if (matrix) geo.applyMatrix4(matrix);
-    const P = geo.attributes.position, q = geo.attributes.normal, U = geo.attributes.uv;
-    for (let i = 0; i < P.count; i++) { g.p.push(P.getX(i), P.getY(i), P.getZ(i)); g.n.push(q.getX(i), q.getY(i), q.getZ(i)); g.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); }
-    if (geo.index) for (const i of geo.index.array) g.i.push(k + i); else for (let i = 0; i < P.count; i++) g.i.push(k + i);
+    const P = geo.attributes.position, q = geo.attributes.normal, U = geo.attributes.uv, n = P.count, at = g.p.room(n * 3), m = g.n.room(n * 4), w = g.u.room(n * 2);
+    for (let i = 0; i < n; i++) {
+      g.p.a[at + i * 3] = P.getX(i); g.p.a[at + i * 3 + 1] = P.getY(i); g.p.a[at + i * 3 + 2] = P.getZ(i); g.n.put(m + i * 4, q.getX(i), q.getY(i), q.getZ(i));
+      if (U) { g.u.a[w + i * 2] = U.getX(i); g.u.a[w + i * 2 + 1] = U.getY(i); }
+    }
+    const index = geo.index?.array, count = index ? index.length : n, e = g.i.room(count); for (let i = 0; i < count; i++) g.i.a[e + i] = k + (index ? index[i] : i);
+    const t = g.thin.room(count / 3); g.thin.a.fill(Infinity, t, g.thin.length);
   }
   flat(mat, pts, y, holes = []) { // horizontal polygon
     const T = this.T, V = a => a.map(([x, z]) => new T.Vector2(x, -z)), s = new T.Shape(V(pts));
@@ -35,21 +67,21 @@ export class Batch {
     this.add(mat, new T.ShapeGeometry(s, 8), new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, y, 0));
   }
   build() {
-    const T = this.T, Attribute = Object.getPrototypeOf(T.Float32BufferAttribute), grp = new T.Group(); // the cut-down three.js does not export BufferAttribute itself
-    grp.name = this.name;
+    const T = this.T, grp = new T.Group(); grp.name = this.name;
     for (const [k, g] of Object.entries(this.d)) {
-      const b = new T.BufferGeometry();
-      b.setAttribute('position', new T.Float32BufferAttribute(g.p, 3)); b.setAttribute('normal', new Attribute(Int8Array.from(g.n, v => Math.round(v * 127)), 3, true));
-      if (this.m[k].map) b.setAttribute('uv', new T.Float32BufferAttribute(g.u, 2));
-      b.setIndex(g.i); b.computeBoundingSphere(); this.d[k] = null;
-      // The graphics card has its own copy once a mesh is drawn, so the one in main memory can go.
-      for (const a of [...Object.values(b.attributes), b.index]) a.onUpload(function () { this.array = new this.array.constructor(0); });
-      const mesh = new T.Mesh(b, this.m[k]); mesh.name = `${this.name}_${k}`;
+      const b = new T.BufferGeometry(), A = attribute(T), m = this.m[k];
+      b.setAttribute('position', new A(g.p.used, 3)); b.setAttribute('normal', new A(g.n.used, 4, true));
+      if (m.map) b.setAttribute('uv', new A(g.u.used, 2));
+      b.setIndex(new A(g.i.used, 1)); b.userData.thin = g.thin; b.computeBoundingSphere(); this.d[k] = null; freeAfterUpload(b);
+      const mesh = new T.Mesh(b, m); mesh.name = `${this.name}_${k}`;
       mesh.castShadow = !['clear', 'sign', 'clubSign', 'lawn', 'soil', 'asphalt', 'drive', 'mark'].includes(k); mesh.receiveShadow = true; grp.add(mesh);
     }
     return grp;
   }
 }
+export const attribute = T => Object.getPrototypeOf(T.Float32BufferAttribute); // the cut-down three.js does not export BufferAttribute itself
+// The graphics card has its own copy once a mesh is drawn, so the one in main memory can go.
+export function freeAfterUpload(geometry) { for (const a of [...Object.values(geometry.attributes), geometry.index]) a.onUpload(function () { this.array = new this.array.constructor(0); }); }
 
 // Placing and drawing groups of buildings.
 export const rad = Math.PI / 180;

@@ -8,6 +8,7 @@ The code is open source under the [MIT license](LICENSE). The map data, fonts an
 - `index.html` is the whole app, with no build step. `buildings.html` and `sitemap.xml` are written by `node tools/build-guide.mjs`: run it after adding or changing a building.
 - Phones get a lighter city (`lite` in `index.html`): full models only near the camera, plain blocks further away, and shadows on the selected model only.
 - "Jump to the future" switches every model that has a `done` state. Shared links look like `#at=lng,lat,zoom,bearing,pitch&b=model/building&when=future`.
+  A link works once and then leaves the address bar, so a reload opens the Financial District.
 
 - `area.html` counts homes, offices, hospitals and schools within a chosen distance, on a flat map. It reads `data/area.json`, which `node tools/build-area.mjs`
   writes from the building cards and `areaData.js` (home counts with their sources, and places that have no model): run it after changing either.
@@ -68,6 +69,10 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
   its `parts()`; `sharpen()` in `index.html` builds the ones nearest to the camera in full, up to `BUDGET` triangles, and turns the others back into
   blocks. So `parts()` should have the real heights and rough shape, a model is best kept to neighbours within about 250 m and 60,000 triangles, and
   heavy work belongs in `build()`.
+- `models/fuse.js` joins the plain-coloured meshes of a model into one or two and sorts their triangles from wide to thin. `City.skipThin` then leaves out
+  parts thinner than about a third of a pixel (`FINE` in `layer.js`), for each model by its distance. Only parts made with `box()` or `plate()` have a known width;
+  others are always drawn, so set `width` on the batch round many thin `quad()` calls. Textured and see-through materials stay separate meshes, so use few of them.
+- On a dense screen, a computer that cannot keep up while the map moves gets fewer pixels (the `render` handler near the end of `index.html`).
 - `models/jasmine.js` is Vajras Jasmine County. Click a flat for its block, floor, size and the way it faces. The layout comes from the
   builder's site plan, facades are modelled by eye from photos, and heights assume 3.1 m a floor.
 - `models/google.js` is Google's new campus, with a switch between the building site and the finished design. It follows

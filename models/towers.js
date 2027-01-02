@@ -91,10 +91,12 @@ export const block = (b, mat, ring, y0, y1, top = 'roof', floors = 1) => { wall(
 // Thin things along the walls: `each` gets the edge and gives [from, to] in metres along it
 export function along(b, ring, least, each) { for (const e of edges(ring)) if (e.l >= least) { const u = [(e.q[0] - e.p[0]) / e.l, (e.q[1] - e.p[1]) / e.l], P = (s, d, y) => [e.p[0] + u[0] * s + e.n[0] * d, y, e.p[1] + u[1] * s + e.n[1] * d]; each(e, P, u); } }
 export function plate(b, mat, P, n, u, s0, s1, y0, y1, d0, d1) { // a box on a wall, without its back
-  b.quad(mat, P(s1, d1, y0), P(s0, d1, y0), P(s0, d1, y1), P(s1, d1, y1), [n[0], 0, n[1]]); b.quad(mat, P(s0, d1, y0), P(s0, d0, y0), P(s0, d0, y1), P(s0, d1, y1), [-u[0], 0, -u[1]]);
-  b.quad(mat, P(s1, d0, y0), P(s1, d1, y0), P(s1, d1, y1), P(s1, d0, y1), [u[0], 0, u[1]]); b.quad(mat, P(s1, d1, y1), P(s0, d1, y1), P(s0, d0, y1), P(s1, d0, y1), [0, 1, 0]);
+  const w = Math.abs(s1 - s0), h = Math.abs(y1 - y0), d = Math.abs(d1 - d0);
+  b.width = Math.min(w, h); b.quad(mat, P(s1, d1, y0), P(s0, d1, y0), P(s0, d1, y1), P(s1, d1, y1), [n[0], 0, n[1]]);
+  b.width = Math.min(d, h); b.quad(mat, P(s0, d1, y0), P(s0, d0, y0), P(s0, d0, y1), P(s0, d1, y1), [-u[0], 0, -u[1]]); b.quad(mat, P(s1, d0, y0), P(s1, d1, y0), P(s1, d1, y1), P(s1, d0, y1), [u[0], 0, u[1]]);
+  b.width = Math.min(w, d); b.quad(mat, P(s1, d1, y1), P(s0, d1, y1), P(s0, d0, y1), P(s1, d0, y1), [0, 1, 0]); b.width = Infinity;
 }
-export const bandsOut = (b, mat, ring, y0, step, from, to, thick, out) => { const o = offset(ring, out), A = edges(ring), B = edges(o); for (let i = from; i < to; i++) { const y = y0 + i * step; wall(b, mat, o, y - thick, y); if (A.length === B.length) A.forEach((e, k) => b.quad(mat, [B[k].q[0], y, B[k].q[1]], [B[k].p[0], y, B[k].p[1]], [e.p[0], y, e.p[1]], [e.q[0], y, e.q[1]], [0, 1, 0])); } };
+export const bandsOut = (b, mat, ring, y0, step, from, to, thick, out) => { const o = offset(ring, out), A = edges(ring), B = edges(o); for (let i = from; i < to; i++) { const y = y0 + i * step; b.width = thick; wall(b, mat, o, y - thick, y); b.width = Math.abs(out); if (A.length === B.length) A.forEach((e, k) => b.quad(mat, [B[k].q[0], y, B[k].q[1]], [B[k].p[0], y, B[k].p[1]], [e.p[0], y, e.p[1]], [e.q[0], y, e.q[1]], [0, 1, 0])); b.width = Infinity; } };
 export const fins = (b, mat, ring, gap, y0, y1, out = 0.7, w = 0.35) => along(b, ring, gap, (e, P, u) => { const n = Math.round(e.l / gap); for (let k = 0; k <= n; k++) { const s = Math.min(e.l - w, k * e.l / n); plate(b, mat, P, e.n, u, Math.max(0, s), s + w, y0, y1, 0, out); } });
 
 // A whole tower. `skin` its wall pattern; `base` [pattern, height, step out]; `trim` floor edges [colour, thickness, step out, every nth]; `rail` balconies [slab colour, bay, depth];
