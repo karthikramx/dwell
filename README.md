@@ -117,5 +117,7 @@ other buildings. Neighbours cast shadows on the models at their mapped heights.
   the map would draw on the water below it. The mall stands on its mapped outline; its heights, the higher block and the front on Inorbit Mall Road are guesses.
 - `models/oldcity.js` is Charminar. Its 48.7 m, the 11 m arches and the clocks are published, its corners are where the open map has them, and the other heights are measured on a
   photo of the front. The size of the mosque and the kiosk on the roof, and the garden trees, are by eye. Stalls that the map has on the square are left out.
+- To add a building, follow `.claude/skills/add-building/SKILL.md`. `tools/near.mjs` lists what the map has round a place, `tools/photos.sh` fetches reference photos
+  and `tools/shots.mjs` takes pictures of one model on the real map.
 - `models/kit.js` has the geometry helpers they share.
 - `lib/three.js` is three.js 0.187.0, cut down to the parts used and minified with esbuild.
