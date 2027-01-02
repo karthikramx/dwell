@@ -342,6 +342,7 @@ import { FOURTH_PLACES, FOURTH_SET } from './models/findist4.js';
 import { FIFTH_PLACES, FIFTH_SET } from './models/findist5.js';
 import { SIXTH_PLACES, SIXTH_SET } from './models/findist6.js';
 import { KOKAPET, KOKAPET_PLACES, TRUMP_SITE } from './models/kokapet.js';
+import { BRIDGE, MADHAPUR_PLACES, MALL_SITE, UNDER } from './models/madhapur.js';
 {
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const loadEl = document.getElementById('load'), loadMsg = document.getElementById('loadMsg');
@@ -541,7 +542,7 @@ go.addEventListener('click', e => { const b = e.target.closest('button'); if (b)
 const byName = (a, b) => a.name.localeCompare(b.name);
 const entries = [...area5.map(p => ({ name: p[0], area: true, run: () => goPlace(p) })),
   ...[...places.filter(p => !area5.includes(p)).map(p => ({ name: p[0], run: () => goPlace(p) })),
-    ...[...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES].map(p => ({ name: p[0], run: () => goBuilding(p) }))].sort(byName)];
+    ...[...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ...MADHAPUR_PLACES].map(p => ({ name: p[0], run: () => goBuilding(p) }))].sort(byName)];
 const q = document.getElementById('q'), list = document.getElementById('list');
 let found = [], at = 0;
 function openList() {
@@ -614,7 +615,7 @@ addEventListener('message', e => { // from area.html: go back, or show a buildin
   areaBox.close();
   const [id, of] = e.data.area.split('/'), layer = detailed.get(id); if (!e.data.area) return;
   if (!layer) return toast('Still loading that building. Try again in a moment.');
-  if (of) return goBuilding([...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES].find(p => p[2].id === id && p[1] === of) ?? [, of, layer.model, 16.8, 30]);
+  if (of) return goBuilding([...PLACES, ...MORE_PLACES, ...THIRD_PLACES, ...FOURTH_PLACES, ...FIFTH_PLACES, ...SIXTH_PLACES, ...KOKAPET_PLACES, ...MADHAPUR_PLACES].find(p => p[2].id === id && p[1] === of) ?? [, of, layer.model, 16.8, 30]);
   goPlace(places.find(p => p[4] === id) ?? ['', [layer.model.site.lon, layer.model.site.lat], 17, 30, id]);
 });
 // Phones get a note that this runs best on a PC, once a visit.
@@ -644,7 +645,7 @@ map.once('load', async () => {
     map.addLayer(city = new City('models', { lite })); if (!is3d) map.setLayoutProperty('models', 'visibility', 'none');
     city.pause(true);
     for (const [, model] of [['model-jasmine', JASMINE], ['model-google', GOOGLE], ['model-destino', DESTINO], ['model-fd-roads', ROADS], ['model-fd-north', NORTH], ['model-fd-middle', MIDDLE], ['model-fd-south', SOUTH], ['model-fd-east', EAST], ['model-fd-vyoma', VYOMA_SITE],
-      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, ...FIFTH_SET, ...SIXTH_SET, KOKAPET, TRUMP_SITE].map(m => [`model-${m.id}`, m])]) {
+      ...[OFFICES, HIGH_FIELDS, MYSCAPE, CENTRE, HILLSIDE, WESTERN, NOVA_SITE, ...THIRD_SET, ...FOURTH_SET, ...FIFTH_SET, ...SIXTH_SET, KOKAPET, TRUMP_SITE, BRIDGE, MALL_SITE].map(m => [`model-${m.id}`, m])]) {
       const layer = new ModelLayer(model); layer.detail = !touch;
       if (future && model.states.includes('done')) layer.state = 'done';
       city.add(layer); detailed.set(model.id, layer); hide.push(model.id, ...model.replaces ?? []);
@@ -652,6 +653,9 @@ map.once('load', async () => {
     }
     const hidden = ['!', ['in', ['get', 'id'], ['literal', hide]]];
     for (const l of ['3d-building', '3d-building_part']) { const f = map.getFilter(l); map.setFilter(l, f[0] === 'all' ? [...f, hidden] : ['all', f, hidden]); }
+    // Under the cable bridge the lake shows, not the flat road that the map draws there.
+    map.addSource('under-bridge', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...UNDER, UNDER[0]]] } } });
+    map.addLayer({ id: 'under-bridge', type: 'fill', source: 'under-bridge', minzoom: 14.3, layout: { visibility: is3d ? 'visible' : 'none' }, paint: { 'fill-color': '#86bdd6', 'fill-antialias': false } }, 'road-label');
     city.addCar(detailed.get('fd-north'), JOC_DRIVE, { scale: 1.3, still: matchMedia('(prefers-reduced-motion:reduce)').matches }); // a Ferrari laps Jayabheri Orange County
     // Trees are an extra: the map does not wait for them, and does without if they fail to load.
     fetch(base + 'data/trees.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => city.addTrees(new Int16Array(b), { most: lite ? 1500 : Infinity })).catch(e => console.warn('No trees', e));
@@ -697,7 +701,7 @@ function setView(on) {
   if (on === is3d) return;
   is3d = on; b3d.setAttribute('aria-pressed', on); b2d.setAttribute('aria-pressed', !on);
   map.easeTo({ pitch: is3d ? 60 : 0, duration: 800 });
-  for (const l of ['3d-building', '3d-building_part', 'sun-surface', 'models']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
+  for (const l of ['3d-building', '3d-building_part', 'sun-surface', 'models', 'under-bridge']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', is3d ? 'visible' : 'none');
 }
 b2d.addEventListener('click', () => setView(false)); b3d.addEventListener('click', () => setView(true));
 document.getElementById('bIn').addEventListener('click', () => { stopSpin(); map.zoomIn(); });
@@ -788,7 +792,7 @@ map.on('click', e => {
   if (extra) for (const [k, v] of Object.entries(extra)) rows.push([esc(k), esc(v)]);
   showCard(p['@name'] || p.names_primary || 'Building', rows, id);
   picked = { id, at: e.lngLat, ray };
-  openCard(); $('sun').hidden = false;
+  openCard(); $('sun').hidden = $('cStand').hidden = false;
   // Bring the building to the middle, close enough to see the shadows on it. Never zoom out.
   const size = Math.max(Math.sqrt(sqm), h ?? (floors || 2) * 3.2, 30);
   const close = Math.max(16, (small.matches ? 17.3 : 18) - Math.log2(size / 30));
@@ -857,7 +861,7 @@ function pickModel(layer, hit) {
   if (sel) map.setFeatureState(sel, { sel: false });
   sel = { source: 'b', sourceLayer: 'building', id: d.id };
   picked = { id: d.id, at: d.at, layer, hit, walls: d.walls, bearing: d.bearing };
-  openCard(); $('sun').hidden = !!d.sunless;
+  openCard(); $('sun').hidden = $('cStand').hidden = !!d.sunless; // a road or a bridge has no sun hours and no balcony
   map.easeTo({ padding: room(), center: picked.at, zoom: Math.max(map.getZoom(), (small.matches ? 16.2 : 17) - (model === GOOGLE ? 0.4 : 0)), duration: 900 });
   if (!d.sunless) showSun(picked);
 }
