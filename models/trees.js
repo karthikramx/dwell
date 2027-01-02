@@ -20,7 +20,7 @@ function shape(lite) {
 
 // `place` turns metres from MID into the scene's metres. `most` limits how many trees are drawn.
 export function buildTrees(data, place, { lite = false, most = Infinity } = {}) {
-  const group = new THREE.Group(), cells = new Map(), geometry = shape(lite), material = new THREE.MeshLambertMaterial({ vertexColors: true }), r = rng(23), colour = new THREE.Color();
+  const group = new THREE.Group(), cells = new Map(), geometry = shape(lite), far = lite ? geometry : shape(true), material = new THREE.MeshLambertMaterial({ vertexColors: true }), r = rng(23), colour = new THREE.Color();
   for (let i = 0; i < Math.min(data.length / 3, most); i++) {
     const [x, z] = place(data[i * 3] / 10, data[i * 3 + 1] / 10), key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`; let cell = cells.get(key);
     if (!cell) cells.set(key, cell = []); cell.push([x, z, data[i * 3 + 2] / 10]);
@@ -33,5 +33,7 @@ export function buildTrees(data, place, { lite = false, most = Infinity } = {}) 
     });
     mesh.computeBoundingSphere(); mesh.castShadow = false; mesh.receiveShadow = !lite; group.add(mesh);
   }
+  // Cells where a tree is only a few pixels high get the simpler shape.
+  group.userData.look = (eye, pixel) => { for (const m of group.children) m.geometry = m.boundingSphere.center.distanceTo(eye) * pixel > 2 ? far : geometry; };
   return group;
 }

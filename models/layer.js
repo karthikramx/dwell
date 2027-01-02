@@ -9,8 +9,10 @@ import * as THREE from '../lib/three.js';
 import { buildBlocks } from './kit.js';
 import { Car, LENGTH } from './car.js';
 import { buildTrees, MID } from './trees.js';
+import { fuse } from './fuse.js';
 
 const rad = Math.PI / 180, MIN_ZOOM = 14;
+const FINE = 0.35; // parts of a building thinner than this many pixels are not drawn
 const mercatorX = lng => (lng + 180) / 360, mercatorY = lat => (1 - Math.log(Math.tan(Math.PI / 4 + lat * rad / 2)) / Math.PI) / 2;
 
 const metre = lat => 1 / (40075016.686 * Math.cos(lat * rad));
@@ -145,7 +147,23 @@ export class City {
     if (!this.stale || this.paused || this.map.getZoom() < MIN_ZOOM) return;
     this.stale = false;
     const r = this.renderer; r.resetState(); gl.depthRange(0, 1);
+    this.skipThin(() => 2 * this.sun.shadow.camera.right / this.sun.shadow.mapSize.x);
     r.shadowMap.needsUpdate = true; r.setRenderTarget(this.target); r.render(this.scene, this.camera); r.setRenderTarget(null); r.resetState();
+  }
+
+  // Sets how much of each model is drawn. size(distance) is the size of a pixel, in metres.
+  skipThin(size, eye) {
+    const c = new THREE.Vector3();
+    for (const { holder, fused } of this.models) for (const mesh of fused) {
+      const ball = mesh.geometry.boundingSphere; if (eye) c.copy(ball.center).applyMatrix4(holder.matrix);
+      mesh.geometry.setDrawRange(0, mesh.keep(FINE * size(eye ? Math.max(1, c.distanceTo(eye) - ball.radius) : 0)));
+    }
+  }
+
+  lookFrom(el) {
+    const e = this.camera.projectionMatrixInverse.elements, eye = new THREE.Vector3(e[8], e[9], e[10]).multiplyScalar(1 / e[11]); // where all lines of sight meet
+    const pixel = 2 * Math.tan(this.map.getVerticalFieldOfView() * rad / 2) / el.height; // at one metre
+    this.skipThin(d => d * pixel, eye); this.trees?.userData.look(eye, pixel);
   }
 
   render(gl, args) {
@@ -155,6 +173,7 @@ export class City {
     this.matrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix).multiply(new THREE.Matrix4().set(
       s, 0, 0, this.origin[0], 0, 0, s, this.origin[1], 0, s * grow, 0, 0, 0, 0, 0, 1));
     this.camera.projectionMatrix.copy(this.matrix); this.camera.projectionMatrixInverse.copy(this.matrix).invert(); this.drive();
+    this.lookFrom(el);
     const r = this.renderer; r.resetState(); r.setViewport(0, 0, el.width, el.height); r.render(this.scene, this.camera); r.resetState();
   }
 }
@@ -162,7 +181,7 @@ export class City {
 // One model in the city. It starts as plain blocks; index.html asks for the detail of the ones near the camera.
 export class ModelLayer {
   constructor(model) {
-    Object.assign(this, { model, first: false, detail: false, groups: {}, state: model.states[0] });
+    Object.assign(this, { model, first: false, detail: false, groups: {}, fused: [], solid: {}, state: model.states[0] });
     const { lat, lon, bearingX: a, bearingZ: b } = model.site;
     this.axes = { ex: Math.sin(a * rad), nx: Math.cos(a * rad), ez: Math.sin(b * rad), nz: Math.cos(b * rad) };
     this.origin = [mercatorX(lon), mercatorY(lat)];
@@ -214,6 +233,7 @@ export class ModelLayer {
         m.dispose();
       }
       group.traverse(o => { if (o.isMesh) o.material = plain[o.material.name]; });
+      this.fused = fuse(group);
       this.holder.add(this.groups[state] = group);
     }
     this.city.refreshShadows();
@@ -228,7 +248,7 @@ export class ModelLayer {
     group.traverse(o => {
       if (!o.isMesh) return;
       if (!o.material.map?.userData.shared) o.material.map?.dispose();
-      o.geometry.dispose(); o.material.dispose();
+      o.geometry.dispose(); if (!o.material.userData.shared) o.material.dispose();
     });
   }
 
@@ -237,13 +257,25 @@ export class ModelLayer {
 
   setDetail(on) { if (on !== this.detail) { this.detail = on; this.discardAll(); this.setState(this.state); } }
 
+  // The blocks of one state with the box that holds them, kept because the pointer asks for them at every move.
+  measure(parts) {
+    const box = { x: [Infinity, -Infinity], y: [0, 0], z: [Infinity, -Infinity] };
+    for (const { ring, h } of parts) { box.y[1] = Math.max(box.y[1], h); for (const [x, z] of ring) { box.x = [Math.min(box.x[0], x), Math.max(box.x[1], x)]; box.z = [Math.min(box.z[0], z), Math.max(box.z[1], z)]; } }
+    return { parts, box };
+  }
+
   // The first block under a screen point: { distance, part, y, side }, or null. side is false on a roof.
   pick(point) {
-    const { map, matrix } = this.city; if (!matrix || map.getZoom() < MIN_ZOOM) return null;
-    const el = map.getCanvas(), nx = point.x / el.clientWidth * 2 - 1, ny = 1 - point.y / el.clientHeight * 2, inv = matrix.clone().multiply(this.holder.matrix).invert();
-    const a = new THREE.Vector3(nx, ny, -1).applyMatrix4(inv), d = new THREE.Vector3(nx, ny, 1).applyMatrix4(inv).sub(a).normalize();
-    this.eye = a; let best = null;
-    for (const part of this.model.parts(this.state)) {
+    const ray = this.city.ray(point); if (!ray) return null;
+    this.inverse ??= this.holder.matrix.clone().invert();
+    const a = new THREE.Vector3(ray.x, ray.y, ray.z), d = new THREE.Vector3(ray.x + ray.dx, ray.y + ray.dy, ray.z + ray.dz).applyMatrix4(this.inverse).sub(a.applyMatrix4(this.inverse)).normalize();
+    const { parts, box } = this.solid[this.state] ??= this.measure(this.model.parts(this.state)); let best = null, from = 0, to = Infinity;
+    for (const k of ['x', 'y', 'z']) { // most models are nowhere near the line of sight
+      const p = (box[k][0] - a[k]) / d[k], q = (box[k][1] - a[k]) / d[k]; from = Math.max(from, Math.min(p, q)); to = Math.min(to, Math.max(p, q));
+    }
+    if (from > to) return null;
+    this.eye = a;
+    for (const part of parts) {
       const { ring, h } = part, p = -a.y / d.y, q = (h - a.y) / d.y; let t0 = Math.max(0, Math.min(p, q)), t1 = Math.max(p, q), side = false;
       const turn = Math.sign(ring.reduce((s, [x, z], i) => { const [u, v] = ring[(i + 1) % ring.length]; return s + x * v - u * z; }, 0));
       ring.forEach(([x, z], i) => { // clip the ray by each wall
